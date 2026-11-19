@@ -448,11 +448,11 @@ Seed on startup (upsert) with `isPractice` set. The health score decides whether
 
 - [x] **0.0** `git init`, first commit with this plan file, create the GitHub remote (optional).
 - [x] **0.1** Root `package.json` with `"dev": "concurrently -n server,client \"npm --prefix server run dev\" \"npm --prefix client run dev\""`.
-- [ ] **0.2 Server:** `npm init`; add express, mongoose, octokit, 
+- [x] **0.2 Server:** `npm init`; add express, mongoose, octokit, 
       zod; dev deps typescript, tsx, vitest, supertest, mongodb-memory-server, msw, @types/*.
       Scripts: `dev` = `tsx watch src/index.ts`, `build` = `tsc`, `start` = `node dist/index.js`,
       `test` = `vitest run`.
-- [ ] **0.3 Client:** `npm create vite@latest client -- --template react-ts`; add react-router,
+- [x] **0.3 Client:** `npm create vite@latest client -- --template react-ts`; add react-router,
       @tanstack/react-query, tailwindcss. Configure the Vite proxy `/api → http://localhost:4000`.
 - [x] **0.4** `env.ts` (zod), `db.ts` (Mongoose connect), `GET /api/health` → `{ ok: true, db: "up" }`.
 - [x] **0.5** In production, Express serves `client/dist` + a catch-all `index.html` for non-`/api`
