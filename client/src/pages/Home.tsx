@@ -6,8 +6,8 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="text-3xl font-bold">OSS Quest</h1>
-      <p className="mt-2 text-slate-600">Find issues that fit your level. Get merged. Level up.</p>
+      <h1 className="text-3xl font-bold">OpenXP</h1>
+      <p className="mt-2 text-slate-600">Open Source. Made Fun.</p>
       <p className="mt-6 text-sm" data-testid="health">
         {isPending && 'Checking server…'}
         {error && 'Server unreachable'}

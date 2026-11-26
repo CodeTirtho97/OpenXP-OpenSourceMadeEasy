@@ -2,19 +2,25 @@ import path from 'node:path';
 import fs from 'node:fs';
 import express from 'express';
 import { dbStatus } from './db.js';
+import { basicAuth } from './auth/basicAuth.js';
+import { meRouter } from './routes/me.js';
 
 export interface AppOptions {
   /** Directory with the built client; served only if it exists (production). */
   clientDist?: string;
+  /** If set, every route except /api/health requires HTTP Basic auth with this password. */
+  appPassword?: string;
 }
 
 export function createApp(opts: AppOptions = {}): express.Express {
   const app = express();
   app.use(express.json());
+  if (opts.appPassword) app.use(basicAuth(opts.appPassword));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, db: dbStatus() });
   });
+  app.use('/api', meRouter);
 
   const dist = opts.clientDist;
   if (dist && fs.existsSync(path.join(dist, 'index.html'))) {
@@ -26,5 +32,9 @@ export function createApp(opts: AppOptions = {}): express.Express {
     });
   }
 
+  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  });
   return app;
 }

@@ -1,9 +1,11 @@
-# OSS Quest — Build Plan for Claude Code (Node + React + MongoDB, TypeScript)
+# OpenXP — Build Plan for Claude Code (Node + React + MongoDB, TypeScript)
+
+> **OpenXP** — *Open Source. Made Fun.*
 
 > A personal open-source contribution finder + game-style progress tracker.
 > Find issues that fit your level → claim → get merged → earn points → level up.
 >
-> "OSS Quest" is a placeholder name. Rename freely.
+> Name: OpenXP. Tagline: "Open Source. Made Fun."
 
 ---
 
@@ -101,7 +103,7 @@ later), any job queue.
 ## 3. Repo layout
 
 ```
-oss-quest/
+openxp/
 ├── package.json            # root: "dev" script only (concurrently)
 ├── .env.example
 ├── .github/workflows/ci.yml
@@ -145,7 +147,7 @@ for React Router. One service, one URL.
 
 ```
 PORT=4000
-MONGODB_URI=mongodb://127.0.0.1:27017/ossquest     # or your Atlas URI
+MONGODB_URI=mongodb://127.0.0.1:27017/openxp     # or your Atlas URI
 GITHUB_TOKEN=                                       # PAT, read-only public access
 APP_PASSWORD=                                       # optional; if set, Basic auth is required (use in prod)
 ```
@@ -468,20 +470,20 @@ CI is green.
 ## 8. Phase 1 — Auth + GitHub client + fetching (Days 2–6)
 
 ### 8.1 Identity (no OAuth)
-- [ ] **1.1** `bootstrapUser()` at startup: `GET /user` with `GITHUB_TOKEN` → upsert the single `User`
+- [x] **1.1** `bootstrapUser()` at startup: `GET /user` with `GITHUB_TOKEN` → upsert the single `User`
       (`githubId`, `login`, `avatarUrl`). Fail fast with a clear message if the token is invalid.
-- [ ] **1.2** `currentUser()` returns that user; routes use it directly (no `requireAuth`).
-- [ ] **1.3** `GET /api/me` → the user. `PATCH /api/me` → `preferredLangs`, `weeklyGoal`.
-- [ ] **1.4** Optional `basicAuth` middleware on everything except `/api/health`, enabled only when
+- [x] **1.2** `currentUser()` returns that user; routes use it directly (no `requireAuth`).
+- [x] **1.3** `GET /api/me` → the user. `PATCH /api/me` → `preferredLangs`, `weeklyGoal`.
+- [x] **1.4** Optional `basicAuth` middleware on everything except `/api/health`, enabled only when
       `APP_PASSWORD` is set (constant-time compare). Test both modes with Supertest.
 
 ### 8.2 GitHub client (`server/src/github/client.ts`)
-- [ ] **1.6** `getOctokit()` → `new Octokit({ auth: env.GITHUB_TOKEN, throttle: {...} })`.
+- [x] **1.6** `getOctokit()` → `new Octokit({ auth: env.GITHUB_TOKEN, throttle: {...} })`.
       Throttle handlers: on primary rate limit, retry once if `retryAfter < 60s`, otherwise
       fail with a clear error; on secondary rate limit, retry once after `retryAfter`.
       (Check the current octokit.js docs for the exact option names.)
-- [ ] **1.7** Run **search calls one at a time** (a simple promise chain/mutex) to avoid burst limits.
-- [ ] **1.8** Wrapper functions (all query strings live in `queries.ts`):
+- [x] **1.7** Run **search calls one at a time** (a simple promise chain/mutex) to avoid burst limits.
+- [x] **1.8** Wrapper functions (all query strings live in `queries.ts`):
   - `searchRepos(q)` → `GET /search/repositories` (`sort=stars`, `order=desc`, `per_page=100`)
   - `searchIssues(q, page)` → `GET /search/issues` (`per_page=100`). GitHub has been rolling out a
     new issue-search syntax, so check the docs and keep this in one place.
@@ -490,7 +492,7 @@ CI is green.
   - `getContributorsCount(owner, repo)` → `GET /repos/{o}/{r}/contributors?per_page=1&anon=true`,
     read the `last` page number from the `link` header
   - `getPull(owner, repo, n)`, `listPullFiles(owner, repo, n)`, `getIssue(owner, repo, n)`
-- [ ] **1.9** Tests: MSW handlers with sanitised recorded responses in `server/test/fixtures/`.
+- [ ] **1.9** Tests: MSW handlers (client tests done with inline handlers; add recorded fixtures in `server/test/fixtures/` when stages A–C need them).
 
 ### 8.3 Fetching (on demand, with cache)
 
@@ -536,7 +538,7 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
   plus the same query with `help-wanted-issues:>2`. Add `topic:{t}` per topic. 1 page (100) each.
   Union, dedupe, upsert `Repo`. Add `starter-repos.json` entries when the language matches.
 - [ ] **1.11 Step B: issues.** GitHub rejects search queries longer than ~256 characters, so
-  **build batches by length, not by a fixed count**: keep adding `repo:owner/name` terms until the
+  **build batches by length, not by a fixed count** (docs say the 256-char cap excludes qualifiers and operators, so batches may fit more than expected; verify live): keep adding `repo:owner/name` terms until the
   full query string would exceed `searchQueryMaxChars` (`cache.json`), then start a new batch
   (expect ~4–6 repos per batch). Put this in a pure function `batchReposByQueryLength()` with a
   unit test (long names, one huge name, empty list).
