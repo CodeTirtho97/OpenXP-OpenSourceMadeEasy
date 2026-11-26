@@ -50,7 +50,7 @@ every step. "BE/FE" is the rough share of effort.
 |---|---|---|---|---|
 | 1 | Phase 0 setup ✅ | 60 / 40 | `npm run dev`, health status page | §7 |
 | 2 | GitHub client + queries ✅ | 100 / 0 | tests only | §8.2 |
-| 3 | **Classifier** | 100 / 0 | tests + calibration report in the terminal | §9 |
+| 3 | **Classifier** ✅ | 100 / 0 | tests + calibration report in the terminal | §9 |
 | 4 | **Scoring + "How points work" page** | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
 | 5 | **Accounts, plans, quotas** | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
 | 6 | **Fetch pipeline + Explore v1** | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
@@ -385,6 +385,10 @@ clear error).
   }
 }
 ```
+
+The real `classifier.json` also holds the inline numbers of the §9.2 formulas (`text`, `discussion`,
+`repoSize` blocks), the §9.4 health weights (`health`), and `slotRange` (§9.3/§9.5), because plan rule 8
+forbids hardcoding them. See the file for the full shape.
 
 ### 6.4 `label-dictionary.json` (raw label → canonical)
 Normalise first: lowercase; replace `_ : / space` with `-`; collapse repeated `-`; trim `-`.
@@ -926,6 +930,8 @@ C = 0.40*labelScore + 0.30*textScore + 0.15*discussionScore + 0.15*repoSizeScore
 
 ### 9.3 `mapLevel(C, labels, repo) → { level, tier, source, isDocsOnly, basePoints }`
 ```ts
+// C is first stretched from classifier.json `slotRange` (35..65, see §9.5) onto 0..100:
+//   C = clamp((C - minC) / (maxC - minC) * 100, 0, 100)
 let slot  = Math.min(20, Math.floor((C / 100) * 21));
 let level = Math.floor(slot / 3) + 1;
 let tier  = (['EASY', 'MEDIUM', 'HARD'] as const)[slot % 3];
@@ -968,19 +974,22 @@ health    = Math.round(100 * (0.30*recency + 0.25*reply + 0.25*merge + 0.20*comm
 ```
 Repos with `health < 30` are hidden by default (can be toggled on).
 
-### 9.5 Calibration (before trusting the levels)
-- [ ] Save ~200 real issues (sanitised, from 10+ repos of different sizes, via a one-off script) to
-      `server/test/fixtures/calibration/`.
-- [ ] `npm run calibrate` (dev-only script, not in CI) prints the distribution of `C`, level and
-      tier, plus 5 sample titles per level. Expectation to check: levels 2–4 are well populated, and
-      levels 5–7 appear mostly in big repos / hard-keyword issues. If L5–L7 are almost empty, tune
-      `classifier.json` (e.g. raise `repoSize` weight or label values) **or** rescale `slot` in
-      `levelMapper.ts`; record the decision in the README.
-- [ ] Add 2–3 of the hand-labelled fixtures as regression tests so later tuning can't silently
-      break the easy/hard ends.
+### 9.5 Calibration (before trusting the levels) ✅
+- [x] Saved 187 real issues from 31 repos (136★ to 188k★, 5 languages, 4 star strata) to
+      `server/test/fixtures/calibration/issues.json` by `npm run calibrate` (takes ~6 minutes because of
+      search pacing; `npm run calibrate -- --offline` reuses the fixtures).
+- [x] **Finding:** real complexity scores sit in a narrow band (p5 = 37.8, p50 = 51.0, p95 = 61.7), so
+      the linear 0–100 → 21-slot map put 62% of issues in L4, and L1–L2 were almost empty (a beginner
+      would have seen almost nothing). **Decision:** stretch `slotRange` 35..65 onto the slots
+      (`classifier.json`). Result: L1 1%, L2 20%, L3 16%, L4 18%, L5 22%, L6 16%, L7 8%.
+- [x] 63% of real issues have no recognised label, so text and repo size drive most scores. Added a few
+      genuine aliases (`bug fix`, `PR welcome`, …); the rest of the unmatched labels are project-specific.
+- [x] Regression tests in `test/classify/calibration.test.ts` (level spread, docs rules, 3 pinned issues).
+- Re-run `npm run calibrate` after changing weights or the dictionary, and revisit `slotRange` once real
+  users' claimed/merged PRs exist (§15).
 
-**Acceptance:** all tests pass; classifying 1,000 issues takes under 1 second; the calibration
-report has been read and the thresholds accepted (or tuned).
+**Acceptance:** met. All tests pass; classifying 1,000 issues takes under 1 second; the calibration
+report was read and the thresholds tuned.
 
 ---
 

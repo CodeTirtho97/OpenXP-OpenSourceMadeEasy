@@ -1,0 +1,23 @@
+{
+  "repoMultipliers": [
+    {
+      "maxStarsExclusive": 100,
+      "multiplier": 0.5
+    },
+    {
+      "maxStarsExclusive": 5000,
+      "multiplier": 1
+    },
+    {
+      "maxStarsExclusive": null,
+      "multiplier": 1.5
+    }
+  ],
+  "belowLevelFactor": 0.5,
+  "docsOnlyMaxUserLevel": 2,
+  "maxEasyPerRepoPerLevel": 3,
+  "practiceRepoPoints": 10,
+  "practiceRepoMaxScored": 1,
+  "bonusFirstPrInNewOrg": 25,
+  "bonusRepeatRepoFactor": 1
+}

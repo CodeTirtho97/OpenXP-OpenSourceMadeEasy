@@ -1,0 +1,107 @@
+import { z } from 'zod';
+import levelsJson from './levels.json' with { type: 'json' };
+import scoringJson from './scoring.json' with { type: 'json' };
+import classifierJson from './classifier.json' with { type: 'json' };
+import labelDictionaryJson from './label-dictionary.json' with { type: 'json' };
+
+const tierPoints = z.object({ EASY: z.number(), MEDIUM: z.number(), HARD: z.number() });
+
+const levelsSchema = z
+  .object({
+    levels: z
+      .array(z.object({ level: z.number().int(), name: z.string(), minPoints: z.number().min(0), points: tierPoints }))
+      .min(1),
+    taskExamples: z.record(z.string(), tierExamples()),
+  })
+  .superRefine((cfg, ctx) => {
+    cfg.levels.forEach((l, i) => {
+      if (l.level !== i + 1) ctx.addIssue({ code: 'custom', message: `levels must be numbered 1..n in order (got ${l.level} at index ${i})` });
+      if (i > 0 && l.minPoints <= cfg.levels[i - 1].minPoints)
+        ctx.addIssue({ code: 'custom', message: `minPoints must increase (level ${l.level})` });
+    });
+  });
+
+function tierExamples() {
+  return z.object({ EASY: z.string(), MEDIUM: z.string(), HARD: z.string() });
+}
+
+const scoringSchema = z.object({
+  repoMultipliers: z.array(z.object({ maxStarsExclusive: z.number().nullable(), multiplier: z.number() })).min(1),
+  belowLevelFactor: z.number(),
+  docsOnlyMaxUserLevel: z.number().int(),
+  maxEasyPerRepoPerLevel: z.number().int(),
+  practiceRepoPoints: z.number(),
+  practiceRepoMaxScored: z.number().int(),
+  bonusFirstPrInNewOrg: z.number(),
+  bonusRepeatRepoFactor: z.number(),
+});
+
+const classifierSchema = z.object({
+  weights: z.object({ labels: z.number(), text: z.number(), discussion: z.number(), repoSize: z.number() }),
+  labelValues: z.record(z.string(), z.number()),
+  noLabelDefault: z.number(),
+  // Complexity range that maps onto the 21 level/tier slots (calibrated on real issues, plan §9.5).
+  slotRange: z.object({ minC: z.number(), maxC: z.number() }).refine((r) => r.maxC > r.minC, { message: 'maxC must be greater than minC' }),
+  hardKeywords: z.array(z.string()),
+  maintainerOverrides: z.record(z.string(), z.enum(['EASY', 'MEDIUM', 'HARD'])),
+  text: z.object({
+    lengthBuckets: z.array(z.object({ maxCharsExclusive: z.number(), points: z.number() })),
+    lengthMaxPoints: z.number(),
+    stackTraceBonus: z.number(),
+    filePathPoints: z.number(),
+    filePathCap: z.number(),
+    hardKeywordPoints: z.number(),
+    hardKeywordCap: z.number(),
+  }),
+  discussion: z.object({ pointsPerComment: z.number(), needsDesignBonus: z.number() }),
+  repoSize: z.object({ starsFactor: z.number(), contributorsFactor: z.number() }),
+  health: z.object({
+    weights: z.object({ recency: z.number(), reply: z.number(), merge: z.number(), community: z.number() }),
+    recentDays: z.number(),
+    staleDays: z.number(),
+    staleRecency: z.number(),
+    replyWindowDays: z.number(),
+    unknownReply: z.number(),
+    unknownMerge: z.number(),
+    hideBelow: z.number(),
+  }),
+});
+
+const labelDictionarySchema = z.object({
+  exact: z.record(z.string(), z.string()),
+  patterns: z.array(
+    z.object({
+      regex: z.string().refine(
+        (r) => {
+          try {
+            new RegExp(r);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+        { message: 'invalid regular expression' },
+      ),
+      canonical: z.string(),
+    }),
+  ),
+});
+
+function load<T>(name: string, schema: z.ZodType<T>, raw: unknown): T {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.') || '(root)'}: ${i.message}`).join('\n');
+    throw new Error(`Invalid config file ${name}:\n${problems}`);
+  }
+  return parsed.data;
+}
+
+export const levelsConfig = load('levels.json', levelsSchema, levelsJson);
+export const scoringConfig = load('scoring.json', scoringSchema, scoringJson);
+export const classifierConfig = load('classifier.json', classifierSchema, classifierJson);
+export const labelDictionary = load('label-dictionary.json', labelDictionarySchema, labelDictionaryJson);
+
+export type Tier = 'EASY' | 'MEDIUM' | 'HARD';
+export type LevelsConfig = typeof levelsConfig;
+export type ClassifierConfig = typeof classifierConfig;
+export type LabelDictionary = typeof labelDictionary;

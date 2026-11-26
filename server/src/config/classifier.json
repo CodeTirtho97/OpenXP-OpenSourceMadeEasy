@@ -1,0 +1,94 @@
+{
+  "weights": {
+    "labels": 0.4,
+    "text": 0.3,
+    "discussion": 0.15,
+    "repoSize": 0.15
+  },
+  "labelValues": {
+    "typo": 0,
+    "docs": 5,
+    "beginner": 10,
+    "good-first-issue": 15,
+    "tests": 30,
+    "help-wanted": 40,
+    "bug": 45,
+    "enhancement": 65,
+    "refactor": 70,
+    "performance": 80,
+    "security": 90,
+    "breaking": 95
+  },
+  "noLabelDefault": 50,
+  "slotRange": {
+    "minC": 35,
+    "maxC": 65
+  },
+  "hardKeywords": [
+    "race condition",
+    "concurrency",
+    "deadlock",
+    "memory leak",
+    "thread safe",
+    "api design",
+    "breaking change",
+    "migration",
+    "architecture",
+    "backward compat"
+  ],
+  "maintainerOverrides": {
+    "difficulty-easy": "EASY",
+    "difficulty-medium": "MEDIUM",
+    "difficulty-hard": "HARD",
+    "size-xs": "EASY",
+    "size-s": "EASY",
+    "size-m": "MEDIUM",
+    "size-l": "HARD",
+    "size-xl": "HARD"
+  },
+  "text": {
+    "lengthBuckets": [
+      {
+        "maxCharsExclusive": 300,
+        "points": 10
+      },
+      {
+        "maxCharsExclusive": 1000,
+        "points": 30
+      },
+      {
+        "maxCharsExclusive": 3000,
+        "points": 50
+      }
+    ],
+    "lengthMaxPoints": 70,
+    "stackTraceBonus": 10,
+    "filePathPoints": 5,
+    "filePathCap": 20,
+    "hardKeywordPoints": 10,
+    "hardKeywordCap": 30
+  },
+  "discussion": {
+    "pointsPerComment": 8,
+    "needsDesignBonus": 20
+  },
+  "repoSize": {
+    "starsFactor": 15,
+    "contributorsFactor": 10
+  },
+  "health": {
+    "weights": {
+      "recency": 0.3,
+      "reply": 0.25,
+      "merge": 0.25,
+      "community": 0.2
+    },
+    "recentDays": 30,
+    "staleDays": 90,
+    "staleRecency": 0.5,
+    "replyWindowDays": 14,
+    "unknownReply": 0.3,
+    "unknownMerge": 0.3,
+    "hideBelow": 30
+  }
+}

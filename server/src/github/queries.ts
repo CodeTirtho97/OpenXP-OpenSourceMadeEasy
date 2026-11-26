@@ -8,6 +8,8 @@ export type RepoLabelQualifier = 'good-first-issues' | 'help-wanted-issues';
 export interface RepoSearchParams {
   language: string;
   minStars: number;
+  /** Optional upper bound, to search a star range (`stars:min..max`). */
+  maxStars?: number;
   /** ISO date (YYYY-MM-DD): only repos pushed after this. */
   pushedAfter: string;
   qualifier: RepoLabelQualifier;
@@ -17,7 +19,7 @@ export interface RepoSearchParams {
 export function repoSearchQuery(p: RepoSearchParams): string {
   const parts = [
     `language:${quoteIfNeeded(p.language)}`,
-    `stars:>=${p.minStars}`,
+    p.maxStars === undefined ? `stars:>=${p.minStars}` : `stars:${p.minStars}..${p.maxStars}`,
     `pushed:>${p.pushedAfter}`,
     'archived:false',
     `${p.qualifier}:>2`,

@@ -26,10 +26,15 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | GitHub API calls and rate-limit handling | `github/client.ts` | — |
 | The exact GitHub search strings | `github/queries.ts` | — |
 | The user model and profile (`/api/me`) | `models/User.ts`, `routes/me.ts` | — |
+| How an issue gets its level (Easy/Medium/Hard, L1–L7) | `classify/complexity.ts`, `classify/levelMapper.ts` | — |
+| The numbers behind levels, points, weights | `config/*.json` (`classifier.json`, `levels.json`, `scoring.json`) | — |
+| Which GitHub labels count as "bug", "docs", … | `config/label-dictionary.json`, `classify/labelNormalizer.ts` | — |
+| Repo health score | `classify/health.ts` (weights in `classifier.json`) | — |
+| Checking the classifier on real issues | `npm run calibrate` (`scripts/calibrate.ts`) | — |
 | Home page / app routes | — | `pages/Home.tsx`, `App.tsx` |
 | Calling the API from the UI | — | `api/*` |
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): classifier, scoring, GitHub sign-in with
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): scoring, GitHub sign-in with
 Free/Pro/Admin plans, the fetch pipeline, then the Explore, Dashboard and Tracker screens.

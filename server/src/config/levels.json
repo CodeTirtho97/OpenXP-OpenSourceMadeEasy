@@ -1,0 +1,111 @@
+{
+  "levels": [
+    {
+      "level": 1,
+      "name": "Rookie",
+      "minPoints": 0,
+      "points": {
+        "EASY": 10,
+        "MEDIUM": 20,
+        "HARD": 40
+      }
+    },
+    {
+      "level": 2,
+      "name": "Explorer",
+      "minPoints": 100,
+      "points": {
+        "EASY": 20,
+        "MEDIUM": 40,
+        "HARD": 70
+      }
+    },
+    {
+      "level": 3,
+      "name": "Fixer",
+      "minPoints": 300,
+      "points": {
+        "EASY": 50,
+        "MEDIUM": 80,
+        "HARD": 120
+      }
+    },
+    {
+      "level": 4,
+      "name": "Builder",
+      "minPoints": 700,
+      "points": {
+        "EASY": 100,
+        "MEDIUM": 150,
+        "HARD": 220
+      }
+    },
+    {
+      "level": 5,
+      "name": "Specialist",
+      "minPoints": 1500,
+      "points": {
+        "EASY": 150,
+        "MEDIUM": 250,
+        "HARD": 350
+      }
+    },
+    {
+      "level": 6,
+      "name": "Core",
+      "minPoints": 3000,
+      "points": {
+        "EASY": 300,
+        "MEDIUM": 450,
+        "HARD": 650
+      }
+    },
+    {
+      "level": 7,
+      "name": "Expert",
+      "minPoints": 6000,
+      "points": {
+        "EASY": 500,
+        "MEDIUM": 700,
+        "HARD": 1000
+      }
+    }
+  ],
+  "taskExamples": {
+    "1": {
+      "EASY": "PR to a practice repo",
+      "MEDIUM": "Fix a typo/broken link in a real active repo",
+      "HARD": "Add a missing example or README section"
+    },
+    "2": {
+      "EASY": "Fix/add a docstring or code comment",
+      "MEDIUM": "Add a unit test for an untested function",
+      "HARD": "Fix a failing/flaky test, or reproduce a bug with clear steps + fix"
+    },
+    "3": {
+      "EASY": "One-file bug fix labelled good first issue",
+      "MEDIUM": "Bug fix across 2-3 files with tests",
+      "HARD": "Fix an unlabelled user-reported bug"
+    },
+    "4": {
+      "EASY": "Small option/flag/config addition",
+      "MEDIUM": "Small feature with tests and docs",
+      "HARD": "Refactor or performance fix with before/after numbers"
+    },
+    "5": {
+      "EASY": "Bug fix in a 5k+ star repo",
+      "MEDIUM": "Feature in a large, well-known repo",
+      "HARD": "Fix in a core module"
+    },
+    "6": {
+      "EASY": "Propose in an issue, get approval, implement",
+      "MEDIUM": "Cross-module feature",
+      "HARD": "Security/concurrency/performance fix in a core path"
+    },
+    "7": {
+      "EASY": "Triage and review for maintainers",
+      "MEDIUM": "Lead a feature end-to-end",
+      "HARD": "Mentorship-program-level project"
+    }
+  }
+}

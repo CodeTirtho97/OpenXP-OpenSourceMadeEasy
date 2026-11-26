@@ -12,6 +12,11 @@ describe('repoSearchQuery', () => {
       repoSearchQuery({ language: 'Java', minStars: 100, pushedAfter: '2026-08-01', qualifier: 'good-first-issues' }),
     ).toBe('language:Java stars:>=100 pushed:>2026-08-01 archived:false good-first-issues:>2');
   });
+  it('supports a star range', () => {
+    const q = repoSearchQuery({ language: 'Go', minStars: 50, maxStars: 300, pushedAfter: '2026-08-01', qualifier: 'good-first-issues' });
+    expect(q).toContain('stars:50..300');
+    expect(q).not.toContain('>=');
+  });
   it('adds a topic and quotes multi-word languages', () => {
     const q = repoSearchQuery({
       language: 'Jupyter Notebook',

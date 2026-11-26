@@ -1,0 +1,94 @@
+{
+  "exact": {
+    "good-first-issue": "good-first-issue",
+    "good-first-issues": "good-first-issue",
+    "first-timers-only": "good-first-issue",
+    "first-timers": "good-first-issue",
+    "beginner": "beginner",
+    "beginner-friendly": "beginner",
+    "starter": "beginner",
+    "level-starter": "beginner",
+    "easy": "beginner",
+    "e-easy": "beginner",
+    "easy-fix": "beginner",
+    "help-wanted": "help-wanted",
+    "contributions-welcome": "help-wanted",
+    "up-for-grabs": "help-wanted",
+    "documentation": "docs",
+    "docs": "docs",
+    "doc": "docs",
+    "readme": "docs",
+    "typo": "typo",
+    "bug": "bug",
+    "type-bug": "bug",
+    "kind-bug": "bug",
+    "c-bug": "bug",
+    "enhancement": "enhancement",
+    "feature": "enhancement",
+    "feature-request": "enhancement",
+    "type-feature": "enhancement",
+    "kind-feature": "enhancement",
+    "test": "tests",
+    "tests": "tests",
+    "testing": "tests",
+    "area-tests": "tests",
+    "refactor": "refactor",
+    "refactoring": "refactor",
+    "tech-debt": "refactor",
+    "performance": "performance",
+    "perf": "performance",
+    "security": "security",
+    "breaking": "breaking",
+    "breaking-change": "breaking",
+    "needs-design": "needs-design",
+    "needs-discussion": "needs-design",
+    "rfc": "needs-design",
+    "difficulty-easy": "difficulty-easy",
+    "difficulty-medium": "difficulty-medium",
+    "difficulty-hard": "difficulty-hard",
+    "size-xs": "size-xs",
+    "size-s": "size-s",
+    "size-m": "size-m",
+    "size-l": "size-l",
+    "size-xl": "size-xl",
+    "bug-fix": "bug",
+    "bugfix": "bug",
+    "bug-report": "bug",
+    "pr-welcome": "help-wanted",
+    "prs-welcome": "help-wanted",
+    "pull-requests-welcome": "help-wanted",
+    "type-enhancement": "enhancement",
+    "kind-enhancement": "enhancement",
+    "c-enhancement": "enhancement"
+  },
+  "patterns": [
+    {
+      "regex": "^(e-|difficulty-|level-)?easy$",
+      "canonical": "difficulty-easy"
+    },
+    {
+      "regex": "^difficulty-low$",
+      "canonical": "difficulty-easy"
+    },
+    {
+      "regex": "^(e-|difficulty-|level-)?(medium|moderate)$",
+      "canonical": "difficulty-medium"
+    },
+    {
+      "regex": "^(e-|difficulty-|level-)?(hard|expert)$",
+      "canonical": "difficulty-hard"
+    },
+    {
+      "regex": "^difficulty-high$",
+      "canonical": "difficulty-hard"
+    },
+    {
+      "regex": "good.?first",
+      "canonical": "good-first-issue"
+    },
+    {
+      "regex": "(^|-)docs?($|-)|documentation",
+      "canonical": "docs"
+    }
+  ]
+}
