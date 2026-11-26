@@ -10,14 +10,13 @@ function isSrvDnsFailure(err: unknown): boolean {
 
 /**
  * Connects to MongoDB. Some local DNS resolvers (VPN/ad-block stubs on 127.0.0.1) refuse SRV lookups,
- * which breaks `mongodb+srv://` Atlas URIs; in that case retry once using public resolvers.
+ * which breaks `mongodb+srv://` Atlas URIs; in that case quietly retry once using public resolvers.
  */
 export async function connectDb(uri: string): Promise<void> {
   try {
     await mongoose.connect(uri, options);
   } catch (err) {
     if (!uri.startsWith('mongodb+srv://') || !isSrvDnsFailure(err)) throw err;
-    console.warn('System DNS refused the Atlas SRV lookup; retrying with public DNS (1.1.1.1, 8.8.8.8).');
     dns.setServers(['1.1.1.1', '8.8.8.8']);
     await mongoose.connect(uri, options);
   }
