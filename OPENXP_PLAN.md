@@ -2,7 +2,7 @@
 
 > **OpenXP** — *Open Source. Made Fun.*
 
-> A personal open-source contribution finder + game-style progress tracker.
+> A contribution finder + game-style progress tracker for open-source beginners.
 > Find issues that fit your level → claim → get merged → earn points → level up.
 >
 > Name: OpenXP. Tagline: "Open Source. Made Fun."
@@ -11,26 +11,67 @@
 
 ## 0. How to use this file (instructions for Claude Code)
 
-1. **Work one phase at a time, in order.** Don't start a phase until the previous phase's
-   acceptance criteria pass.
+1. **Work in the Build order (§0A), one slice at a time.** Don't start a slice until the previous
+   slice's acceptance criteria pass.
 2. After each task: run the tests, tick the checkbox here (`- [x]`), and commit using
    Conventional Commits (`feat:`, `fix:`, `test:`, `chore:`, `docs:`). (The folder must be a git
    repo first — see task 0.0.)
 3. **Keep it simple.** No Docker, no monorepo tooling, no queues, no microservices, no extra
    frameworks. Two folders (`server/`, `client/`), plain npm. If something seems necessary but
    isn't listed, stop and ask the user.
-4. **Ask before adding a dependency** that isn't in §2.
+4. **Ask before adding a dependency** that isn't in §2 (§7A lists the approved auth/security ones).
 5. **Never commit secrets.** `.env` is gitignored; ship `.env.example`.
 6. **The app is read-only toward GitHub.** Never post comments, open PRs, assign issues, or star.
-   The GitHub token must be a **read-only** personal access token (public-repo read; no write scopes).
-7. Phases 2 and 3 are **test-first**: write the listed test cases, then the code.
+   OAuth scope: `read:user` only. Never request write scopes.
+7. Phases 2, 3 and A (crypto, plans, quotas) are **test-first**: write the listed test cases, then the code.
 8. All tunable numbers (weights, thresholds, points, cache times) live in JSON files under
-   `server/src/config/`. Never hardcode them.
+   `server/src/config/` (including plan limits in `plans.json`). Never hardcode them.
 9. GitHub's APIs change. Before writing the GitHub client, read the current docs
    (`https://docs.github.com/en/rest/search/search`, `https://docs.github.com/en/graphql`,
    `https://github.com/octokit/octokit.js`) and keep all query strings in **one** file
    (`server/src/github/queries.ts`).
 10. TypeScript `strict: true` everywhere. No `any` unless commented why.
+11. **Per-user data is always scoped by the session user** (`req.user._id`), never by an id taken from
+    the request. Every new per-user route gets an isolation test (user A cannot touch user B's data).
+12. **Enforce plan limits on the server** with the `plans/` helpers, never only in the UI.
+13. **Never log or return secrets** (tokens, `tokenEnc`, session ids, OAuth codes).
+14. **Build in slices** (§0A): backend and screens together. After each slice update the README
+    *Code map* and tell the user where each part lives.
+
+---
+
+## 0A. Build order (this overrides the numeric order of sections)
+
+Section numbers below are stable references; **execute in this order**. Each row is a **slice**:
+backend and the matching screens are built together, so you can see and try something real after
+every step. "BE/FE" is the rough share of effort.
+
+| # | Slice | BE / FE | You can see / try when it's done | Spec |
+|---|---|---|---|---|
+| 1 | Phase 0 setup ✅ | 60 / 40 | `npm run dev`, health status page | §7 |
+| 2 | GitHub client + queries ✅ | 100 / 0 | tests only | §8.2 |
+| 3 | **Classifier** | 100 / 0 | tests + calibration report in the terminal | §9 |
+| 4 | **Scoring + "How points work" page** | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
+| 5 | **Accounts, plans, quotas** | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
+| 6 | **Fetch pipeline + Explore v1** | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
+| 7 | **Feed, filters, issue cards** | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
+| 8 | **Dashboard + suggestions** | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
+| 9 | **Claims + Tracker** | 50 / 50 | Claim button, kanban tracker | §13.1 |
+| 10 | **Learn / Programs / Docs panel** | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
+| 11 | **PR sync, points, resume export, GSoC, heatmap** | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
+| 12 | **Launch readiness** | 50 / 50 | Privacy/Terms, delete account, monitoring, deploy | §13.6–13.7 |
+
+Rough effort: 4–5 weeks of focused work. Order matters for two reasons: the classifier and scoring
+are pure logic with no dependencies (safest to build and test first), and **fetching needs a
+signed-in user's token**, so Accounts (slice 5) comes before the fetch pipeline (slice 6).
+
+**Slice rules**
+- Finish a slice completely (tests green, UI usable) before starting the next.
+- After each slice, update the **Code map** in `README.md` ("to change X, edit file Y — backend /
+  frontend") and tell the user, in a short list, where each part lives.
+- **State today:** slices 1–2 are done. They were built single-user (`GITHUB_TOKEN` in `.env`,
+  `bootstrapUser`, optional `APP_PASSWORD`); slice 5 replaces that with OAuth and removes
+  `bootstrapUser` and `basicAuth`. Nothing in slices 3–4 depends on identity.
 
 ---
 
@@ -39,14 +80,24 @@
 **Goal:** help an absolute beginner go from first PR → regular contributor in established repos,
 with a points system that only rewards **merged** PRs.
 
-**Scope decision:** this is **only for me** (single user). So: **no OAuth, no sessions, no login
-page.** The server reads one GitHub personal access token from `.env` (`GITHUB_TOKEN`), and on
-startup upserts exactly one `User` from `GET /user`. There is no multi-user code. If it's deployed
-publicly, an optional `APP_PASSWORD` (HTTP Basic auth middleware) keeps strangers from burning my
-GitHub rate limit.
+**Product scope:** OpenXP is a **multi-user web app** meant to be deployed publicly.
+
+- **Sign-in:** everyone signs in with **GitHub (OAuth)**. No passwords, and users never paste API
+  keys. The OAuth token is the user's "API key": it gives **each user their own GitHub rate limit**.
+- **Read-only, always:** the app requests no write scopes and never writes to GitHub.
+- **Shared vs per-user data:** public repo/issue data and classifications are **shared and cached
+  for everyone**; progress (claims, PRs, points, level, goals, settings) is **per user**.
+- **Tiers:** **Free / Pro / Admin** via a plan system (§6.11 `plans.json`, §7A). The owner's GitHub
+  ID is listed in `ADMIN_GITHUB_IDS` and gets unlimited access. Pro is granted manually by an admin
+  until there is demand; **payments are out of scope for the MVP**, but the plan system is built so
+  billing can be added later by only setting `plan` / `planExpiresAt`.
+- **Design rule:** every per-user query is scoped by the signed-in user's id taken from the
+  session, never from the request body or URL.
 
 **MVP is done when:**
-- [ ] The app knows who I am from my GitHub token (no login screen).
+- [ ] I can sign in with GitHub, and everything I see (claims, points, level) is mine alone.
+- [ ] My plan (Free / Pro / Admin) and today's usage are visible, and limits are enforced on the
+      **server**. My own GitHub ID is Admin with unlimited access.
 - [ ] I can search (language + min stars) and see issues matching **my current level**, each with
       a level + Easy/Medium/Hard badge, points, repo stars, health and competition info.
 - [ ] Changing view filters/sort is instant and does **not** call GitHub.
@@ -54,13 +105,17 @@ GitHub rate limit.
 - [ ] When my PR is merged, points are added automatically and my level updates.
 - [ ] Each repo shows its CONTRIBUTING link and official docs for its languages/frameworks.
 - [ ] There's a learning hub and a programs page.
+- [ ] I can delete my account and all my data; privacy and terms pages exist.
 - [ ] It's deployed as **one** Node service + MongoDB Atlas, with a README and screenshots.
 
 ### Feature map (where each feature is specified)
 
 | Feature | Sections |
 |---|---|
-| Single-user identity (PAT in `.env`) | §8.1 |
+| GitHub sign-in (OAuth), sessions, encrypted tokens | §7A (A.1–A.10) |
+| Plans (Free / Pro / Admin), quotas, admin tools | §6.11, §7A (A.11–A.13, A.17) |
+| Account deletion, privacy pages, launch readiness | §7A (A.14), §13.7 |
+| Build order, slices, README Code map | §0A |
 | On-demand fetch + cache (fetch filters vs view filters) | §8.3, §6.10 |
 | Repo health score | §8.3 (1.12), §9.4 |
 | Difficulty badge (Easy/Medium/Hard) + level per issue | §9.1–9.3, §6.3, §6.4 |
@@ -73,7 +128,7 @@ GitHub rate limit.
 | Official docs per language/framework/DB | §6.5, §6.6, §12.1 |
 | Learning hub + templates + programs | §6.7, §6.8, §12.2–12.3 |
 | **Contribution tracker pipeline** (Watching → Commented → Assigned → PR open → Changes requested → Merged/Closed) | §5 (`Claim.state`), §13.1, §13.2, `/tracker` in §11.6 |
-| **Auto-sync PRs via GitHub token** | §13.2 (runs on startup + sync button) |
+| **Auto-sync PRs via the user's GitHub token** | §13.2 (on login + sync button, plan-limited) |
 | **Streak heatmap + weekly goal** | §13.5, `/dashboard` + `/settings` in §11.6, `User.weeklyGoal` in §5 |
 | CV export (resume bullets, LaTeX/Markdown) | §13.3 |
 | GSoC beginner meter | §13.4 |
@@ -88,15 +143,18 @@ GitHub rate limit.
 | Server | Node.js LTS, Express, `tsx` (dev runner), `tsc` (build) |
 | DB | MongoDB (Atlas free tier, or local `mongod`), Mongoose |
 | GitHub | `octokit` package (REST + GraphQL, with built-in retry + throttling plugins) |
-| Auth | none (single user, PAT in `.env`); optional Basic auth via `APP_PASSWORD` |
+| Auth | GitHub OAuth (hand-written flow), `express-session` + `connect-mongo`, AES-256-GCM for stored tokens (Node `crypto`) |
+| Security | `helmet`, `express-rate-limit`, origin-check CSRF guard |
+| Plans | `plans.json` + `plans/` helpers (Free / Pro / Admin), per-day `UsageCounter` quotas |
 | Validation | `zod` (request bodies/queries + env vars) |
 | Client | React + Vite + TypeScript, React Router, TanStack Query, Tailwind CSS |
 | Tests | Vitest (server + client), Supertest (API), `mongodb-memory-server` (DB), MSW (mock GitHub), React Testing Library |
 | Dev convenience | `concurrently` (root `npm run dev` starts both) |
 | CI | GitHub Actions: `npm ci && npm test && npm run build` in `server/` and `client/` |
 
-**Not used (on purpose):** Docker, Next.js, Redux, GraphQL server, Passport, Playwright (optional
-later), any job queue.
+**Not used (on purpose):** Docker (optional at deploy time), Next.js, Redux, GraphQL server, Passport,
+payments/billing (until there is demand), Playwright (optional later), any external job queue (jobs run
+in-process with a concurrency cap; see §15).
 
 ---
 
@@ -107,7 +165,7 @@ openxp/
 ├── package.json            # root: "dev" script only (concurrently)
 ├── .env.example
 ├── .github/workflows/ci.yml
-├── README.md
+├── README.md               # includes the Code map
 ├── server/
 │   ├── package.json
 │   ├── tsconfig.json
@@ -116,8 +174,9 @@ openxp/
 │       ├── app.ts          # express app (exported for Supertest)
 │       ├── env.ts          # zod-validated env
 │       ├── db.ts           # mongoose connect
-│       ├── models/         # User, Repo, Issue, FetchCache, Claim, PullRequest
-│       ├── auth/           # currentUser bootstrap, optional basic-auth middleware
+│       ├── models/         # User, Repo, Issue, FetchCache, Claim, PullRequest, UsageCounter
+│       ├── auth/           # oauth.ts, session.ts, requireAuth.ts, csrf.ts, tokenCrypto.ts
+│       ├── plans/          # plans.ts (effectivePlan, limitsFor), quota.ts (UsageCounter)
 │       ├── github/         # client.ts, queries.ts, mappers.ts
 │       ├── fetch/          # searchService.ts, fetchJob.ts, searchKey.ts
 │       ├── classify/       # labelNormalizer.ts, complexity.ts, levelMapper.ts, health.ts
@@ -131,7 +190,8 @@ openxp/
 └── client/
     ├── package.json
     ├── vite.config.ts      # proxy /api → http://localhost:4000
-    └── src/{pages,components,api,hooks,types}
+    └── src/{pages,components,api,hooks,types}   # pages: Login, Dashboard, Explore, Tracker, Learn,
+                                                #        Settings, Admin, HowItWorks, Privacy, Terms
 ```
 
 **Dev:** `npm run dev` at the root runs `server` (`tsx watch src/index.ts` on :4000) and `client`
@@ -147,11 +207,25 @@ for React Router. One service, one URL.
 
 ```
 PORT=4000
-MONGODB_URI=mongodb://127.0.0.1:27017/openxp     # or your Atlas URI
-GITHUB_TOKEN=                                       # PAT, read-only public access
-APP_PASSWORD=                                       # optional; if set, Basic auth is required (use in prod)
+# Atlas connection string, or mongodb://127.0.0.1:27017/openxp for a local mongod
+MONGODB_URI=
+# 64+ random characters; signs session cookies
+SESSION_SECRET=
+# 32 random bytes, base64: AES-256-GCM key for stored GitHub tokens. Losing it signs everyone out.
+TOKEN_ENCRYPTION_KEY=
+# GitHub OAuth App (create one for dev and a separate one for production)
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+# Dev: http://localhost:5173/api/auth/callback   Prod: https://<your-domain>/api/auth/callback
+GITHUB_CALLBACK_URL=
+# Public origin of the app (CSRF origin checks and redirects)
+APP_ORIGIN=http://localhost:5173
+# Comma-separated numeric GitHub user IDs with unlimited Admin access (yours)
+ADMIN_GITHUB_IDS=
 ```
-Validate with zod in `env.ts` (`APP_PASSWORD` optional); crash at startup with a clear message if anything's missing.
+Generate secrets with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+Validate with zod in `env.ts`; crash at startup with a clear message if anything's missing or malformed
+(e.g. the encryption key must decode to exactly 32 bytes).
 
 ---
 
@@ -165,9 +239,14 @@ When repo stats refresh, `Issue.updateMany({ repoId }, { $set: { repo: snapshot 
 // User
 {
   githubId: number (unique), login: string, avatarUrl: string,
+  tokenEnc: string,                       // AES-256-GCM (§7A A.3); never returned by any API
+  tokenInvalid: boolean (default false),  // set when GitHub says the token was revoked
+  plan: 'free' | 'pro' (default 'free'), planExpiresAt?: Date,   // 'admin' is derived from ADMIN_GITHUB_IDS
   preferredLangs: string[], weeklyGoal: number (default 1),
+  presets: { name: string, query: string }[],   // server-saved filter presets (limit: plan.maxSavedPresets)
   totalPoints: number (default 0), level: number (default 1),
-  lastPrSyncAt?: Date, createdAt, updatedAt
+  gsocCache?: { count: number, fetchedAt: Date },
+  lastPrSyncAt?: Date, lastLoginAt?: Date, createdAt, updatedAt
 }
 
 // Repo
@@ -209,6 +288,7 @@ When repo stats refresh, `Issue.updateMany({ repoId }, { $set: { repo: snapshot 
   userId, issueId,
   state: 'WATCHING' | 'COMMENTED' | 'ASSIGNED' | 'PR_OPEN' | 'CHANGES_REQUESTED' | 'MERGED' | 'CLOSED',
   locked: { level, tier, basePoints, userLevel },   // copied at claim time, never changes
+  issueRef: { title, url, repoFullName, number },   // snapshot so the tracker survives issue cleanup (§13.7)
   createdAt, updatedAt
 }  // unique index: { userId, issueId }
 
@@ -221,13 +301,22 @@ When repo stats refresh, `Issue.updateMany({ repoId }, { $set: { repo: snapshot 
   pointsAwarded: number (default 0), awardedAt?: Date,   // awardedAt set once, even when points = 0
   pointsBreakdown?: { base, multiplier, belowLevel, bonuses: {name, points}[], capsApplied: string[] },
   resumeBullet?: string, unclassified?: boolean
-}  // unique index: { repoFullName, number }
+}  // unique index: { userId: 1, repoFullName: 1, number: 1 }
+
+// UsageCounter  (one doc per user per UTC day)
+{
+  userId, day: 'YYYY-MM-DD',
+  counters: { freshFetches: number, prSyncs: number, gsocRefreshes: number },
+  expireAt: Date                                   // TTL index: day + 3 days
+}  // unique index: { userId: 1, day: 1 }
 ```
 
 **Indexes:**
 - `Issue`: `{ repoId: 1 }`, `{ level: 1, tier: 1 }`, `{ 'repo.stars': -1 }`, `{ createdAtGh: -1 }`
 - `Claim`: `{ userId: 1, state: 1 }`
 - `PullRequest`: `{ userId: 1, mergedAt: -1 }`
+- `User`: `{ githubId: 1 }` unique
+- `UsageCounter`: `{ userId: 1, day: 1 }` unique, TTL on `expireAt`
 
 ---
 
@@ -438,15 +527,63 @@ Seed on startup (upsert) with `isPractice` set. The health score decides whether
   "issueTtlHours": 6, "repoStatsTtlDays": 7, "minResultsBeforeWidening": 15, "recheckCooldownMinutes": 5,
   "runningTimeoutMinutes": 15,
   "searchQueryMaxChars": 240,
-  "graphqlRepoBatchSize": 5
+  "graphqlRepoBatchSize": 5,
+  "maxConcurrentFetchJobs": 3
 }
 ```
 `runningTimeoutMinutes`: a `PENDING`/`RUNNING` FetchCache older than this is treated as dead (§8.3).
 `searchQueryMaxChars`: GitHub search rejects queries over ~256 chars; leave headroom.
+`maxConcurrentFetchJobs`: global cap on fetch jobs running at once in this process (§8.3).
+
+### 6.11 `plans.json`
+```json
+{
+  "plans": {
+    "free": {
+      "freshFetchesPerDay": 10,
+      "maxLanguagesPerSearch": 2,
+      "maxActiveClaims": 5,
+      "maxSavedPresets": 0,
+      "prSyncsPerDay": 3,
+      "gsocRefreshesPerDay": 1,
+      "resumeFormats": ["md"],
+      "apiRequestsPerMinute": 60
+    },
+    "pro": {
+      "freshFetchesPerDay": 100,
+      "maxLanguagesPerSearch": 10,
+      "maxActiveClaims": null,
+      "maxSavedPresets": 20,
+      "prSyncsPerDay": 50,
+      "gsocRefreshesPerDay": 20,
+      "resumeFormats": ["md", "tex"],
+      "apiRequestsPerMinute": 180
+    },
+    "admin": {
+      "freshFetchesPerDay": null,
+      "maxLanguagesPerSearch": null,
+      "maxActiveClaims": null,
+      "maxSavedPresets": null,
+      "prSyncsPerDay": null,
+      "gsocRefreshesPerDay": null,
+      "resumeFormats": ["md", "tex"],
+      "apiRequestsPerMinute": 600
+    }
+  }
+}
+```
+- `null` means unlimited. Validate with zod; every plan must define every key.
+- **What costs a "fresh fetch":** only a search job that actually calls GitHub. Reading cached
+  results, changing view filters, claiming and tracking are always free. If a search is already
+  fresh in the shared cache, or another user's job for the same key is already running, you join
+  it and pay nothing.
+- The stored `User.plan` is only `free` or `pro`. `admin` is derived from `ADMIN_GITHUB_IDS`.
+- Free users can still browse stale shared results when they're out of fetches (§8.3 hook).
+
 
 ---
 
-## 7. Phase 0 — Setup (Day 1)
+## 7. Phase 0 — Setup
 
 - [x] **0.0** `git init`, first commit with this plan file, create the GitHub remote (optional).
 - [x] **0.1** Root `package.json` with `"dev": "concurrently -n server,client \"npm --prefix server run dev\" \"npm --prefix client run dev\""`.
@@ -467,18 +604,126 @@ CI is green.
 
 ---
 
-## 8. Phase 1 — Auth + GitHub client + fetching (Days 2–6)
+## 7A. Phase A — Accounts, plans, quotas (slice 5)
 
-### 8.1 Identity (no OAuth)
-- [x] **1.1** `bootstrapUser()` at startup: `GET /user` with `GITHUB_TOKEN` → upsert the single `User`
-      (`githubId`, `login`, `avatarUrl`). Fail fast with a clear message if the token is invalid.
-- [x] **1.2** `currentUser()` returns that user; routes use it directly (no `requireAuth`).
-- [x] **1.3** `GET /api/me` → the user. `PATCH /api/me` → `preferredLangs`, `weeklyGoal`.
-- [x] **1.4** Optional `basicAuth` middleware on everything except `/api/health`, enabled only when
-      `APP_PASSWORD` is set (constant-time compare). Test both modes with Supertest.
+New dependencies approved for this phase: `express-session`, `connect-mongo`, `express-rate-limit`,
+`helmet`. (Passport is still not used: the OAuth flow is written by hand.)
+
+### Sign-in (GitHub OAuth, no Passport)
+- [ ] **A.1** Register two GitHub **OAuth Apps** (Settings → Developer settings → OAuth Apps): one for
+      dev (callback `http://localhost:5173/api/auth/callback`) and one for production. Document the
+      steps in the README. No scopes are requested beyond identity (`read:user`); the app reads
+      public data with the user's token and never needs write access.
+- [ ] **A.2** Update `env.ts` + `.env.example` (§4): remove `GITHUB_TOKEN` and `APP_PASSWORD`; add
+      `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
+      `GITHUB_CALLBACK_URL`, `APP_ORIGIN`, `ADMIN_GITHUB_IDS` (comma list → `number[]`). Validate key
+      lengths (the encryption key must decode to exactly 32 bytes). Remove `bootstrapUser` and
+      `basicAuth`.
+- [ ] **A.3** `auth/tokenCrypto.ts`: AES-256-GCM, random 12-byte IV per write, output
+      `v1:<iv>:<tag>:<ciphertext>` (base64). The `v1` prefix allows key rotation later.
+      Tests: round trip; tampered ciphertext is rejected; wrong key is rejected; two encryptions of
+      the same token differ.
+- [ ] **A.4** Sessions: `express-session` + `connect-mongo`; cookie `httpOnly`, `sameSite: 'lax'`,
+      `secure` in production, rolling 30-day expiry. In production `app.set('trust proxy', 1)`
+      **before** the session middleware (hosts terminate TLS at a proxy; without this `secure`
+      cookies are never set). Test with `X-Forwarded-Proto: https` expecting `Secure`.
+- [ ] **A.5** `GET /api/auth/login` → random `state` saved in the session → redirect to
+      `https://github.com/login/oauth/authorize?client_id=…&redirect_uri=…&scope=read:user&state=…`.
+- [ ] **A.6** `GET /api/auth/callback` → verify `state` → `POST https://github.com/login/oauth/access_token`
+      (`Accept: application/json`) → `GET /user` → upsert `User` by `githubId` with the **encrypted**
+      token, `lastLoginAt`, `tokenInvalid: false` → **regenerate the session** (prevents session
+      fixation) → set `session.userId` → redirect to `/dashboard`. The existing dev user is kept
+      because the upsert key is `githubId`. On any failure redirect to `/login?error=…` with a
+      friendly code (never leak details).
+- [ ] **A.7** `POST /api/auth/logout` (destroys the session). `GET /api/me` returns the user plus the
+      effective plan and limits (A.11). `requireAuth` middleware sets `req.user` (a fresh DB read
+      each request) and returns `401 { code: 'UNAUTHENTICATED' }`; it is applied to every `/api`
+      route except `/api/health`, `/api/auth/*`, `/api/config/*` and `/api/points/preview` (public, read-only/pure).
+- [ ] **A.8** **Revoked/expired tokens:** if GitHub answers 401 for a user's token, set
+      `tokenInvalid: true`, destroy the session, and return `401 { code: 'TOKEN_REVOKED' }`; the
+      client sends the user back to `/login` with a message.
+
+### Security baseline
+- [ ] **A.9** CSRF: all `POST/PATCH/PUT/DELETE` must carry an `Origin` (or `Referer`) equal to
+      `APP_ORIGIN`, else `403`. (Cookies are `sameSite: 'lax'` as a second layer.)
+      `helmet` in production (CSP allowing only self + the avatar host), global
+      `express-rate-limit` keyed by user id (IP if signed out) using `apiRequestsPerMinute` from the
+      plan, and a stricter limit on `/api/auth/*`. Rate-limit responses: `429 { code: 'RATE_LIMITED' }`.
+- [ ] **A.10** `github/clientFor(user)`: builds a `createGitHubClient` with the user's decrypted
+      token and caches it per user (small LRU, e.g. 100 entries, 30-min TTL) so each user has their
+      own throttle state and serial search queue. Maps a 401 to `TokenRevokedError` (A.8).
+
+### Plans and quotas
+- [ ] **A.11** `plans/plans.ts` (reads `plans.json`, §6.11):
+      - `effectivePlan(user)`: `admin` if `user.githubId` ∈ `ADMIN_GITHUB_IDS` (never stored, so it
+        can't be forged through the API); else `pro` if `user.plan === 'pro'` and
+        (`planExpiresAt` is empty or in the future); else `free`.
+      - `limitsFor(user)` and `can(user, feature)`.
+      - Tests (`test.each`): admin id → admin; pro not expired → pro; pro expired → free; unknown
+        plan → free; ADMIN_GITHUB_IDS parsing (spaces, empty, junk).
+- [ ] **A.12** `plans/quota.ts` with the `UsageCounter` model (§5). `consume(user, key)` is
+      **atomic**: `findOneAndUpdate({ userId, day, [`counters.${key}`]: { $lt: limit } }, { $inc: … }, { upsert })`,
+      handling the duplicate-key race when the day's document doesn't exist yet. Returns
+      `{ allowed, used, limit, resetsAt }`; a `null` limit means unlimited. Keys: `freshFetches`,
+      `prSyncs`, `gsocRefreshes`. A blocked call returns
+      `429 { code: 'QUOTA_EXCEEDED', feature, limit, used, resetsAt }`; a plan-feature block returns
+      `403 { code: 'PLAN_LIMIT', feature, requiredPlan: 'pro' }`.
+      Test: 20 parallel `consume` calls with a limit of 10 allow **exactly 10**; admin is never
+      blocked; counters roll over at 00:00 UTC.
+- [ ] **A.13** Plan endpoints:
+      - `GET /api/plan` → `{ plan, limits, usage, resetsAt }` (powers the usage meter).
+      - Admin only (`403` otherwise): `GET /api/admin/users` (login, plan, createdAt, lastLoginAt,
+        points, today's usage), `POST /api/admin/users/:githubId/plan { plan: 'free' | 'pro', expiresAt? }`
+        for manual Pro grants. Admin actions are logged (user, target, change).
+
+### Privacy
+- [ ] **A.14** `DELETE /api/me` (body must contain the user's login to confirm): delete the `User`,
+      their `Claim`s, `PullRequest`s, `UsageCounter`s and sessions; best-effort revoke the OAuth
+      token at GitHub (`DELETE /applications/{client_id}/token`); respond and clear the cookie.
+      Test: after deletion nothing referencing that user remains.
+
+### Client (about 45% of this slice)
+- [ ] **A.15** `/login` page: "Sign in with GitHub", tagline, and a plain statement of what we access
+      ("read-only; we never post, comment, star or open PRs"). Shows friendly messages for
+      `?error=` codes and `TOKEN_REVOKED`.
+- [ ] **A.16** App shell: `useMe()` (TanStack Query), `RequireAuth` route wrapper, header with avatar,
+      plan badge (Free/Pro/Admin), **usage meter** ("7 of 10 fresh searches left today", from
+      `/api/plan`), logout. An `UpgradePrompt` component shown on `QUOTA_EXCEEDED` / `PLAN_LIMIT`
+      (for now it says "Pro is granted by the admin" with a contact link; billing comes later).
+- [ ] **A.17** `/settings`: preferred languages, weekly goal, plan card (limits table), and a
+      **danger zone** for account deletion (type your login to confirm). `/admin` (visible only
+      when `plan === 'admin'`): user table + grant/revoke Pro with an optional expiry date.
+
+### Tests and acceptance
+- [ ] **A.18** Supertest + MSW (mock `github.com/login/oauth/*` and `api.github.com/user`) +
+      mongodb-memory-server:
+      - OAuth happy path creates the user, sets a session cookie, and the session id **changes**
+        after login; `state` mismatch is rejected; a failed token exchange redirects with an error.
+      - The stored token is **not** plaintext in MongoDB.
+      - `requireAuth`: signed-out → `401`; signed-in sees only their own `/api/me`.
+      - **Isolation:** user A cannot read or modify user B's data (extended again in §13.1).
+      - CSRF: a `POST` with a foreign `Origin` → `403`.
+      - Rate limit: the (N+1)th request in a minute → `429`.
+      - `ADMIN_GITHUB_IDS` promotes on login; non-admins get `403` on `/api/admin/*`.
+      - Expired Pro is treated as Free; revoked token → `TOKEN_REVOKED` and the session is destroyed.
+- [ ] Component tests: `RequireAuth` redirects when signed out; usage meter; `UpgradePrompt`.
+
+**Acceptance:** I can sign in with my GitHub account locally, see "Admin" and unlimited usage; a
+second GitHub account signs in as Free with its own empty progress and cannot see mine; the free
+limits are enforced by the server (verified by tests, not just by hiding buttons); deleting the
+second account removes all of its data.
+
+---
+
+## 8. Phase 1 — GitHub client + fetching
+
+### 8.1 Identity: superseded by Phase A (§7A)
+The single-user bootstrap was built first and is **replaced** by GitHub OAuth in slice 5.
+- [x] **1.1–1.4** single-user `bootstrapUser`, `/api/me`, optional `basicAuth` (to be removed in A.2).
 
 ### 8.2 GitHub client (`server/src/github/client.ts`)
-- [x] **1.6** `getOctokit()` → `new Octokit({ auth: env.GITHUB_TOKEN, throttle: {...} })`.
+- [x] **1.6** `createGitHubClient({ token })` → `new Octokit({ auth: token, throttle: {...} })` (built). Phase A adds
+      `clientFor(user)` so every user has their own client, throttle state and search queue.
       Throttle handlers: on primary rate limit, retry once if `retryAfter < 60s`, otherwise
       fail with a clear error; on secondary rate limit, retry once after `retryAfter`.
       (Check the current octokit.js docs for the exact option names.)
@@ -530,6 +775,21 @@ crashes the server.
 **Stuck jobs:** the job lives in the server process, so a restart/deploy kills it and leaves the
 doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ status: { $in: ['PENDING','RUNNING'] } }, { $set: { status: 'FAILED', error: 'Server restarted during fetch' } })`;
 (2) the `runningTimeoutMinutes` staleness check above (also covers a hung job).
+
+**Plans, quotas and concurrency (depends on §7A):**
+- `search()` runs with the **requesting user's** GitHub client (`clientFor(user)`), so each user's
+  own rate limit is used. A fresh shared cache costs nothing and is returned immediately.
+- Before starting a job: (1) check `maxLanguagesPerSearch` → `403 PLAN_LIMIT` if exceeded;
+  (2) **only when this call actually claims the job slot**, `consume(user, 'freshFetches')`.
+  Joining an existing PENDING/RUNNING job is free. A forced refresh (`force: true`) costs one fetch.
+- **Quota exhausted:** if any previous results exist (stale `DONE` cache) return
+  `{ status: 'DONE', stale: true, quota: { used, limit, resetsAt } }` so free users can keep
+  browsing shared data; otherwise `429 QUOTA_EXCEEDED`.
+- **Global concurrency cap:** at most `maxConcurrentFetchJobs` (`cache.json`) jobs run at once in
+  this process; extra jobs wait in an in-memory FIFO and stay `PENDING`. (Moving jobs to a real
+  queue is only needed with more than one server instance; see §15.)
+- `recheck` uses the requesting user's client and respects `recheckCooldownMinutes`.
+- After each job: delete stale unclaimed issues (see §13.7 data hygiene).
 
 - [ ] **1.10 Step A: repos.** For each language:
   ```
@@ -609,7 +869,8 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
 - [ ] **1.14 Step D: classify** each new/changed issue (Phase 2) and save.
 
 ### 8.4 Routes
-- [ ] `POST /api/search` body `{ languages, minStars, topics, force? }` → `{ searchKey, status, hasStale }`
+- [ ] `POST /api/search` body `{ languages, minStars, topics, force? }` → `{ searchKey, status, hasStale, stale?, quota? }`;
+      errors `403 PLAN_LIMIT`, `429 QUOTA_EXCEEDED` (§7A A.12). Requires sign-in.
 - [ ] `GET /api/search/:key/status` → `{ status, fetchedAt, error }` (the client polls every 2s)
 - [ ] `GET /api/issues/:id/recheck` → live `getIssue` + linked-PR check, update the doc, return it.
       Skip the GitHub call if `lastCheckedAt` is within `recheckCooldownMinutes`.
@@ -624,10 +885,16 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
   `PENDING/RUNNING` docs to `FAILED`.
 - `batchReposByQueryLength()` never returns a query over `searchQueryMaxChars`.
 - Health inputs ignore bot PRs/comments (fixture with Dependabot PRs and a CLA bot reply).
+- A free user at their daily limit still gets stale shared results (`stale: true`); with no cached
+  results they get `429 QUOTA_EXCEEDED`.
+- A cache hit and joining a running job do **not** consume quota; a new job and `force` do. 20
+  concurrent searches with different keys by one free user consume exactly 10 fetches.
+- With `maxConcurrentFetchJobs = 1`, a second job waits as `PENDING` until the first finishes.
+- Each job uses the requesting user's token (assert the `Authorization` header in MSW).
 
 ---
 
-## 9. Phase 2 — Classifier (Days 7–8, tests first)
+## 9. Phase 2 — Classifier (tests first)
 
 All pure functions in `server/src/classify/`, no I/O.
 
@@ -717,7 +984,7 @@ report has been read and the thresholds accepted (or tuned).
 
 ---
 
-## 10. Phase 3 — Scoring + levels (Day 9, tests first)
+## 10. Phase 3 — Scoring + levels (tests first)
 
 ### 10.1 Levels (`scoring/levels.ts`)
 - [ ] `levelFor(points)` = highest level with `minPoints <= points`.
@@ -785,15 +1052,24 @@ return Math.round(points);
       scores 0 is still marked via `awardedAt`.)
 - [ ] Test: run the award function twice in parallel for the same PR → user is credited once.
 
-**Acceptance:** all tests pass; `user.totalPoints` and `user.level` update when a PR is merged.
+### 10.6 "How points work" page (slice 4)
+- [ ] `GET /api/config/levels` (public, read-only): returns `levels.json` + `scoring.json`.
+- [ ] `POST /api/points/preview` (public, pure, rate-limited): body `{ userLevel, issueLevel, tier, stars,
+      firstInOrg, repeatInRepo, docsOnly }` → `{ points, breakdown }` using `calculatePoints`.
+- [ ] Client `/how-it-works`: levels table (name, min points, points per tier, `taskExamples`) and a small
+      **points calculator** form that calls the preview endpoint and shows the breakdown. Linked from the header.
+
+**Acceptance:** all tests pass; `user.totalPoints` and `user.level` update when a PR is merged; the
+`/how-it-works` page renders from config and its calculator matches the §10.3 test table.
 
 ---
 
-## 11. Phase 4 — Feed, filters, sort, suggestions, UI (Days 10–13)
+## 11. Phase 4 — Feed, filters, sort, suggestions, UI
 
 ### 11.1 Feed (`GET /api/issues`)
 Query params (validated with zod): `searchKey` (required), view filters (11.2), `sort`, `page`,
-`size` (default 20).
+`size` (default 20). All queries read the **shared** `Issue` data; the person-specific parts (already
+claimed, level gating) use `req.user`.
 
 - [ ] **Level gating (default):**
   - Issues with `level === user.level` (all tiers).
@@ -811,7 +1087,7 @@ Query params (validated with zod): `searchKey` (required), view filters (11.2), 
       offers to rerun the search wider. Never fill the list with wrong-level issues.
 - [ ] **How sorting works:** build one Mongo filter from the view filters, fetch up to 500 matches
       (`.lean()`), compute the fit score + effective points in JS, sort, then paginate in memory.
-      That's plenty for a single user and avoids complicated aggregation pipelines.
+      That's plenty at this scale (at most 500 matches per request) and avoids complicated aggregation pipelines; revisit with real traffic.
 
 ### 11.2 View filters
 `levels[]`, `tiers[]`, `minPoints`, `labels[]`, `minStars`, `maxStars`, `licenses[]`,
@@ -852,13 +1128,16 @@ Also return `whyChips`: up to 3 short reasons from the strongest parts, e.g. `"J
 - [ ] **Starter path:** if `totalPoints < 100`, show the starter repos first.
 
 ### 11.6 Client pages
+The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and `/terms` in §13.7.
 - [ ] `/dashboard` — level badge + progress bar, points, weekly goal, streak heatmap, Top 3,
       Next up, GSoC beginner meter (§13.4).
 - [ ] `/explore`
   - Top bar: fetch filters (languages, min stars, topics) + **Search** + **Refresh now**.
   - Sidebar: view filters (§11.2) + sort dropdown (§11.3).
-  - **All filters and the sort are kept in the URL query string**; saved presets in localStorage
-    (wrap in try/catch).
+  - **All filters and the sort are kept in the URL query string**; recent filters in localStorage
+    (wrap in try/catch); **Pro** users can save named presets on the server (`/api/presets`, limit
+    `maxSavedPresets`; Free sees an `UpgradePrompt`). The Search button shows the remaining fresh
+    searches today, and **Refresh now** says it costs one.
   - While a fetch is PENDING/RUNNING: show stale results if `hasStale`, plus a "Fetching fresh
     results…" banner; poll the status every 2s with TanStack Query.
 - [ ] **`IssueCard`:**
@@ -882,7 +1161,7 @@ Also return `whyChips`: up to 3 short reasons from the strongest parts, e.g. `"J
 - [ ] `/tracker` — kanban by claim state; merged PRs show the points breakdown and an editable resume
       bullet.
 - [ ] `/learn` — learning resources by tag, programs, templates (§12.3).
-- [ ] `/settings` — preferred languages, weekly goal.
+- [ ] `/settings` — preferred languages, weekly goal, plan card, delete account (built in §7A).
 
 **Acceptance:** changing any view filter makes **zero** GitHub calls (Supertest + MSW hit count);
 filters survive a page reload via the URL; component tests for IssueCard states (normal, locked,
@@ -890,7 +1169,7 @@ stale, warning).
 
 ---
 
-## 12. Phase 5 — Help + learning hub (Day 14)
+## 12. Phase 5 — Help + learning hub
 
 - [ ] **12.1** `GET /api/repos/:id/docs` → ordered links: CONTRIBUTING, repo docs folder, language
       docs (top 3 by bytes), tech docs (from `detectedTech`).
@@ -912,13 +1191,19 @@ JavaScript/TypeScript docs → Express docs → MongoDB docs.
 
 ---
 
-## 13. Phase 6 — Tracker, PR sync, CV export, deploy (Days 15–17)
+## 13. Phase 6 — Tracker, PR sync, CV export, deploy
 
 ### 13.1 Claims
 - [ ] `POST /api/claims { issueId }`: reject locked/assigned issues; lock the points (§10.2).
 - [ ] `PATCH /api/claims/:id { state }`: manual moves for WATCHING → COMMENTED → ASSIGNED.
+- [ ] Enforce `maxActiveClaims` (claims not yet MERGED/CLOSED) → `403 PLAN_LIMIT`. Store `issueRef`
+      (title, url, repoFullName, number) on every claim.
+- [ ] **Isolation tests:** user B gets `404` (not `403`, so existence isn't leaked) for user A's claim on
+      `GET/PATCH/DELETE`; the claims list contains only the caller's claims.
 
-### 13.2 PR sync (`POST /api/prs/sync`, also run on startup)
+### 13.2 PR sync (`POST /api/prs/sync`)
+Runs with the signed-in user's token. Automatically on login if `lastPrSyncAt` is older than 6 hours
+(not charged); the manual **Sync** button consumes `prSyncs` (`429 QUOTA_EXCEEDED` when out).
 - [ ] **Two sources, merged and deduped by `(repoFullName, number)`:**
   1. *New/changed PRs:* `is:pr author:{login} -user:{login} updated:>{lastPrSyncAt − 1 day}`
      (all time on the first sync). Use `updated:`, **not** `created:` — a PR opened weeks ago and
@@ -942,9 +1227,11 @@ JavaScript/TypeScript docs → Express docs → MongoDB docs.
 ### 13.3 CV export
 - [ ] Prefilled resume bullet per merged PR:
       `Contributed {short change} to {repo} ({stars}★); merged in PR #{n}.` (editable).
-- [ ] `GET /api/export/resume.tex` (LaTeX `\item` list with links) and `GET /api/export/resume.md`.
+- [ ] `GET /api/export/resume.tex` (LaTeX `\item` list with links) and `GET /api/export/resume.md`. Formats are gated by `plan.resumeFormats` (`.tex` is Pro →
+      `403 PLAN_LIMIT` for Free). Only the caller's own PRs are exported.
 
 ### 13.4 GSoC beginner meter
+The result is cached on `User.gsocCache` for 24 hours; a refresh consumes `gsocRefreshes`.
 - [ ] Count PRs + issues the user opened in repos they don't own:
       `is:pr author:{login} -user:{login}` and `is:issue author:{login} -user:{login}`.
 - [ ] Show `N / 10`: green under 7, amber 7–9, red 10+, with the note: "GSoC counts people with fewer
@@ -956,12 +1243,31 @@ JavaScript/TypeScript docs → Express docs → MongoDB docs.
 ### 13.6 Deploy
 - [ ] One Node service (Render / Railway / Fly.io; check current pricing) running
       `npm run build && npm start` with the built client; MongoDB Atlas free cluster.
-- [ ] Set production env vars (`GITHUB_TOKEN`, `MONGODB_URI`, `APP_PASSWORD`).
+- [ ] Set production env vars (`MONGODB_URI`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`,
+      `GITHUB_CLIENT_ID/SECRET`, `GITHUB_CALLBACK_URL`, `APP_ORIGIN`, `ADMIN_GITHUB_IDS`, `NODE_ENV=production`)
+      and register the **production** OAuth app. Keep `trust proxy` enabled.
 - [ ] README: what it is, screenshots/GIF, a simple architecture diagram, how scoring works, how to run
       locally, how it's tested.
 
-**Acceptance:** a real merged PR shows up after sync with the right points and breakdown;
-production loads behind the password.
+### 13.7 Launch readiness (slice 12)
+- [ ] **Legal pages:** `/privacy` and `/terms` (plain language): what we store (GitHub id, login,
+      avatar, encrypted token, progress), what we never do (write to GitHub), how to delete
+      everything (A.14), and that data comes from public GitHub APIs.
+- [ ] **Data hygiene:** after each fetch job, delete `Issue`s with `lastCheckedAt` older than 45 days
+      that no `Claim` references (Claims keep an `issueRef` snapshot, so the tracker still works).
+      `UsageCounter` has a TTL index. Atlas free tier is 512 MB: log collection sizes at startup.
+- [ ] **Backups:** the Atlas free tier has no automated backups; before real users, either upgrade
+      or schedule `mongodump` and note it in the README.
+- [ ] **Observability:** structured logging (method, path, status, duration, user id — never tokens),
+      a global error handler that returns `{ code, message }`, optional Sentry for server + client
+      errors, and an uptime monitor pointed at `/api/health`.
+- [ ] **Hardening check:** no secrets in logs or responses (test that `/api/me` never includes
+      `tokenEnc`); `npm audit` clean or reviewed; CSP verified in the built app.
+- [ ] **Onboarding:** first sign-in shows a 3-step welcome (pick languages → run a first search →
+      claim a starter issue), and an empty-state on every page that explains what to do next.
+
+**Acceptance:** a real merged PR shows up after sync with the right points and breakdown; production
+sign-in works for me (Admin) and for a second test account (Free); the launch-readiness list above is complete.
 
 ---
 
@@ -970,7 +1276,9 @@ production loads behind the password.
 - ❌ Anything that writes to GitHub: comments, PRs, assigning, starring.
 - ❌ LLM-generated PRs, comments or code suggestions.
 - ❌ Social features, leaderboards, teams, public profiles.
-- ❌ Docker, microservices, job queues, Redis, GraphQL server.
+- ❌ Payment/billing integration (Stripe/Razorpay) until real users ask: Pro is granted manually by an admin (§7A A.13).
+- ❌ Users pasting their own API keys (OAuth replaces it), email notifications, mobile apps, org/team accounts.
+- ❌ Microservices, external job queues, Redis, GraphQL server. (Docker only as an optional deploy detail.)
 - ❌ Scraping GitHub HTML.
 - ❌ Points or badges for opened-but-not-merged PRs; penalties for closed PRs.
 - ❌ Background schedulers (except the optional §15 item, after MVP).
@@ -984,6 +1292,12 @@ production loads behind the password.
 - [ ] Tune `classifier.json` weights by comparing real merged-PR sizes (`filesChanged`, `additions`)
       with the predicted tier; write up the result in the README.
 - [ ] One Playwright e2e test: search (mocked) → filter → claim.
+- [ ] **Billing:** Stripe (or Razorpay for India) checkout + a webhook that sets `plan: 'pro'` and `planExpiresAt`.
+      No other code should need to change.
+- [ ] **Job queue** (e.g. BullMQ + Redis) when running more than one server instance or when fetch jobs
+      outgrow one process; `maxConcurrentFetchJobs` hitting its cap is the signal.
+- [ ] **Watched repos** (Pro): scheduled refresh for a few repos per user.
+- [ ] A Dockerfile for deployment, if the host prefers containers.
 
 ---
 
@@ -995,16 +1309,19 @@ production loads behind the password.
 | API + DB | routes, search cache behaviour (incl. concurrent + stuck jobs), zero GitHub calls on view-filter changes, PR sync idempotency + late-merge pickup, `Secure` cookie behind proxy | Vitest + Supertest + mongodb-memory-server + MSW |
 | GitHub client | rate-limit handling, pagination, `link` header parsing | Vitest + MSW |
 | Client | IssueCard states, filters ↔ URL sync | Vitest + React Testing Library |
+| Auth + security | OAuth flow, session fixation, token encryption at rest, CSRF origin check, rate limits, admin gating, per-user isolation | Vitest + Supertest + MSW + mongodb-memory-server |
+| Plans + quotas | effective plan, atomic quota under concurrency, free/pro/admin limits, stale-results fallback | Vitest + Supertest |
 | Calibration (manual) | classifier level/tier distribution on ~200 real issues | `npm run calibrate` |
 | Links (manual) | every external URL resolves | `npm run check-links` |
 
-Aim for ≥ 80% coverage on `classify/` and `scoring/`.
+Aim for ≥ 80% coverage on `classify/`, `scoring/`, `plans/` and `auth/tokenCrypto`.
 
 ---
 
 ## 17. Definition of done
 
 - [ ] All phase acceptance criteria pass; CI green.
-- [ ] Deployed with a public URL.
+- [ ] Deployed with a public URL; sign-in works in production (me as Admin, a second account as Free).
+- [ ] Free-tier limits are enforced server-side; account deletion removes all of a user's data; privacy and terms pages are live.
 - [ ] README with screenshots, architecture and the scoring explanation.
 - [ ] **Then stop building features and go make the first PR.** 🎯
