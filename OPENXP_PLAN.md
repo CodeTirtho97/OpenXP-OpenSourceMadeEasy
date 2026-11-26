@@ -51,7 +51,7 @@ every step. "BE/FE" is the rough share of effort.
 | 1 | Phase 0 setup ✅ | 60 / 40 | `npm run dev`, health status page | §7 |
 | 2 | GitHub client + queries ✅ | 100 / 0 | tests only | §8.2 |
 | 3 | **Classifier** ✅ | 100 / 0 | tests + calibration report in the terminal | §9 |
-| 4 | **Scoring + "How points work" page** | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
+| 4 | **Scoring + "How points work" page** ✅ | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
 | 5 | **Accounts, plans, quotas** | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
 | 6 | **Fetch pipeline + Explore v1** | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
 | 7 | **Feed, filters, issue cards** | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
@@ -299,7 +299,9 @@ When repo stats refresh, `Issue.updateMany({ repoId }, { $set: { repo: snapshot 
   claimId?: ObjectId, verified: boolean (default true), isDocsOnly: boolean,
   filesChanged?: number, additions?: number, deletions?: number,
   pointsAwarded: number (default 0), awardedAt?: Date,   // awardedAt set once, even when points = 0
-  pointsBreakdown?: { base, multiplier, belowLevel, bonuses: {name, points}[], capsApplied: string[] },
+  pointsBreakdown?: { base, multiplier, belowLevel, belowLevelFactor, bonuses: {name, points}[], capsApplied: string[] },
+  repoOwner: string,                          // lower-cased owner of repoFullName (first-in-org check)
+  scoring?: { level, tier, userLevel, isPractice },   // what was locked when it was scored (history rules read this)
   resumeBullet?: string, unclassified?: boolean
 }  // unique index: { userId: 1, repoFullName: 1, number: 1 }
 
@@ -1000,11 +1002,11 @@ report was read and the thresholds tuned.
 ## 10. Phase 3 — Scoring + levels (tests first)
 
 ### 10.1 Levels (`scoring/levels.ts`)
-- [ ] `levelFor(points)` = highest level with `minPoints <= points`.
-- [ ] `progress(points)` → `{ level, name, nextLevel, pointsNeeded, percent }`.
+- [x] `levelFor(points)` = highest level with `minPoints <= points`.
+- [x] `progress(points)` → `{ level, name, nextLevel, pointsNeeded, percent }`.
 
 ### 10.2 Claim locking
-- [ ] On claim, copy `issue.level`, `tier`, `basePoints` and the user's current level into
+- [x] On claim, copy `issue.level`, `tier`, `basePoints` and the user's current level into
       `claim.locked`. They never change after that, even if the issue is reclassified.
 
 ### 10.3 `calculatePoints(pr, claim, repo, history)` (`scoring/points.ts`)
@@ -1028,9 +1030,9 @@ if (history.mergedInRepo(repo.fullName) === 1 && !pr.isDocsOnly)
   points += basePoints * cfg.bonusRepeatRepoFactor;
 return Math.round(points);
 ```
-- [ ] Return a `breakdown` too (`base`, `multiplier`, `belowLevel`, `bonuses[]`, `capsApplied[]`) and
+- [x] Return a `breakdown` too (`base`, `multiplier`, `belowLevel`, `bonuses[]`, `capsApplied[]`) and
       save it on the PR so the UI can explain every number.
-- [ ] Docs-only PR = every changed file matches `/(\.md|\.mdx|\.rst|\.txt|\.adoc)$|^docs\//`, or the
+- [x] Docs-only PR = every changed file matches `/(\.md|\.mdx|\.rst|\.txt|\.adoc)$|^docs\//`, or the
       linked issue `isDocsOnly`.
 
 **Required tests:**
@@ -1053,23 +1055,31 @@ return Math.round(points);
 (Test 9 still gives 50 + 50 = 100 because `basePoints` is 50 and the factor is 1.0.)
 
 ### 10.4 Merged PRs without a claim
-- [ ] If the PR closes an issue in our DB, use that issue's classification.
-- [ ] Otherwise: level = the user's level, tier = EASY, `unclassified: true`; the user can set the
+- [x] If the PR closes an issue in our DB, use that issue's classification.
+- [x] Otherwise: level = the user's level, tier = EASY, `unclassified: true`; the user can set the
       tier once in the UI, then it's locked.
 
-### 10.5 Awarding (atomic + idempotent)
-- [ ] Award with a conditional update so two overlapping syncs can't both pay out:
-      `PullRequest.findOneAndUpdate({ _id, pointsAwarded: 0, awardedAt: null }, { $set: { pointsAwarded, pointsBreakdown, awardedAt: now } })`.
-      Only if that returns a document, `User.updateOne({ _id }, { $inc: { totalPoints: pointsAwarded } })`
-      and recompute `level`. (Add `awardedAt?: Date` to `PullRequest`, §5. A PR that legitimately
-      scores 0 is still marked via `awardedAt`.)
-- [ ] Test: run the award function twice in parallel for the same PR → user is credited once.
+### 10.5 Awarding (atomic + idempotent) ✅
+- [x] `awardPullRequest({ prId, locked, repo })` (`scoring/award.ts`) scores a merged PR **once**:
+      the PR is scored against the user's earlier *awarded* PRs (`scoring/history.ts`), then written with a
+      conditional update `findOneAndUpdate({ _id, awardedAt: null }, { $set: { pointsAwarded, pointsBreakdown, awardedAt, scoring } })`.
+      Only the call that wins that write counts; a PR that legitimately scores 0 is still marked awarded.
+- [x] **Totals are derived, not incremented** (a change from the first draft, which used `$inc`): after an
+      award, `user.totalPoints` = sum of the user's awarded PRs and `user.level` = `levelFor(total)`
+      (`recomputeTotals`). A crash between two writes, a re-run, or a corrupted total all heal on the next
+      award; points can never be double-counted or lost.
+- [x] Awards for one user run one at a time in this process (`util/keyedMutex.ts`), so each PR sees a
+      consistent history. (With several server instances this would need a DB-level lock; see §15.)
+- [x] Sync must award a user's PRs **in `mergedAt` order** so history rules (2nd PR in a repo, EASY cap)
+      are applied chronologically.
+- [x] Tests: 8 parallel awards of one PR credit once; repeat-repo and EASY-cap rules via real history;
+      practice repo once; org match is case-insensitive; other users' history is never mixed in.
 
 ### 10.6 "How points work" page (slice 4)
-- [ ] `GET /api/config/levels` (public, read-only): returns `levels.json` + `scoring.json`.
-- [ ] `POST /api/points/preview` (public, pure, rate-limited): body `{ userLevel, issueLevel, tier, stars,
+- [x] `GET /api/config/levels` (public, read-only): returns `levels.json` + `scoring.json`.
+- [x] `POST /api/points/preview` (public, pure, rate-limited): body `{ userLevel, issueLevel, tier, stars,
       firstInOrg, repeatInRepo, docsOnly }` → `{ points, breakdown }` using `calculatePoints`.
-- [ ] Client `/how-it-works`: levels table (name, min points, points per tier, `taskExamples`) and a small
+- [x] Client `/how-it-works`: levels table (name, min points, points per tier, `taskExamples`) and a small
       **points calculator** form that calls the preview endpoint and shows the breakdown. Linked from the header.
 
 **Acceptance:** all tests pass; `user.totalPoints` and `user.level` update when a PR is merged; the

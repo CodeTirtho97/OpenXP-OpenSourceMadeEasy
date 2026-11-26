@@ -31,10 +31,17 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Which GitHub labels count as "bug", "docs", … | `config/label-dictionary.json`, `classify/labelNormalizer.ts` | — |
 | Repo health score | `classify/health.ts` (weights in `classifier.json`) | — |
 | Checking the classifier on real issues | `npm run calibrate` (`scripts/calibrate.ts`) | — |
-| Home page / app routes | — | `pages/Home.tsx`, `App.tsx` |
+| How many XP a merged PR earns (multipliers, bonuses, caps) | `scoring/points.ts` (numbers in `config/scoring.json`) | — |
+| Levels and XP thresholds, task examples | `scoring/levels.ts` (numbers in `config/levels.json`) | — |
+| Awarding XP once, updating level | `scoring/award.ts`, `scoring/history.ts`, `models/PullRequest.ts` | — |
+| The public scoring API | `routes/points.ts` (`/api/config/levels`, `/api/points/preview`) | `api/scoring.ts` |
+| The "How points work" page | — | `pages/HowItWorks.tsx`, `components/LevelsTable.tsx`, `components/PointsCalculator.tsx` |
+| Page frame: header, navigation | — | `components/Layout.tsx`, routes in `App.tsx` |
+| Easy/Medium/Hard colours | — | `components/TierBadge.tsx` |
+| Home page | — | `pages/Home.tsx`, `App.tsx` |
 | Calling the API from the UI | — | `api/*` |
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): scoring, GitHub sign-in with
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): GitHub sign-in with
 Free/Pro/Admin plans, the fetch pipeline, then the Explore, Dashboard and Tracker screens.

@@ -1,0 +1,39 @@
+import { Schema, model, type InferSchemaType } from 'mongoose';
+
+const prSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    repoFullName: { type: String, required: true },
+    repoOwner: { type: String, required: true }, // lower-cased owner, derived from repoFullName
+    number: { type: Number, required: true },
+    url: { type: String, required: true },
+    title: { type: String, required: true },
+    state: { type: String, enum: ['OPEN', 'CLOSED', 'MERGED'], required: true },
+    mergedAt: { type: Date },
+    claimId: { type: Schema.Types.ObjectId },
+    verified: { type: Boolean, default: true },
+    isDocsOnly: { type: Boolean, default: false },
+    filesChanged: { type: Number },
+    additions: { type: Number },
+    deletions: { type: Number },
+    pointsAwarded: { type: Number, default: 0 },
+    awardedAt: { type: Date }, // set once, even when the PR scored 0
+    pointsBreakdown: { type: Schema.Types.Mixed },
+    // What was locked when it was scored; the history rules (EASY cap, practice cap) read this
+    scoring: {
+      type: new Schema({ level: Number, tier: String, userLevel: Number, isPractice: Boolean }, { _id: false }),
+    },
+    resumeBullet: { type: String },
+    unclassified: { type: Boolean },
+  },
+  { timestamps: true },
+);
+
+prSchema.pre('validate', function () {
+  if (this.repoFullName) this.repoOwner = this.repoFullName.split('/')[0].toLowerCase();
+});
+prSchema.index({ userId: 1, repoFullName: 1, number: 1 }, { unique: true });
+prSchema.index({ userId: 1, mergedAt: -1 });
+
+export type PullRequestDoc = InferSchemaType<typeof prSchema>;
+export const PullRequest = model('PullRequest', prSchema);

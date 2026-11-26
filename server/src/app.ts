@@ -4,6 +4,7 @@ import express from 'express';
 import { dbStatus } from './db.js';
 import { basicAuth } from './auth/basicAuth.js';
 import { meRouter } from './routes/me.js';
+import { pointsRouter } from './routes/points.js';
 
 export interface AppOptions {
   /** Directory with the built client; served only if it exists (production). */
@@ -20,6 +21,7 @@ export function createApp(opts: AppOptions = {}): express.Express {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, db: dbStatus() });
   });
+  app.use('/api', pointsRouter); // public, read-only/pure
   app.use('/api', meRouter);
 
   const dist = opts.clientDist;
