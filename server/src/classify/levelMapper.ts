@@ -13,7 +13,8 @@ const TIERS: Tier[] = ['EASY', 'MEDIUM', 'HARD'];
 /**
  * Maps a complexity score to one of 21 slots (7 levels × 3 tiers), then applies the rules. Real issues
  * cluster in a narrow complexity band, so C is first stretched from `slotRange` (classifier.json) to 0–100.
- *  1. Level 1 is only for docs issues and practice repos (others start at L2 EASY).
+ *  1. Level 1 is for docs issues, practice repos, and the very easiest slot(s) of other issues
+ *     (`level1NonDocsMaxSlot`); other L1 slots are bumped to L2 EASY.
  *  2. Docs-only issues never go above L2 (they become L2 HARD).
  *  3. A maintainer difficulty label overrides the tier (never the level).
  *  4. Practice repos are always L1 EASY.
@@ -34,7 +35,7 @@ export function mapLevel(
   let source: LevelResult['source'] = 'AUTO';
   const isDocsOnly = labels.length > 0 && labels.every((l) => l === 'docs' || l === 'typo');
 
-  if (level === 1 && !(isDocsOnly || repo.isPractice)) {
+  if (level === 1 && !(isDocsOnly || repo.isPractice) && slot > cfg.level1NonDocsMaxSlot) {
     level = 2;
     tier = 'EASY';
   }

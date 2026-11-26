@@ -8,7 +8,9 @@ const practice = { isPractice: true };
 describe('mapLevel: required cases (plan §9.3)', () => {
   it.each([
     ['C=0, docs label', 0, ['docs'], real, 1, 'EASY', 'AUTO', 10],
-    ['C=0, bug label (Rule 1: no L1 for non-docs)', 0, ['bug'], real, 2, 'EASY', 'AUTO', 20],
+    ['C=0, bug label (the very easiest slot may be L1 for any issue)', 0, ['bug'], real, 1, 'EASY', 'AUTO', 10],
+    ['slot 1, bug label (Rule 1: other L1 slots become L2 EASY)', 37.1, ['bug'], real, 2, 'EASY', 'AUTO', 20],
+    ['slot 2, bug label (Rule 1)', 40, ['bug'], real, 2, 'EASY', 'AUTO', 20],
     ['C=50 → slot 10', 50, ['bug'], real, 4, 'MEDIUM', 'AUTO', 150],
     ['C=100 → slot 20', 100, ['bug'], real, 7, 'HARD', 'AUTO', 1000],
     ['C at the top of slotRange → last slot', 65, ['bug'], real, 7, 'HARD', 'AUTO', 1000],
@@ -61,7 +63,7 @@ describe('mapLevel: edge cases', () => {
   it('clamps out-of-range and non-finite complexity', () => {
     expect(mapLevel(-20, ['docs'], real).level).toBe(1);
     expect(mapLevel(250, ['bug'], real).level).toBe(7);
-    expect(mapLevel(Number.NaN, ['bug'], real).level).toBe(2);
+    expect(mapLevel(Number.NaN, ['bug'], real).level).toBe(1); // unknown complexity is treated as 0
   });
 
   it('level/tier never goes down as complexity goes up (non-docs issues)', () => {

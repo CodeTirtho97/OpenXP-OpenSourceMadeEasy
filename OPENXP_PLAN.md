@@ -938,8 +938,9 @@ let tier  = (['EASY', 'MEDIUM', 'HARD'] as const)[slot % 3];
 let source: 'AUTO' | 'MAINTAINER' = 'AUTO';
 const isDocsOnly = labels.length > 0 && labels.every(l => l === 'docs' || l === 'typo');
 
-// Rule 1: Level 1 is only for docs issues or practice repos
-if (level === 1 && !(isDocsOnly || repo.isPractice)) { level = 2; tier = 'EASY'; }
+// Rule 1: Level 1 is for docs issues, practice repos, and the very easiest slot of other issues
+// (classifier.json `level1NonDocsMaxSlot`, default 0); other L1 slots become L2 EASY
+if (level === 1 && !(isDocsOnly || repo.isPractice) && slot > cfg.level1NonDocsMaxSlot) { level = 2; tier = 'EASY'; }
 // Rule 2: docs-only issues never go above Level 2
 if (isDocsOnly && level > 2) { level = 2; tier = 'HARD'; }
 // Rule 3: maintainer difficulty labels override the tier
@@ -957,7 +958,7 @@ basePoints = levels[level].points[tier];
 | Case | Input | Expected |
 |---|---|---|
 | C=0, docs label | C=0, `[docs]` | L1 EASY |
-| C=0, bug label | C=0, `[bug]` | L2 EASY (Rule 1) |
+| C=0, bug label | C=0, `[bug]` | L1 EASY (the very easiest slot; slots 1–2 of non-docs issues become L2 EASY, Rule 1) |
 | C=50 | C=50, `[bug]` | slot 10 → L4 MEDIUM |
 | C=100 | C=100, `[bug]` | slot 20 → L7 HARD |
 | Docs with high C | C=60, `[docs]` | L2 HARD (Rule 2) |
@@ -982,6 +983,9 @@ Repos with `health < 30` are hidden by default (can be toggled on).
       the linear 0–100 → 21-slot map put 62% of issues in L4, and L1–L2 were almost empty (a beginner
       would have seen almost nothing). **Decision:** stretch `slotRange` 35..65 onto the slots
       (`classifier.json`). Result: L1 1%, L2 20%, L3 16%, L4 18%, L5 22%, L6 16%, L7 8%.
+- [x] **L1 supply:** only ~1% of real issues are docs-only, so L1 was nearly empty. Allowing non-docs issues in
+      the single easiest slot (`level1NonDocsMaxSlot: 0`, L1 EASY only) lifts L1 to ~4% (L2 17%, rest
+      unchanged). Going wider (slots 0–1: 5%, 0–2: 9%) would put ordinary bug work into "Rookie".
 - [x] 63% of real issues have no recognised label, so text and repo size drive most scores. Added a few
       genuine aliases (`bug fix`, `PR welcome`, …); the rest of the unmatched labels are project-specific.
 - [x] Regression tests in `test/classify/calibration.test.ts` (level spread, docs rules, 3 pinned issues).
@@ -1084,7 +1088,7 @@ claimed, level gating) use `req.user`.
   - Issues with `level === user.level` (all tiers).
   - Plus `level === user.level + 1 && tier === 'EASY'`, returned with `locked: true` and
     `unlocksAt: minPoints(user.level + 1)`. Claim is disabled for locked issues.
-  - **Level-1 exception:** because Level 1 only contains docs issues and practice repos (§9.3
+  - **Level-1 exception:** because Level 1 is small (docs issues, practice repos, the easiest slot; ~4% of issues, §9.3
     Rule 1) the feed would be nearly empty. So when `user.level === 1`, Level 2 EASY issues are
     returned **unlocked and claimable** (no `locked` flag). They are locked into the claim at
     their own level/points (§10.2). Also surface the starter path (§11.5) at the top.

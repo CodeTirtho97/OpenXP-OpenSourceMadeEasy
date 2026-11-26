@@ -24,6 +24,7 @@
     "minC": 35,
     "maxC": 65
   },
+  "level1NonDocsMaxSlot": 0,
   "hardKeywords": [
     "race condition",
     "concurrency",

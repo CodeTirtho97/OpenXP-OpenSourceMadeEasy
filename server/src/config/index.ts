@@ -42,6 +42,8 @@ const classifierSchema = z.object({
   noLabelDefault: z.number(),
   // Complexity range that maps onto the 21 level/tier slots (calibrated on real issues, plan §9.5).
   slotRange: z.object({ minC: z.number(), maxC: z.number() }).refine((r) => r.maxC > r.minC, { message: 'maxC must be greater than minC' }),
+  // Non-docs issues may be Level 1 only up to this slot (0 = just the very easiest slot, L1 EASY).
+  level1NonDocsMaxSlot: z.number().int().min(-1).max(2),
   hardKeywords: z.array(z.string()),
   maintainerOverrides: z.record(z.string(), z.enum(['EASY', 'MEDIUM', 'HARD'])),
   text: z.object({

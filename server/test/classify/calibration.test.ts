@@ -42,9 +42,12 @@ describe('calibration fixtures', () => {
     for (let level = 1; level <= levelsConfig.levels.length; level++) expect(share(level), `L${level}`).toBeLessThanOrEqual(0.4);
   });
 
-  it('only docs-only issues ever land on Level 1, and they never exceed Level 2', () => {
+  it('Level 1 is about 3–6% of issues; non-docs issues there are always EASY, and docs never exceed Level 2', () => {
+    const l1 = results.filter((r) => r.c.level === 1).length / results.length;
+    expect(l1).toBeGreaterThanOrEqual(0.03);
+    expect(l1).toBeLessThanOrEqual(0.06);
     for (const { c, s } of results) {
-      if (c.level === 1) expect(c.isDocsOnly, s.title).toBe(true);
+      if (c.level === 1) expect(c.isDocsOnly || c.tier === 'EASY', s.title).toBe(true);
       if (c.isDocsOnly) expect(c.level, s.title).toBeLessThanOrEqual(2);
     }
   });
