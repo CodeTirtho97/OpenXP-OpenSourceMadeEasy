@@ -4,6 +4,10 @@ import scoringJson from './scoring.json' with { type: 'json' };
 import classifierJson from './classifier.json' with { type: 'json' };
 import labelDictionaryJson from './label-dictionary.json' with { type: 'json' };
 import plansJson from './plans.json' with { type: 'json' };
+import cacheJson from './cache.json' with { type: 'json' };
+import starterReposJson from './starter-repos.json' with { type: 'json' };
+import techDetectionJson from './tech-detection.json' with { type: 'json' };
+import githubJson from './github.json' with { type: 'json' };
 
 const tierPoints = z.object({ EASY: z.number(), MEDIUM: z.number(), HARD: z.number() });
 
@@ -103,6 +107,38 @@ const planLimitsSchema = z.object({
 });
 const plansSchema = z.object({ plans: z.object({ free: planLimitsSchema, pro: planLimitsSchema, admin: planLimitsSchema }) });
 
+const positiveInt = z.number().int().min(1);
+const cacheSchema = z.object({
+  issueTtlHours: z.number().positive(),
+  repoStatsTtlDays: z.number().positive(),
+  minResultsBeforeWidening: positiveInt,
+  recheckCooldownMinutes: z.number().min(0),
+  runningTimeoutMinutes: positiveInt,
+  pushedWithinDays: positiveInt,
+  maxReposPerSearch: positiveInt,
+  maxReposPerIssueQuery: positiveInt,
+  searchQueryMaxChars: positiveInt,
+  issuePagesPerQuery: z.number().int().min(1).max(10),
+  graphqlRepoBatchSize: positiveInt,
+  competitionBatchSize: z.number().int().min(1).max(100),
+  maxConcurrentFetchJobs: positiveInt,
+  staleIssueDays: positiveInt,
+});
+const starterReposSchema = z.array(z.object({ fullName: z.string().regex(/^[\w.-]+\/[\w.-]+$/), practice: z.boolean() }));
+const techDetectionSchema = z.record(z.string(), z.record(z.string(), z.string()));
+const validRegex = z.string().refine(
+  (r) => {
+    try {
+      new RegExp(r);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: 'invalid regular expression' },
+);
+const githubSchema = z.object({ botLogins: z.array(z.string()), claimCommentPattern: validRegex, aiPolicyPattern: validRegex });
+
 function load<T>(name: string, schema: z.ZodType<T>, raw: unknown): T {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -117,6 +153,10 @@ export const scoringConfig = load('scoring.json', scoringSchema, scoringJson);
 export const classifierConfig = load('classifier.json', classifierSchema, classifierJson);
 export const labelDictionary = load('label-dictionary.json', labelDictionarySchema, labelDictionaryJson);
 export const plansConfig = load('plans.json', plansSchema, plansJson);
+export const cacheConfig = load('cache.json', cacheSchema, cacheJson);
+export const starterRepos = load('starter-repos.json', starterReposSchema, starterReposJson);
+export const techDetection = load('tech-detection.json', techDetectionSchema, techDetectionJson);
+export const githubConfig = load('github.json', githubSchema, githubJson);
 
 export type Tier = 'EASY' | 'MEDIUM' | 'HARD';
 export type LevelsConfig = typeof levelsConfig;
@@ -124,3 +164,5 @@ export type ClassifierConfig = typeof classifierConfig;
 export type LabelDictionary = typeof labelDictionary;
 export type PlanName = keyof typeof plansConfig.plans;
 export type PlanLimits = typeof plansConfig.plans.free;
+export type CacheConfig = typeof cacheConfig;
+export type GithubConfig = typeof githubConfig;

@@ -2,6 +2,8 @@
 // Verified against the GitHub docs on 2026-11-26: repo:, is:issue, is:open, no:assignee, -linked:pr,
 // good-first-issues:>N, help-wanted-issues:>N, pushed:>, archived:false, topic:, language:, stars:>=.
 // Search limits: 256 chars (docs: "not including operators or qualifiers"), max 5 AND/OR/NOT operators.
+// Verified live 2026-11-27: an issue search with 30 `repo:` qualifiers (732 chars) works, so batches are
+// limited by repo count (cache.json maxReposPerIssueQuery) with a generous character safety cap.
 
 export type RepoLabelQualifier = 'good-first-issues' | 'help-wanted-issues';
 
@@ -34,13 +36,13 @@ export function issueSearchQuery(repoFullNames: string[]): string {
   return `${repoFullNames.map((r) => `repo:${r}`).join(' ')} ${ISSUE_SUFFIX}`;
 }
 
-/** Splits repos into batches whose issue-search query stays within maxChars. Pure; order-preserving. */
-export function batchReposByQueryLength(repoFullNames: string[], maxChars: number): string[][] {
+/** Splits repos into batches of at most maxRepos whose issue-search query stays within maxChars. Pure; order-preserving. */
+export function batchReposByQueryLength(repoFullNames: string[], maxChars: number, maxRepos = Number.POSITIVE_INFINITY): string[][] {
   const batches: string[][] = [];
   let current: string[] = [];
   for (const repo of repoFullNames) {
     const candidate = [...current, repo];
-    if (current.length > 0 && issueSearchQuery(candidate).length > maxChars) {
+    if (current.length > 0 && (candidate.length > maxRepos || issueSearchQuery(candidate).length > maxChars)) {
       batches.push(current);
       current = [repo];
     } else {
@@ -64,3 +66,48 @@ export function authoredIssuesQuery(login: string): string {
 function quoteIfNeeded(value: string): string {
   return /\s/.test(value) ? `"${value}"` : value;
 }
+
+// ---------------------------------------------------------------------------------------------
+// GraphQL. Fields verified live 2026-11-27 (contributingGuidelines and codeOfConduct replace the
+// REST community-profile call; contributingGuidelines also covers .github/ and docs/ locations).
+
+const REPO_DETAIL_FIELDS = `
+  stargazerCount forkCount pushedAt isArchived description
+  licenseInfo { spdxId }
+  primaryLanguage { name }
+  languages(first: 5, orderBy: { field: SIZE, direction: DESC }) { edges { size node { name } } }
+  repositoryTopics(first: 10) { nodes { topic { name } } }
+  codeOfConduct { name }
+  contributingGuidelines { body url }
+  workflows: object(expression: "HEAD:.github/workflows") { __typename }
+  pkg: object(expression: "HEAD:package.json") { ... on Blob { text } }
+  pom: object(expression: "HEAD:pom.xml") { ... on Blob { text } }
+  req: object(expression: "HEAD:requirements.txt") { ... on Blob { text } }
+  pullRequests(last: 30, states: [MERGED, CLOSED]) {
+    nodes {
+      createdAt mergedAt author { login __typename }
+      comments(first: 5) { nodes { createdAt author { login __typename } } }
+      reviews(first: 5) { nodes { createdAt author { login __typename } } }
+    }
+  }`;
+
+/** One aliased query for several repos: r0, r1, … plus the rate-limit cost. */
+export function repoDetailsQuery(repos: { owner: string; name: string }[]): string {
+  const parts = repos.map((r, i) => `r${i}: repository(owner: ${JSON.stringify(r.owner)}, name: ${JSON.stringify(r.name)}) {${REPO_DETAIL_FIELDS}\n}`);
+  return `query {\n${parts.join('\n')}\nrateLimit { cost remaining resetAt }\n}`;
+}
+
+/** Competition signals for issues, by node id (claim comments and PRs that mention the issue). */
+export const ISSUE_COMPETITION_QUERY = `
+query($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on Issue {
+      id
+      comments(last: 20) { nodes { body } }
+      timelineItems(itemTypes: [CROSS_REFERENCED_EVENT], first: 20) {
+        nodes { ... on CrossReferencedEvent { source { ... on PullRequest { state } } } }
+      }
+    }
+  }
+  rateLimit { cost remaining resetAt }
+}`;

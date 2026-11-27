@@ -53,7 +53,7 @@ every step. "BE/FE" is the rough share of effort.
 | 3 | **Classifier** ✅ | 100 / 0 | tests + calibration report in the terminal | §9 |
 | 4 | **Scoring + "How points work" page** ✅ | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
 | 5 | **Accounts, plans, quotas** ✅ | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
-| 6 | **Fetch pipeline + Explore v1** | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
+| 6 | **Fetch pipeline + Explore v1** ✅ | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
 | 7 | **Feed, filters, issue cards** | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
 | 8 | **Dashboard + suggestions** | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
 | 9 | **Claims + Tracker** | 50 / 50 | Claim button, kanban tracker | §13.1 |
@@ -802,13 +802,13 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
 - `recheck` uses the requesting user's client and respects `recheckCooldownMinutes`.
 - After each job: delete stale unclaimed issues (see §13.7 data hygiene).
 
-- [ ] **1.10 Step A: repos.** For each language:
+- [x] **1.10 Step A: repos.** For each language:
   ```
   language:{lang} stars:>={minStars} pushed:>{today-90d} archived:false good-first-issues:>2
   ```
   plus the same query with `help-wanted-issues:>2`. Add `topic:{t}` per topic. 1 page (100) each.
   Union, dedupe, upsert `Repo`. Add `starter-repos.json` entries when the language matches.
-- [ ] **1.11 Step B: issues.** GitHub rejects search queries longer than ~256 characters, so
+- [x] **1.11 Step B: issues.** GitHub rejects search queries longer than ~256 characters, so
   **build batches by length, not by a fixed count** (docs say the 256-char cap excludes qualifiers and operators, so batches may fit more than expected; verify live): keep adding `repo:owner/name` terms until the
   full query string would exceed `searchQueryMaxChars` (`cache.json`), then start a new batch
   (expect ~4–6 repos per batch). Put this in a pure function `batchReposByQueryLength()` with a
@@ -818,7 +818,7 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
   ```
   Up to 3 pages per batch. Upsert `Issue`. The search budget is 30 requests/minute; the serial
   queue from 1.7 handles it, but log the number of search calls per job so you can see it.
-- [ ] **1.12 Step C: repo details (GraphQL)**, only for repos whose `statsRefreshedAt` is older than
+- [x] **1.12 Step C: repo details (GraphQL)**, only for repos whose `statsRefreshedAt` is older than
       `repoStatsTtlDays`. Batch `graphqlRepoBatchSize` (default 5) repos per request using aliases
       (`r0: repository(...) {...}`). This query is heavy (nested PR comments/reviews + file blobs);
       keep batches small and log the `rateLimit { cost remaining }` field so cost surprises are
@@ -863,7 +863,7 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
   - `health` (§9.4)
 
   Then `Issue.updateMany({ repoId }, { $set: { repo: snapshot } })`.
-- [ ] **1.13 Step C2: issue competition (GraphQL, batch issues by node ID with `nodes(ids: [...])`):**
+- [x] **1.13 Step C2: issue competition (GraphQL, batch issues by node ID with `nodes(ids: [...])`):**
   ```graphql
   ... on Issue {
     comments(last: 20) { nodes { body } }
@@ -877,16 +877,31 @@ doc `RUNNING` forever. Two defences: (1) on startup, `FetchCache.updateMany({ st
   - `linkedPrAttempts` = cross-referenced PRs with `state === 'OPEN'`
   - (The search query's `-linked:pr` already drops issues with *linked* PRs; this step additionally
     catches PRs that merely mention the issue, and is what the recheck endpoint reuses.)
-- [ ] **1.14 Step D: classify** each new/changed issue (Phase 2) and save.
+- [x] **1.14 Step D: classify** each new/changed issue (Phase 2) and save.
 
 ### 8.4 Routes
-- [ ] `POST /api/search` body `{ languages, minStars, topics, force? }` → `{ searchKey, status, hasStale, stale?, quota? }`;
+- [x] `POST /api/search` body `{ languages, minStars, topics, force? }` → `{ searchKey, status, hasStale, stale?, quota? }`;
       errors `403 PLAN_LIMIT`, `429 QUOTA_EXCEEDED` (§7A A.12). Requires sign-in.
-- [ ] `GET /api/search/:key/status` → `{ status, fetchedAt, error }` (the client polls every 2s)
-- [ ] `GET /api/issues/:id/recheck` → live `getIssue` + linked-PR check, update the doc, return it.
+- [x] `GET /api/search/:key/status` → `{ status, fetchedAt, error }` (the client polls every 2s)
+- [x] `GET /api/issues/:id/recheck` → live `getIssue` + linked-PR check, update the doc, return it.
       Skip the GitHub call if `lastCheckedAt` is within `recheckCooldownMinutes`.
 
-**Acceptance (Supertest + MSW + mongodb-memory-server):**
+**As built (decisions from live testing on 2026-11-27):**
+- One issue search accepts at least 30 `repo:` qualifiers (qualifiers don't count toward the 256-char
+  limit), so batches are capped by count: `maxReposPerIssueQuery: 25`, `issuePagesPerQuery: 1`.
+- At most `maxReposPerSearch: 50` repos per search, picked evenly across the star-sorted results so
+  small, mid-size and big repos are all represented.
+- GraphQL `contributingGuidelines` (covers root, .github/ and docs/) and `codeOfConduct` replace the REST
+  community-profile call. Heavy GraphQL batches run 3 at a time.
+- **Early results:** after step B the issues are classified with what is known and `FetchCache.partialAt`
+  is set; the client shows them (repo health shows "checking…") and refreshes until the job is DONE.
+- Live timings for one language: first results ~19s, done ~58s, 4 search calls (was ~180s before these
+  changes). Every job logs per-step timings.
+- A search that is not cached costs one fresh search; a refund happens if another request claims the job first.
+- `GET /api/search/status?languages=…` reports a search's status by filters without starting it (used for
+  bookmarked searches); `GET /api/issues?searchKey=` is the v1 list (newest first, 30 per page).
+
+**Acceptance (Supertest + MSW + mongodb-memory-server):** met (`test/fetch/*`, fake GitHub in `test/fixtures/fakeGitHub.ts`).
 - Searching "Java, minStars 100" fills the DB and ends in DONE.
 - Repeating the same search within 6h returns DONE with **zero** GitHub requests (count MSW hits).
 - `force: true` refetches.

@@ -38,6 +38,15 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Security: CSRF, rate limits, encrypted tokens | `auth/middleware.ts`, `auth/rateLimits.ts`, `auth/tokenCrypto.ts` | — |
 | Each user's GitHub client | `github/clientFor.ts` | — |
 | Dashboard | — | `pages/Dashboard.tsx` |
+| Searching GitHub (the fetch job: repos → issues → health → competition → classify) | `fetch/fetchJob.ts` | — |
+| Search caching, quotas, job queue | `fetch/searchService.ts`, `fetch/jobRunner.ts`, `models/FetchCache.ts` | — |
+| How GitHub data is mapped (bots, merge rate, reply time, tech, AI policy) | `github/mappers.ts` | — |
+| GitHub search/GraphQL query text | `github/queries.ts` | — |
+| Fetch tuning (cache times, repos per search, batch sizes) | `config/cache.json` | — |
+| Bot list, claim-comment and AI-policy patterns | `config/github.json` | — |
+| Search API, results list, live re-check | `routes/search.ts`, `routes/issues.ts` | `api/search.ts` |
+| Explore page (search form, progress, results) | — | `pages/Explore.tsx`, `components/IssueRow.tsx` |
+| Repos and issues data | `models/Repo.ts`, `models/Issue.ts` | `types/search.ts` |
 | Calling the API, error codes | — | `api/client.ts`, `api/account.ts` |
 | How an issue gets its level (Easy/Medium/Hard, L1–L7) | `classify/complexity.ts`, `classify/levelMapper.ts` | — |
 | The numbers behind levels, points, weights | `config/*.json` (`classifier.json`, `levels.json`, `scoring.json`) | — |
@@ -56,7 +65,8 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): the fetch pipeline, then the Explore, Dashboard and Tracker screens.
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): the full Explore feed (filters, sorting,
+issue cards), then the Dashboard and Tracker screens.
 
 ## Troubleshooting
 - **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas

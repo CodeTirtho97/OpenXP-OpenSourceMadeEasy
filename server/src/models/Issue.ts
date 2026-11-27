@@ -1,0 +1,67 @@
+import { Schema, model, type InferSchemaType } from 'mongoose';
+
+/**
+ * Shared across all users. Holds a snapshot of the repo fields used for filtering/sorting, so the
+ * feed is a single Issue.find() with no $lookup (refreshed whenever the repo's stats change).
+ */
+const repoSnapshotSchema = new Schema(
+  {
+    fullName: String,
+    owner: String,
+    stars: Number,
+    forks: Number,
+    license: String,
+    primaryLanguage: String,
+    topLanguages: [String],
+    detectedTech: [String],
+    pushedAt: Date,
+    health: Number,
+    mergeRate: Number,
+    medianReplyHours: Number,
+    hasContributing: Boolean,
+    hasCoc: Boolean,
+    hasCi: Boolean,
+    aiPolicy: String,
+    isPractice: Boolean,
+  },
+  { _id: false },
+);
+
+const issueSchema = new Schema(
+  {
+    nodeId: { type: String, required: true, unique: true },
+    repoId: { type: Schema.Types.ObjectId, ref: 'Repo', required: true },
+    number: { type: Number, required: true },
+    title: { type: String, required: true },
+    body: { type: String, default: '' },
+    url: { type: String, required: true },
+    state: { type: String, enum: ['open', 'closed'], default: 'open' },
+    rawLabels: { type: [String], default: [] },
+    labels: { type: [String], default: [] },
+    commentsCount: { type: Number, default: 0 },
+    claimComments: { type: Number, default: 0 },
+    linkedPrAttempts: { type: Number, default: 0 },
+    isAssigned: { type: Boolean, default: false },
+    createdAtGh: { type: Date },
+    updatedAtGh: { type: Date },
+    complexity: { type: Number, default: 0 },
+    level: { type: Number, default: 1 },
+    tier: { type: String, enum: ['EASY', 'MEDIUM', 'HARD'], default: 'EASY' },
+    difficultySource: { type: String, enum: ['AUTO', 'MAINTAINER'], default: 'AUTO' },
+    isDocsOnly: { type: Boolean, default: false },
+    basePoints: { type: Number, default: 0 },
+    lastCheckedAt: { type: Date },
+    competitionCheckedAt: { type: Date },
+    repo: { type: repoSnapshotSchema },
+  },
+  { timestamps: true },
+);
+
+issueSchema.index({ repoId: 1 });
+issueSchema.index({ level: 1, tier: 1 });
+issueSchema.index({ 'repo.stars': -1 });
+issueSchema.index({ createdAtGh: -1 });
+issueSchema.index({ lastCheckedAt: 1 });
+
+export type IssueFields = InferSchemaType<typeof issueSchema>;
+export const Issue = model('Issue', issueSchema);

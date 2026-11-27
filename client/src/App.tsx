@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import Admin from './pages/Admin'
 import Dashboard from './pages/Dashboard'
+import Explore from './pages/Explore'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import Login from './pages/Login'
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="login" element={<Login />} />
             <Route element={<RequireAuth />}>
               <Route path="dashboard" element={<Dashboard />} />
+              <Route path="explore" element={<Explore />} />
               <Route path="settings" element={<Settings />} />
             </Route>
             <Route element={<RequireAuth adminOnly />}>

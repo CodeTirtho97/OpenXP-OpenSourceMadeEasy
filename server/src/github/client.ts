@@ -42,6 +42,8 @@ export interface ClientOptions {
   maxAutoRetrySeconds?: number;
   /** Set false to disable the retry plugin's 5xx retries (tests). */
   retryEnabled?: boolean;
+  /** Set false to disable the throttling plugin (its 2s spacing between searches slows tests down). */
+  throttleEnabled?: boolean;
 }
 
 export type GitHubClient = ReturnType<typeof createGitHubClient>;
@@ -53,6 +55,7 @@ export function createGitHubClient(opts: ClientOptions) {
     ...(opts.baseUrl ? { baseUrl: opts.baseUrl } : {}),
     retry: { enabled: opts.retryEnabled ?? true },
     throttle: {
+      enabled: opts.throttleEnabled ?? true,
       // Handlers return true to retry. Retry once, and only for short waits.
       onRateLimit: (retryAfter: number, options: ThrottleOptions) => options.request.retryCount === 0 && retryAfter < maxWait,
       onSecondaryRateLimit: (_retryAfter: number, options: ThrottleOptions) => options.request.retryCount === 0,
@@ -90,9 +93,9 @@ export function createGitHubClient(opts: ClientOptions) {
         .run(() => guard(() => octokit.rest.search.repos({ q, sort: 'stars', order: 'desc', per_page: 100 })))
         .then((r) => r.data),
 
-    searchIssues: (q: string, page = 1) =>
+    searchIssues: (q: string, page = 1, sort?: 'created' | 'updated') =>
       searchQueue
-        .run(() => guard(() => octokit.rest.search.issuesAndPullRequests({ q, per_page: 100, page })))
+        .run(() => guard(() => octokit.rest.search.issuesAndPullRequests({ q, per_page: 100, page, ...(sort ? { sort, order: 'desc' as const } : {}) })))
         .then((r) => r.data),
 
     graphql: <T>(query: string, variables?: Record<string, unknown>) =>
@@ -112,6 +115,8 @@ export function createGitHubClient(opts: ClientOptions) {
 
     listPullFiles: (owner: string, repo: string, pull_number: number) =>
       guard(() => octokit.paginate(octokit.rest.pulls.listFiles, { owner, repo, pull_number, per_page: 100 })),
+
+    getRepo: (owner: string, repo: string) => guard(() => octokit.rest.repos.get({ owner, repo })).then((r) => r.data),
 
     getIssue: (owner: string, repo: string, issue_number: number) =>
       guard(() => octokit.rest.issues.get({ owner, repo, issue_number })).then((r) => r.data),

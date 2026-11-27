@@ -4,6 +4,7 @@ import { parseEnv } from './env.js';
 import { appConfigFromEnv } from './appConfig.js';
 import { connectDbWithRetry } from './db.js';
 import { createApp } from './app.js';
+import { resetOrphanedJobs } from './fetch/searchService.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,3 +22,5 @@ const app = createApp({ config: appConfigFromEnv(env), clientDist: path.resolve(
 app.listen(env.PORT, () => console.log(`OpenXP server listening on :${env.PORT}`));
 
 await connectDbWithRetry(env.MONGODB_URI);
+const orphaned = await resetOrphanedJobs();
+if (orphaned) console.info(`Marked ${orphaned} interrupted fetch job(s) as failed.`);

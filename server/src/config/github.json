@@ -1,0 +1,23 @@
+{
+  "botLogins": [
+    "dependabot",
+    "renovate",
+    "github-actions",
+    "codecov",
+    "cla-assistant",
+    "claassistant",
+    "netlify",
+    "vercel",
+    "sonarcloud",
+    "allcontributors",
+    "stale",
+    "pre-commit-ci",
+    "mergify",
+    "coderabbitai",
+    "changeset-bot",
+    "linear",
+    "socket-security"
+  ],
+  "claimCommentPattern": "(can i (work|take)|i('d| would) like to work|assign (it|this)( issue)? to me|assign me|i('m| am) working on|/assign)",
+  "aiPolicyPattern": "\\b(LLMs?|Copilot|ChatGPT|Claude|Gemini|AI[- ](generated|assisted|tools?|policy|contributions?)|(generated|written|assisted) (by|with) (an? )?(AI|LLM))\\b"
+}

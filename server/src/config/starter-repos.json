@@ -1,0 +1,14 @@
+[
+  {
+    "fullName": "firstcontributions/first-contributions",
+    "practice": true
+  },
+  {
+    "fullName": "mdn/content",
+    "practice": false
+  },
+  {
+    "fullName": "freeCodeCamp/freeCodeCamp",
+    "practice": false
+  }
+]

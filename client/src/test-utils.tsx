@@ -57,13 +57,15 @@ type Reply = { status?: number; body?: unknown }
 type Route = Reply | ((body: unknown) => Reply)
 
 /**
- * Stubs fetch with a tiny router. Keys are "GET /api/me" style (method optional for GET).
+ * Stubs fetch with a tiny router. Keys are "GET /api/me" style (method optional for GET); a trailing * matches a prefix.
  * Returns the mock so tests can inspect calls.
  */
 export function mockApi(routes: Record<string, Route>) {
   const fn = vi.fn(async (url: string, init: RequestInit = {}) => {
     const method = (init.method ?? 'GET').toUpperCase()
-    const route = routes[`${method} ${url}`] ?? (method === 'GET' ? routes[url] : undefined)
+    const full = `${method} ${url}`
+    const prefix = Object.keys(routes).find((k) => k.endsWith('*') && full.startsWith((k.includes(' ') ? k : `GET ${k}`).slice(0, -1)))
+    const route = routes[`${method} ${url}`] ?? (method === 'GET' ? routes[url] : undefined) ?? (prefix ? routes[prefix] : undefined)
     if (!route) return { ok: false, status: 404, json: async () => ({ code: 'NOT_FOUND', error: `unmocked ${method} ${url}` }) }
     const reply = typeof route === 'function' ? route(init.body ? JSON.parse(String(init.body)) : undefined) : route
     const status = reply.status ?? 200

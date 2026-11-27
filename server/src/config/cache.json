@@ -1,0 +1,16 @@
+{
+  "issueTtlHours": 6,
+  "repoStatsTtlDays": 7,
+  "minResultsBeforeWidening": 15,
+  "recheckCooldownMinutes": 5,
+  "runningTimeoutMinutes": 15,
+  "pushedWithinDays": 90,
+  "maxReposPerSearch": 50,
+  "maxReposPerIssueQuery": 25,
+  "searchQueryMaxChars": 2000,
+  "issuePagesPerQuery": 1,
+  "graphqlRepoBatchSize": 5,
+  "competitionBatchSize": 50,
+  "maxConcurrentFetchJobs": 3,
+  "staleIssueDays": 45
+}

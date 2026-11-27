@@ -13,6 +13,12 @@ import { requireDb } from './middleware/requireDb.js';
 import { adminRouter } from './routes/admin.js';
 import { meRouter } from './routes/me.js';
 import { planRouter } from './routes/plan.js';
+import { issuesRouter } from './routes/issues.js';
+import { searchRouter } from './routes/search.js';
+import { createSearchService } from './fetch/searchService.js';
+import { createClientFactory } from './github/clientFor.js';
+import { cacheConfig, type CacheConfig } from './config/index.js';
+import type { ClientOptions } from './github/client.js';
 import { pointsRouter } from './routes/points.js';
 import './types/augment.js';
 
@@ -22,6 +28,12 @@ export interface AppOptions {
   clientDist?: string;
   /** Session store; defaults to MongoDB. Tests pass a MemoryStore. */
   sessionStore?: Store;
+  /** Overrides for cache.json (tests). */
+  cacheConfig?: Partial<CacheConfig>;
+  /** GitHub client options (tests disable throttling/retries). */
+  github?: Omit<ClientOptions, 'token'>;
+  /** Fetch-job log lines (tests silence them). */
+  log?: (msg: string) => void;
 }
 
 export function createApp(opts: AppOptions): express.Express {
@@ -48,10 +60,17 @@ export function createApp(opts: AppOptions): express.Express {
   app.use('/api', pointsRouter);
 
   // Signed-in only
+  const cfg = { ...cacheConfig, ...opts.cacheConfig };
+  const github = createClientFactory(config.tokenKey, opts.github);
+  const searchService = createSearchService({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg, log: opts.log });
+  app.locals.searchService = searchService;
+
   const signedIn = [requireDb, requireAuth(config)];
   app.use('/api/me', ...signedIn, meRouter(config, store));
   app.use('/api/plan', ...signedIn, planRouter);
   app.use('/api/admin', ...signedIn, requireAdmin, adminRouter(config));
+  app.use('/api/search', ...signedIn, searchRouter(searchService));
+  app.use('/api/issues', ...signedIn, issuesRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg }));
 
   app.use('/api', (_req, res) => {
     res.status(404).json({ code: 'NOT_FOUND', error: 'Not found' });

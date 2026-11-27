@@ -5,7 +5,7 @@ import request from 'supertest';
 import { http, HttpResponse } from 'msw';
 import type { SetupServerApi } from 'msw/node';
 import type { AppConfig } from '../src/appConfig.js';
-import { createApp } from '../src/app.js';
+import { createApp, type AppOptions } from '../src/app.js';
 import { GITHUB_TOKEN_URL, GITHUB_USER_URL } from '../src/auth/oauth.js';
 
 export const ORIGIN = 'http://localhost:5173';
@@ -25,8 +25,15 @@ export function testConfig(over: Partial<AppConfig> = {}): AppConfig {
   };
 }
 
-export function testApp(over: Partial<AppConfig> = {}, store: session.Store = new session.MemoryStore()) {
-  return { app: createApp({ config: testConfig(over), sessionStore: store }), store };
+export function testApp(over: Partial<AppConfig> = {}, store: session.Store = new session.MemoryStore(), extra: Partial<AppOptions> = {}) {
+  const app = createApp({
+    config: testConfig(over),
+    sessionStore: store,
+    github: { throttleEnabled: false, retryEnabled: false },
+    log: () => undefined,
+    ...extra,
+  });
+  return { app, store };
 }
 
 export async function startDb() {

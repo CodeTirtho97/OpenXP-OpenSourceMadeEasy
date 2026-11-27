@@ -40,8 +40,11 @@ export default function Dashboard() {
         <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="font-bold">Find your next issue</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
-            Issue search is being built next. You'll see issues matched to your level, with difficulty and points.
+            Search GitHub for open, unassigned issues in active repos, each with a level, difficulty and XP.
           </p>
+          <Link to="/explore" className="mt-3 inline-block rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700">
+            Explore issues
+          </Link>
           <div className="mt-3">
             <UsageMeter />
           </div>

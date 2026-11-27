@@ -1,0 +1,36 @@
+{
+  "package.json": {
+    "\"react\"": "react",
+    "\"next\"": "nextjs",
+    "\"express\"": "express",
+    "\"mongoose\"": "mongodb",
+    "\"mongodb\"": "mongodb",
+    "\"pg\"": "postgresql",
+    "\"mysql2\"": "mysql",
+    "\"redis\"": "redis",
+    "\"ioredis\"": "redis"
+  },
+  "pom.xml": {
+    "spring-boot": "spring",
+    "spring-data-mongodb": "mongodb",
+    "postgresql": "postgresql",
+    "mysql-connector": "mysql",
+    "spring-data-redis": "redis"
+  },
+  "requirements.txt": {
+    "django": "django",
+    "fastapi": "fastapi",
+    "flask": "flask",
+    "pymongo": "mongodb",
+    "psycopg": "postgresql",
+    "redis": "redis"
+  },
+  "topics": {
+    "kubernetes": "kubernetes",
+    "docker": "Dockerfile",
+    "react": "react",
+    "spring-boot": "spring",
+    "nodejs": "node",
+    "mongodb": "mongodb"
+  }
+}
