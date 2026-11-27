@@ -1,14 +1,17 @@
 [
   {
     "fullName": "firstcontributions/first-contributions",
-    "practice": true
+    "practice": true,
+    "note": "Practice your first pull request in 10 minutes (add your name to a list). Earns 10 XP once."
   },
   {
     "fullName": "mdn/content",
-    "practice": false
+    "practice": false,
+    "note": "Fix and improve the docs of MDN, the web's reference. Lots of small, well-labelled tasks."
   },
   {
     "fullName": "freeCodeCamp/freeCodeCamp",
-    "practice": false
+    "practice": false,
+    "note": "A huge, welcoming community with clear contribution guides and beginner issues."
   }
 ]

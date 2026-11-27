@@ -37,7 +37,8 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Granting Pro | `routes/admin.ts` | `pages/Admin.tsx` |
 | Security: CSRF, rate limits, encrypted tokens | `auth/middleware.ts`, `auth/rateLimits.ts`, `auth/tokenCrypto.ts` | — |
 | Each user's GitHub client | `github/clientFor.ts` | — |
-| Dashboard | — | `pages/Dashboard.tsx` |
+| Dashboard (level, weekly goal, starter path, Next up, Top 3) | `suggest/suggestions.ts`, `routes/suggestions.ts` | `pages/Dashboard.tsx`, `components/SuggestionCard.tsx` |
+| Starter repos and their notes | `config/starter-repos.json` | — |
 | Searching GitHub (the fetch job: repos → issues → health → competition → classify) | `fetch/fetchJob.ts` | — |
 | Search caching, quotas, job queue | `fetch/searchService.ts`, `fetch/jobRunner.ts`, `models/FetchCache.ts` | — |
 | How GitHub data is mapped (bots, merge rate, reply time, tech, AI policy) | `github/mappers.ts` | — |
@@ -69,7 +70,7 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): the Dashboard and Tracker screens.
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): claims and the Tracker.
 
 ## Troubleshooting
 - **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas

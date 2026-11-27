@@ -124,7 +124,7 @@ const cacheSchema = z.object({
   maxConcurrentFetchJobs: positiveInt,
   staleIssueDays: positiveInt,
 });
-const starterReposSchema = z.array(z.object({ fullName: z.string().regex(/^[\w.-]+\/[\w.-]+$/), practice: z.boolean() }));
+const starterReposSchema = z.array(z.object({ fullName: z.string().regex(/^[\w.-]+\/[\w.-]+$/), practice: z.boolean(), note: z.string().optional() }));
 const techDetectionSchema = z.record(z.string(), z.record(z.string(), z.string()));
 const validRegex = z.string().refine(
   (r) => {

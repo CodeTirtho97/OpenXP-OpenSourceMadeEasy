@@ -12,10 +12,10 @@ export const FEED_CANDIDATE_CAP = 500;
 const FACET_SCAN_CAP = 2000;
 
 // Everything the card needs; the issue body stays on the server
-const FEED_PROJECTION =
+export const FEED_PROJECTION =
   'number title url state labels level tier basePoints difficultySource isDocsOnly commentsCount claimComments linkedPrAttempts isAssigned createdAtGh lastCheckedAt reactionsCount authorAssociation milestone repo';
 
-type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- lean Mongo rows
+export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- lean Mongo rows
 
 export type WidenSuggestion = 'minStars' | 'languages' | 'showEasier' | 'showLowHealth' | 'clearFilters';
 
@@ -77,24 +77,8 @@ export async function getFeed(
       .lean<Row[]>(),
   ]);
 
-  const { nextEasy, nextEasyLocked } = allowedLevels(userLevel, p.showEasier);
   const scored = candidates
-    .map((r): Row => {
-      const pts = effectivePoints(r as never, userLevel);
-      const fit = fitScore(r as never, { userLevel, prefs: user.preferredLangs });
-      const locked = nextEasyLocked && r.level === nextEasy;
-      return {
-        ...r,
-        effectivePoints: pts.points,
-        multiplier: pts.multiplier,
-        belowLevel: pts.belowLevel,
-        fit: fit.fit,
-        whyChips: fit.whyChips,
-        competition: competitionScore(r as never),
-        locked,
-        unlocksAt: locked ? minPointsFor(r.level) : null,
-      };
-    })
+    .map((r) => decorateRow(r, userLevel, user.preferredLangs, p.showEasier))
     .filter((r) => p.minPoints === undefined || r.effectivePoints >= p.minPoints);
 
   const sorter = SORTERS[p.sort];
@@ -130,8 +114,27 @@ export async function getFeed(
   };
 }
 
+/** Adds effective points, fit score, reasons and lock state to a lean issue row (shared with suggestions). */
+export function decorateRow(r: Row, userLevel: number, prefs: string[], showEasier = false): Row {
+  const { nextEasy, nextEasyLocked } = allowedLevels(userLevel, showEasier);
+  const pts = effectivePoints(r as never, userLevel);
+  const fit = fitScore(r as never, { userLevel, prefs });
+  const locked = nextEasyLocked && r.level === nextEasy;
+  return {
+    ...r,
+    effectivePoints: pts.points,
+    multiplier: pts.multiplier,
+    belowLevel: pts.belowLevel,
+    fit: fit.fit,
+    whyChips: fit.whyChips,
+    competition: competitionScore(r as never),
+    locked,
+    unlocksAt: locked ? minPointsFor(r.level) : null,
+  };
+}
+
 /** The feed's card shape (plan §11.6). */
-function toFeedIssue(r: Row) {
+export function toFeedIssue(r: Row) {
   const repo = r.repo ?? {};
   return {
     id: String(r._id),

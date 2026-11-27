@@ -55,7 +55,7 @@ every step. "BE/FE" is the rough share of effort.
 | 5 | **Accounts, plans, quotas** ✅ | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
 | 6 | **Fetch pipeline + Explore v1** ✅ | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
 | 7 | **Feed, filters, issue cards** ✅ | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
-| 8 | **Dashboard + suggestions** | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
+| 8 | **Dashboard + suggestions** ✅ | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
 | 9 | **Claims + Tracker** | 50 / 50 | Claim button, kanban tracker | §13.1 |
 | 10 | **Learn / Programs / Docs panel** | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
 | 11 | **PR sync, points, resume export, GSoC, heatmap** | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
@@ -1170,15 +1170,23 @@ Also return `whyChips`: up to 3 short reasons from the strongest parts, e.g. `"J
 `"maintainers reply in ~2 days"`, `"no competition"`.
 
 ### 11.5 Suggestions (`GET /api/suggestions`)
-- [ ] **Top 3 this week:** the 3 highest-fit unclaimed issues at the user's level across all cached
+- [x] **Top 3 this week:** the 3 highest-fit unclaimed issues at the user's level across all cached
       searches. Computed on request; no background job.
-- [ ] **Next up:** after a merge, the highest-fit unclaimed issue in the **same repo** at the same or
+- [x] **Next up:** after a merge, the highest-fit unclaimed issue in the **same repo** at the same or
       next tier.
-- [ ] **Starter path:** if `totalPoints < 100`, show the starter repos first.
+- [x] **Starter path:** if `totalPoints < 100`, show the starter repos first.
+
+**As built** (`suggest/suggestions.ts`, `GET /api/suggestions` → `{ top3, nextUp, starterPath, weekly }`):
+Top 3 only uses *claimable* issues (own level, plus L2 EASY for Level-1 users; never locked, assigned, with a
+PR or in a low-health repo), prefers the user's languages and picks at most one per repo. Next up uses the
+latest merged PR's repo and its locked tier (same or next). The starter path is a 3-step checklist
+(practice PR → first real merge → Level 2), the starter repos with a note each (`starter-repos.json`) and up
+to 3 easy issues in them. `weekly` (merged since Monday 00:00 UTC vs `weeklyGoal`) was pulled forward from
+§13.5. Measured ~43 ms per request on 20,000 issues (index `{ state, level, createdAtGh }`).
 
 ### 11.6 Client pages
 The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and `/terms` in §13.7.
-- [ ] `/dashboard` — level badge + progress bar, points, weekly goal, streak heatmap, Top 3,
+- [x] `/dashboard` (streak heatmap and GSoC meter come with slice 11) — level badge + progress bar, points, weekly goal, streak heatmap, Top 3,
       Next up, GSoC beginner meter (§13.4).
 - [x] `/explore` (view filters, sort, URL state, recent filters, Pro presets via `/api/presets`, widening banner)
   - Top bar: fetch filters (languages, min stars, topics) + **Search** + **Refresh now**.
