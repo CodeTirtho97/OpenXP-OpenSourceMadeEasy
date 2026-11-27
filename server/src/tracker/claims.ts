@@ -3,6 +3,7 @@ import { scoringConfig, type PlanName } from '../config/index.js';
 import { allowedLevels } from '../feed/feedQuery.js';
 import { ACTIVE_STATES, Claim, MANUAL_STATES, type ClaimState } from '../models/Claim.js';
 import { Issue } from '../models/Issue.js';
+import { PullRequest } from '../models/PullRequest.js';
 import { limitsFor } from '../plans/plans.js';
 import { lockForClaim } from '../scoring/locking.js';
 import { repoMultiplier } from '../scoring/points.js';
@@ -102,6 +103,10 @@ export async function listClaims(user: ClaimUser, plan: PlanName) {
     .select('state isAssigned linkedPrAttempts claimComments lastCheckedAt repo.stars repo.health')
     .lean();
   const byId = new Map(issues.map((i) => [String(i._id), i]));
+  const prs = await PullRequest.find({ userId: user._id, claimId: { $in: claims.map((c) => c._id) } })
+    .select('claimId url number title state reviewState pointsAwarded pointsBreakdown awardedAt mergedAt commitSha verified')
+    .lean();
+  const prByClaim = new Map(prs.map((p) => [String(p.claimId), p]));
   const limit = limitsFor(plan).maxActiveClaims;
   return {
     claims: claims.map((c) => {
@@ -121,6 +126,12 @@ export async function listClaims(user: ClaimUser, plan: PlanName) {
           ? { state: live.state, isAssigned: live.isAssigned, linkedPrAttempts: live.linkedPrAttempts, claimComments: live.claimComments, lastCheckedAt: live.lastCheckedAt ?? null, health: live.repo?.health ?? null }
           : null,
         history: c.history,
+        pr: (() => {
+          const p = prByClaim.get(String(c._id));
+          return p
+            ? { url: p.url, number: p.number, title: p.title, state: p.state, reviewState: p.reviewState ?? null, pointsAwarded: p.pointsAwarded, pointsBreakdown: p.pointsBreakdown ?? null, awarded: Boolean(p.awardedAt), verified: p.verified !== false }
+            : null;
+        })(),
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
       };

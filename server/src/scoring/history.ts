@@ -22,9 +22,9 @@ export function historyFrom(rows: PriorPr[]): PointsHistory {
   };
 }
 
-/** The user's earlier awarded PRs (all of them count, including ones that scored 0). */
-export async function loadHistory(userId: Types.ObjectId, excludePrId: Types.ObjectId): Promise<PointsHistory> {
-  const rows = await PullRequest.find({ userId, awardedAt: { $ne: null }, _id: { $ne: excludePrId } })
+/** The user's earlier awarded PRs (all of them count, including ones that scored 0), optionally only those merged before a date. */
+export async function loadHistory(userId: Types.ObjectId, excludePrId: Types.ObjectId, mergedBefore?: Date): Promise<PointsHistory> {
+  const rows = await PullRequest.find({ userId, awardedAt: { $ne: null }, _id: { $ne: excludePrId }, ...(mergedBefore ? { mergedAt: { $lt: mergedBefore } } : {}) })
     .select('repoFullName repoOwner pointsAwarded scoring')
     .lean();
   return historyFrom(rows);

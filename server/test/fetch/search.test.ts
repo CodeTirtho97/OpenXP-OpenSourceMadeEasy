@@ -113,7 +113,9 @@ describe('POST /api/search', () => {
       early = JSON.parse(JSON.stringify(await currentService.status(res.body.searchKey)));
       await new Promise((r) => setTimeout(r, 20));
     }
-    expect(early).toMatchObject({ status: 'RUNNING', step: 'details', hasResults: true });
+    // Early results are published at the end of the issues step, just before details start
+    expect(early).toMatchObject({ status: 'RUNNING', hasResults: true });
+    expect(['issues', 'details']).toContain(early.step);
     await seeEverything();
     const list = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}&${SHOW_ALL}`);
     expect(list.body.total).toBe(18);

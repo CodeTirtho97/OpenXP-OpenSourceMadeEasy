@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { fetchSuggestions } from '../api/suggestions'
 import SuggestionCard from '../components/SuggestionCard'
 import UsageMeter from '../components/UsageMeter'
+import { GsocMeterCard, HeatmapCard } from '../components/ProgressWidgets'
 import { useMe } from '../hooks/useMe'
 import type { Suggestions } from '../types/suggestions'
 
@@ -176,6 +177,13 @@ export default function Dashboard() {
           </Link>
         </p>
       </section>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="md:col-span-2">
+          <HeatmapCard />
+        </div>
+        <GsocMeterCard />
+      </div>
 
       {me.preferredLangs.length === 0 && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">

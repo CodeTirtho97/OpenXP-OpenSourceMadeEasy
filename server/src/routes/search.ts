@@ -30,6 +30,7 @@ export function searchRouter(service: SearchService): Router {
     const parsed = searchBodySchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', error: parsed.error.issues[0]?.message ?? 'Invalid search' });
     const { force, ...filters } = parsed.data;
+    if (!req.user!.firstSearchAt) await req.user!.updateOne({ $set: { firstSearchAt: new Date() } }); // onboarding
     try {
       res.json(await service.search(req.user!, req.plan!, filters, force));
     } catch (err) {

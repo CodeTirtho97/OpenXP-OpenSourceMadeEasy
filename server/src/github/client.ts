@@ -116,6 +116,15 @@ export function createGitHubClient(opts: ClientOptions) {
     listPullFiles: (owner: string, repo: string, pull_number: number) =>
       guard(() => octokit.paginate(octokit.rest.pulls.listFiles, { owner, repo, pull_number, per_page: 100 })),
 
+    listPullReviews: (owner: string, repo: string, pull_number: number) =>
+      guard(() => octokit.rest.pulls.listReviews({ owner, repo, pull_number, per_page: 100 })).then((r) => r.data),
+
+    getCommit: (owner: string, repo: string, ref: string) => guard(() => octokit.rest.repos.getCommit({ owner, repo, ref })).then((r) => r.data),
+
+    /** Compares base...head; status 'behind' or 'identical' means head is already part of base. */
+    compareCommits: (owner: string, repo: string, base: string, head: string) =>
+      guard(() => octokit.rest.repos.compareCommits({ owner, repo, base, head, per_page: 1 })).then((r) => r.data),
+
     getRepo: (owner: string, repo: string) => guard(() => octokit.rest.repos.get({ owner, repo })).then((r) => r.data),
 
     getIssue: (owner: string, repo: string, issue_number: number) =>

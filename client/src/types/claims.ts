@@ -25,6 +25,17 @@ export interface Claim {
   multiplier: number
   live: { state: 'open' | 'closed'; isAssigned: boolean; linkedPrAttempts: number; claimComments: number; lastCheckedAt: string | null; health: number | null } | null
   history: { state: ClaimState; at: string }[]
+  pr: {
+    url: string
+    number: number
+    title: string
+    state: 'OPEN' | 'CLOSED' | 'MERGED'
+    reviewState: string | null
+    pointsAwarded: number
+    pointsBreakdown: import('./scoring').PointsBreakdown | null
+    awarded: boolean
+    verified: boolean
+  } | null
   createdAt: string
   updatedAt: string
 }

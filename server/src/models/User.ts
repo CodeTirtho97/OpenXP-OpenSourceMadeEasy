@@ -19,6 +19,8 @@ const userSchema = new Schema(
     gsocCache: { type: new Schema({ count: Number, fetchedAt: Date }, { _id: false }) },
     lastPrSyncAt: { type: Date },
     lastLoginAt: { type: Date },
+    firstSearchAt: { type: Date },
+    onboardingDismissedAt: { type: Date },
   },
   {
     timestamps: true,

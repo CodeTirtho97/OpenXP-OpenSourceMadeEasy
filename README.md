@@ -43,6 +43,10 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | The Tracker (kanban) | `GET /api/claims` | `pages/Tracker.tsx`, `types/claims.ts` |
 | Learning hub content (guides, programs, templates) | `config/learning-resources.json`, `config/programs.json`, `config/templates.json`, `routes/resources.ts` | `pages/Learn.tsx`, `components/CopyButton.tsx` |
 | Docs links per repo (CONTRIBUTING, languages, tech) | `resources/docsLinks.ts`, `config/tech-docs.json` | `components/DocsPanel.tsx` (opened from the issue card) |
+| PR sync, XP for merges, claim states | `tracker/prSync.ts`, `routes/prs.ts` | `components/PullRequests.tsx` (in the Tracker) |
+| Commit claims (rebase/cherry-pick merges) | `tracker/commitClaim.ts` | commit form in `components/PullRequests.tsx` |
+| Resume export (Markdown / LaTeX) | `tracker/export.ts` | export buttons in `components/PullRequests.tsx` |
+| GSoC meter, heatmap, streaks | `tracker/progress.ts` | `components/ProgressWidgets.tsx` (on the Dashboard) |
 | Checking that external links still work | `npm run check-links` (`scripts/check-links.ts`) | — |
 | Searching GitHub (the fetch job: repos → issues → health → competition → classify) | `fetch/fetchJob.ts` | — |
 | Search caching, quotas, job queue | `fetch/searchService.ts`, `fetch/jobRunner.ts`, `models/FetchCache.ts` | — |

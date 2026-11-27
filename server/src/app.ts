@@ -19,6 +19,9 @@ import { presetsRouter } from './routes/presets.js';
 import { suggestionsRouter } from './routes/suggestions.js';
 import { claimsRouter } from './routes/claims.js';
 import { repoDocsRouter, resourcesRouter } from './routes/resources.js';
+import { prsRouter } from './routes/prs.js';
+import { syncPullRequests } from './tracker/prSync.js';
+import { User } from './models/User.js';
 import { createSearchService } from './fetch/searchService.js';
 import { createClientFactory } from './github/clientFor.js';
 import { cacheConfig, type CacheConfig } from './config/index.js';
@@ -38,7 +41,11 @@ export interface AppOptions {
   github?: Omit<ClientOptions, 'token'>;
   /** Fetch-job log lines (tests silence them). */
   log?: (msg: string) => void;
+  /** Sync PRs in the background after sign-in (default true; tests turn it off unless they test it). */
+  autoSyncOnSignIn?: boolean;
 }
+
+const AUTO_SYNC_HOURS = 6;
 
 export function createApp(opts: AppOptions): express.Express {
   const { config } = opts;
@@ -60,17 +67,32 @@ export function createApp(opts: AppOptions): express.Express {
   app.use('/api', loadUser, apiRateLimit(config), sameOriginOnly(config.appOrigin));
 
   // Public
-  app.use('/api/auth', authRateLimit(), authRouter(config));
+  const cfg = { ...cacheConfig, ...opts.cacheConfig };
+  const github = createClientFactory(config.tokenKey, opts.github);
+  const log = opts.log ?? ((m: string) => console.info(m));
+
+  // After sign-in: sync PRs in the background if the last sync is older than 6 hours (free; plan §13.2)
+  const onSignIn = async (userId: string) => {
+    if (opts.autoSyncOnSignIn === false) return;
+    const user = await User.findById(userId);
+    if (!user || (user.lastPrSyncAt && Date.now() - user.lastPrSyncAt.getTime() < AUTO_SYNC_HOURS * 3600_000)) return;
+    syncPullRequests(user, await github.clientFor(user._id))
+      .then((s) => s.merged.length && log(`[sync ${user.login}] ${s.merged.length} new merge(s)`))
+      .catch((err) => log(`[sync ${user.login}] failed: ${(err as Error).message}`));
+  };
+
+  app.use('/api/auth', authRateLimit(), authRouter(config, { onSignIn }));
   app.use('/api', pointsRouter);
   app.use('/api', resourcesRouter);
 
   // Signed-in only
-  const cfg = { ...cacheConfig, ...opts.cacheConfig };
-  const github = createClientFactory(config.tokenKey, opts.github);
   const searchService = createSearchService({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg, log: opts.log });
   app.locals.searchService = searchService;
 
   const signedIn = [requireDb, requireAuth(config)];
+  /** Auth middleware that only applies to the given /api prefixes. */
+  const signedInRoutes = (prefixes: string[]): express.RequestHandler[] =>
+    signedIn.map((mw) => (req, res, next) => (prefixes.some((p) => req.path === p || req.path.startsWith(`${p}/`) || req.path.startsWith(`${p}.`)) ? mw(req, res, next) : next()));
   app.use('/api/me', ...signedIn, meRouter(config, store));
   app.use('/api/plan', ...signedIn, planRouter);
   app.use('/api/admin', ...signedIn, requireAdmin, adminRouter(config));
@@ -79,6 +101,7 @@ export function createApp(opts: AppOptions): express.Express {
   app.use('/api/suggestions', ...signedIn, suggestionsRouter);
   app.use('/api/claims', ...signedIn, claimsRouter);
   app.use('/api/repos', ...signedIn, repoDocsRouter);
+  app.use('/api', ...signedInRoutes(['/prs', '/export', '/gsoc-meter', '/progress']), prsRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked }));
   app.use('/api/issues', ...signedIn, issuesRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg }));
 
   app.use('/api', (_req, res) => {

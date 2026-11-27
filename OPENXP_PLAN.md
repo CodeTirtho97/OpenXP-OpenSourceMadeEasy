@@ -58,7 +58,7 @@ every step. "BE/FE" is the rough share of effort.
 | 8 | **Dashboard + suggestions** ✅ | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
 | 9 | **Claims + Tracker** ✅ | 50 / 50 | Claim button, kanban tracker | §13.1 |
 | 10 | **Learn / Programs / Docs panel** ✅ | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
-| 11 | **PR sync, points, resume export, GSoC, heatmap** | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
+| 11 | **PR sync, points, resume export, GSoC, heatmap** ✅ | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
 | 12 | **Launch readiness** | 50 / 50 | Privacy/Terms, delete account, monitoring, deploy | §13.6–13.7 |
 
 Rough effort: 4–5 weeks of focused work. Order matters for two reasons: the classifier and scoring
@@ -1278,7 +1278,7 @@ JavaScript/TypeScript docs → Express docs → MongoDB docs.
 ### 13.2 PR sync (`POST /api/prs/sync`)
 Runs with the signed-in user's token. Automatically on login if `lastPrSyncAt` is older than 6 hours
 (not charged); the manual **Sync** button consumes `prSyncs` (`429 QUOTA_EXCEEDED` when out).
-- [ ] **Two sources, merged and deduped by `(repoFullName, number)`:**
+- [x] **Two sources, merged and deduped by `(repoFullName, number)`:**
   1. *New/changed PRs:* `is:pr author:{login} -user:{login} updated:>{lastPrSyncAt − 1 day}`
      (all time on the first sync). Use `updated:`, **not** `created:` — a PR opened weeks ago and
      merged today must still be picked up.
@@ -1286,33 +1286,43 @@ Runs with the signed-in user's token. Automatically on login if `lastPrSyncAt` i
      `PR_OPEN` / `CHANGES_REQUESTED`) is re-fetched with `getPull`, so merges/closures are
      detected even if the search misses them.
   Then `getPull` + `listPullFiles` for each. Set `lastPrSyncAt` only after the run succeeds.
-- [ ] Link a PR to a claim if its body references the claimed issue
+- [x] Link a PR to a claim if its body references the claimed issue
       (`/(close[sd]?|fix(e[sd])?|resolve[sd]?) #(\d+)/i`, or the issue URL), or the issue's timeline
       shows the PR.
-- [ ] Update claim states: PR_OPEN / CHANGES_REQUESTED (latest review state) / MERGED / CLOSED.
-- [ ] The first time `mergedAt` is set → `calculatePoints` → award using the atomic, idempotent
+- [x] Update claim states: PR_OPEN / CHANGES_REQUESTED (latest review state) / MERGED / CLOSED.
+- [x] The first time `mergedAt` is set → `calculatePoints` → award using the atomic, idempotent
       procedure in §10.5 → recompute `user.level`. Never award the same PR twice.
-- [ ] Tests: (a) a PR created 30 days before `lastPrSyncAt` and merged after it is awarded on the
+- [x] Tests: (a) a PR created 30 days before `lastPrSyncAt` and merged after it is awarded on the
       next sync; (b) running sync twice (or concurrently) credits points once.
-- [ ] `POST /api/prs/claim { commitUrl, issueId? }`: for rebase/cherry-pick merges. Check that the commit
+- [x] `POST /api/prs/claim { commitUrl, issueId? }`: for rebase/cherry-pick merges. Check that the commit
       exists on the default branch and its author matches the user; save with `verified: false` and
       show an "unverified" chip.
 
+**As built** (`tracker/prSync.ts`, `routes/prs.ts`): a PR is linked to a claim through its description only
+(closing keywords like "Fixes #12", "closes owner/repo#12", or the issue URL); the timeline check was skipped
+because it costs a call per PR and the description covers nearly every real case. Reviews are read only for open
+PRs linked to a claim; files only for merged, not-yet-scored PRs (docs-only detection). Merges are scored oldest
+first; unclassified PRs use the user's level at that moment. The user can pick the tier of an unclassified PR once
+(`PATCH /api/prs/:id { tier }`, re-scored against PRs merged before it). Commit claims use a negative number
+derived from the SHA (they have no PR number). Sign-in triggers a free background sync when the last one is over
+6 hours old. Live check against real GitHub: 7 PRs synced in 4.6 s, 5 merges scored, a second sync scored nothing new.
+Resume bullets drop "docs:"/"fix(x):" prefixes and keep acronyms.
+
 ### 13.3 CV export
-- [ ] Prefilled resume bullet per merged PR:
+- [x] Prefilled resume bullet per merged PR:
       `Contributed {short change} to {repo} ({stars}★); merged in PR #{n}.` (editable).
-- [ ] `GET /api/export/resume.tex` (LaTeX `\item` list with links) and `GET /api/export/resume.md`. Formats are gated by `plan.resumeFormats` (`.tex` is Pro →
+- [x] `GET /api/export/resume.tex` (LaTeX `\item` list with links) and `GET /api/export/resume.md`. Formats are gated by `plan.resumeFormats` (`.tex` is Pro →
       `403 PLAN_LIMIT` for Free). Only the caller's own PRs are exported.
 
 ### 13.4 GSoC beginner meter
 The result is cached on `User.gsocCache` for 24 hours; a refresh consumes `gsocRefreshes`.
-- [ ] Count PRs + issues the user opened in repos they don't own:
+- [x] Count PRs + issues the user opened in repos they don't own:
       `is:pr author:{login} -user:{login}` and `is:issue author:{login} -user:{login}`.
-- [ ] Show `N / 10`: green under 7, amber 7–9, red 10+, with the note: "GSoC counts people with fewer
+- [x] Show `N / 10`: green under 7, amber 7–9, red 10+, with the note: "GSoC counts people with fewer
       than ~10 open-source PRs/issues as beginners. Check the official FAQ before relying on this."
 
 ### 13.5 Progress widgets
-- [ ] Streak heatmap from `mergedAt` dates; weekly goal (merged this week vs `weeklyGoal`).
+- [x] Streak heatmap from `mergedAt` dates; weekly goal (merged this week vs `weeklyGoal`).
 
 ### 13.6 Deploy
 - [ ] One Node service (Render / Railway / Fly.io; check current pricing) running

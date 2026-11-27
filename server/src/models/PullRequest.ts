@@ -25,6 +25,15 @@ const prSchema = new Schema(
     },
     resumeBullet: { type: String },
     unclassified: { type: Boolean },
+    /** The user picked the tier of an unclassified PR (allowed once). */
+    tierChosen: { type: Boolean, default: false },
+    /** Issues this PR says it closes (from its description), e.g. [{ repo: 'a/b', number: 12 }]. */
+    closesRefs: { type: [new Schema({ repo: String, number: Number }, { _id: false })], default: [] },
+    reviewState: { type: String }, // APPROVED | CHANGES_REQUESTED | COMMENTED (latest that matters)
+    starsAtMerge: { type: Number },
+    /** Set for merges claimed by commit (rebase/cherry-pick); number is then derived from the SHA. */
+    commitSha: { type: String },
+    syncedAt: { type: Date },
   },
   { timestamps: true },
 );

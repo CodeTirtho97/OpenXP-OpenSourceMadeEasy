@@ -1,8 +1,11 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import Tracker from './Tracker'
-import { mockApi, renderWithProviders } from '../test-utils'
+import { mockApi as baseMockApi, planFixture, renderWithProviders } from '../test-utils'
 import type { Claim, ClaimsList } from '../types/claims'
+
+// The Tracker also shows the PR section, which loads PRs and the plan
+const mockApi = (routes: Parameters<typeof baseMockApi>[0]) => baseMockApi({ '/api/prs': { body: { lastSyncAt: null, prs: [] } }, '/api/plan': { body: planFixture }, ...routes })
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -19,6 +22,7 @@ const claim = (id: string, over: Partial<Claim> = {}): Claim => ({
   multiplier: 1.5,
   live: { state: 'open', isAssigned: false, linkedPrAttempts: 0, claimComments: 0, lastCheckedAt: null, health: 80 },
   history: [{ state: 'COMMENTED', at: new Date().toISOString() }],
+  pr: null,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
   ...over,

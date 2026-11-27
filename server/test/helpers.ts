@@ -31,6 +31,7 @@ export function testApp(over: Partial<AppConfig> = {}, store: session.Store = ne
     sessionStore: store,
     github: { throttleEnabled: false, retryEnabled: false },
     log: () => undefined,
+    autoSyncOnSignIn: false,
     ...extra,
   });
   return { app, store };

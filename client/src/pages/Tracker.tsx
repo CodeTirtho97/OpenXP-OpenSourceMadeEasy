@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { deleteClaim, fetchClaims, moveClaim } from '../api/claims'
 import TierBadge from '../components/TierBadge'
 import UpgradePrompt from '../components/UpgradePrompt'
+import PointsBreakdownLine from '../components/PointsBreakdownLine'
+import PullRequests from '../components/PullRequests'
 import { CLAIM_COLUMNS, MANUAL_STATES, type Claim, type ClaimState } from '../types/claims'
 import { ago } from '../utils/format'
 
@@ -38,6 +40,19 @@ function ClaimCard({ claim }: { claim: Claim }) {
         </span>
       </div>
       <p className="mt-1 text-xs text-slate-500">since {ago(claim.history.at(-1)?.at ?? claim.updatedAt)}</p>
+      {claim.pr && (
+        <p className="mt-1 text-xs">
+          <a href={claim.pr.url} target="_blank" rel="noreferrer" className="text-indigo-600 hover:underline dark:text-indigo-400">
+            PR #{claim.pr.number}
+          </a>
+          {claim.pr.awarded && claim.pr.pointsBreakdown && (
+            <>
+              {' · '}
+              <PointsBreakdownLine points={claim.pr.pointsAwarded} b={claim.pr.pointsBreakdown} />
+            </>
+          )}
+        </p>
+      )}
       {!live && <p className="mt-1 text-xs text-slate-500">No longer in search results; the GitHub link still works.</p>}
       {warning && (
         <p role="alert" className="mt-1 text-xs text-rose-600">
@@ -130,14 +145,14 @@ export default function Tracker() {
                     <ClaimCard key={c.id} claim={c} />
                   ))}
                 </ul>
-                {!MANUAL_STATES.includes(col.state) && items.length === 0 && (
-                  <p className="mt-3 text-xs text-slate-400">Moves here automatically once PR sync is on.</p>
-                )}
+                {!MANUAL_STATES.includes(col.state) && items.length === 0 && <p className="mt-3 text-xs text-slate-400">Moves here automatically when you sync your PRs.</p>}
               </section>
             )
           })}
         </div>
       )}
+
+      <PullRequests />
     </div>
   )
 }

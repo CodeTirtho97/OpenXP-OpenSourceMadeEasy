@@ -18,7 +18,7 @@ function sameString(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-export function authRouter(cfg: AppConfig): Router {
+export function authRouter(cfg: AppConfig, hooks: { onSignIn?(userId: string): unknown } = {}): Router {
   const router = Router();
 
   router.get('/login', (req, res, next) => {
@@ -87,7 +87,11 @@ export function authRouter(cfg: AppConfig): Router {
     req.session.regenerate((err) => {
       if (err) return next(err);
       req.session.userId = String(user!._id);
-      req.session.save((saveErr) => (saveErr ? next(saveErr) : res.redirect('/dashboard')));
+      req.session.save((saveErr) => {
+        if (saveErr) return next(saveErr);
+        res.redirect('/dashboard');
+        Promise.resolve(hooks.onSignIn?.(String(user!._id))).catch(() => undefined); // never blocks or breaks sign-in
+      });
     });
   });
 

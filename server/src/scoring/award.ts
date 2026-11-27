@@ -5,6 +5,8 @@ import { KeyedMutex } from '../util/keyedMutex.js';
 import { loadHistory } from './history.js';
 import { levelFor } from './levels.js';
 import { calculatePoints, type LockedPoints, type PointsBreakdown } from './points.js';
+import { resolveLocked } from './locking.js';
+import type { Tier } from '../config/index.js';
 
 export interface AwardInput {
   prId: Types.ObjectId | string;
@@ -80,5 +82,34 @@ export async function awardPullRequest(input: AwardInput): Promise<AwardResult> 
       newLevel: totals.level,
       leveledUp: totals.level > (before?.level ?? 1),
     } as const;
+  });
+}
+
+/**
+ * The user picks the tier of an unclassified PR (plan §10.4): allowed once, then locked. Re-scores the PR
+ * against the PRs merged before it and recomputes the user's totals.
+ */
+export async function rescoreWithTier(
+  prId: Types.ObjectId | string,
+  userId: Types.ObjectId,
+  tier: Tier,
+  repo: { fullName: string; owner: string; stars: number; isPractice: boolean },
+): Promise<{ ok: true; points: number; breakdown: PointsBreakdown } | { ok: false; reason: 'NOT_FOUND' | 'NOT_UNCLASSIFIED' | 'ALREADY_CHOSEN' }> {
+  return perUser.run(String(userId), async () => {
+    const pr = await PullRequest.findOne({ _id: prId, userId });
+    if (!pr) return { ok: false, reason: 'NOT_FOUND' } as const;
+    if (!pr.unclassified || !pr.awardedAt) return { ok: false, reason: 'NOT_UNCLASSIFIED' } as const;
+    if (pr.tierChosen) return { ok: false, reason: 'ALREADY_CHOSEN' } as const;
+    const userLevel = pr.scoring?.userLevel ?? 1;
+    const { locked } = resolveLocked({ userLevel, chosenTier: tier });
+    const history = await loadHistory(userId, pr._id, pr.mergedAt ?? undefined);
+    const result = calculatePoints({ pr: { mergedAt: pr.mergedAt, isDocsOnly: pr.isDocsOnly }, locked, repo, history });
+    pr.pointsAwarded = result.points;
+    pr.pointsBreakdown = result.breakdown;
+    pr.scoring = { level: locked.level, tier: locked.tier, userLevel, isPractice: repo.isPractice };
+    pr.tierChosen = true;
+    await pr.save();
+    await recomputeTotals(userId);
+    return { ok: true, points: result.points, breakdown: result.breakdown } as const;
   });
 }
