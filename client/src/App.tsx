@@ -11,6 +11,7 @@ import Learn from './pages/Learn'
 import Login from './pages/Login'
 import Settings from './pages/Settings'
 import Tracker from './pages/Tracker'
+import { Privacy, Terms } from './pages/Legal'
 
 const queryClient = new QueryClient()
 
@@ -23,6 +24,8 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="how-it-works" element={<HowItWorks />} />
             <Route path="learn" element={<Learn />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
             <Route path="login" element={<Login />} />
             <Route element={<RequireAuth />}>
               <Route path="dashboard" element={<Dashboard />} />
@@ -33,7 +36,15 @@ export default function App() {
             <Route element={<RequireAuth adminOnly />}>
               <Route path="admin" element={<Admin />} />
             </Route>
-            <Route path="*" element={<p>Page not found.</p>} />
+            <Route
+              path="*"
+              element={
+                <div className="py-12 text-center">
+                  <h1 className="text-2xl font-bold">Page not found</h1>
+                  <p className="mt-2 text-slate-600 dark:text-slate-300">That page doesn't exist. Try the menu above.</p>
+                </div>
+              }
+            />
           </Route>
         </Routes>
       </BrowserRouter>

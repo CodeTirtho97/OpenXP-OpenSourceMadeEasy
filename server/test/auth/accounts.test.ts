@@ -326,3 +326,17 @@ describe('account deletion', () => {
     expect((await b.get('/api/me')).body.login).toBe('bob');
   });
 });
+
+describe('onboarding status', () => {
+  it('tracks languages → first search → first claim, and can be dismissed', async () => {
+    const { app } = testApp();
+    const a = await signIn(app, server, alice);
+    expect((await a.get('/api/me')).body.onboarding).toEqual({ languages: false, searched: false, claimed: false, done: false, dismissed: false });
+    await a.patch('/api/me').set('Origin', ORIGIN).send({ preferredLangs: ['Go'] });
+    await User.updateOne({ githubId: 101 }, { $set: { firstSearchAt: new Date() } });
+    expect((await a.get('/api/me')).body.onboarding).toMatchObject({ languages: true, searched: true, claimed: false, done: false });
+    const dismissed = await a.patch('/api/me').set('Origin', ORIGIN).send({ onboardingDismissed: true });
+    expect(dismissed.body.onboarding.dismissed).toBe(true);
+    expect((await a.patch('/api/me').set('Origin', ORIGIN).send({ onboardingDismissed: false })).status).toBe(400);
+  });
+});

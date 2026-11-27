@@ -28,6 +28,11 @@ import { cacheConfig, type CacheConfig } from './config/index.js';
 import type { ClientOptions } from './github/client.js';
 import { pointsRouter } from './routes/points.js';
 import './types/augment.js';
+import { jsonLogger, requestLog, type Logger } from './middleware/requestLog.js';
+import { createRequire } from 'node:module';
+
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+const startedAt = Date.now();
 
 export interface AppOptions {
   config: AppConfig;
@@ -43,6 +48,8 @@ export interface AppOptions {
   log?: (msg: string) => void;
   /** Sync PRs in the background after sign-in (default true; tests turn it off unless they test it). */
   autoSyncOnSignIn?: boolean;
+  /** Structured request/error logging; defaults to on in production. Pass null to silence. */
+  requestLogger?: Logger | null;
 }
 
 const AUTO_SYNC_HOURS = 6;
@@ -56,10 +63,12 @@ export function createApp(opts: AppOptions): express.Express {
     app.set('trust proxy', 1); // hosts terminate TLS at a proxy; needed for Secure cookies
     app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https://avatars.githubusercontent.com'] } } }));
   }
+  const logger = opts.requestLogger !== undefined ? opts.requestLogger : prod ? jsonLogger : null;
+  app.use(requestLog(logger));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, db: dbStatus() });
+    res.json({ ok: true, db: dbStatus(), version, uptimeSeconds: Math.round((Date.now() - startedAt) / 1000) });
   });
 
   const store = opts.sessionStore ?? createSessionStore();
@@ -117,9 +126,19 @@ export function createApp(opts: AppOptions): express.Express {
     });
   }
 
-  app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-    console.error(err);
-    res.status(500).json({ code: 'SERVER_ERROR', error: 'Something went wrong.' });
+  app.use((err: Error & { type?: string; status?: number }, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    // Malformed JSON bodies are the client's fault, not a server error
+    if (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')
+      return res.status(err.status ?? 400).json({ code: 'INVALID_INPUT', error: 'The request body could not be read.' });
+    (logger ?? jsonLogger)({
+      level: 'error',
+      id: res.locals.requestId,
+      method: req.method,
+      path: req.originalUrl.split('?')[0],
+      error: err.message,
+      stack: err.stack?.split('\n').slice(0, 4).join(' | '),
+    });
+    res.status(500).json({ code: 'SERVER_ERROR', error: 'Something went wrong.', requestId: res.locals.requestId });
   });
   return app;
 }

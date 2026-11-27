@@ -4,6 +4,7 @@ import { fetchSuggestions } from '../api/suggestions'
 import SuggestionCard from '../components/SuggestionCard'
 import UsageMeter from '../components/UsageMeter'
 import { GsocMeterCard, HeatmapCard } from '../components/ProgressWidgets'
+import Welcome from '../components/Welcome'
 import { useMe } from '../hooks/useMe'
 import type { Suggestions } from '../types/suggestions'
 
@@ -76,6 +77,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-extrabold tracking-tight">Welcome, {me.login}!</h1>
+      <Welcome me={me} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <section aria-labelledby="level-title" className="rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 p-6 text-white md:col-span-2">

@@ -54,7 +54,7 @@ describe('Top 3', () => {
     await setUser({ level: 3, preferredLangs: ['Go'] });
     await Issue.insertMany([
       issueDoc({ title: 'go-best', level: 3, repo: { fullName: 'g/one', primaryLanguage: 'Go', health: 95 } }),
-      issueDoc({ title: 'go-same-repo', level: 3, repo: { fullName: 'g/one', primaryLanguage: 'Go', health: 95 } }),
+      issueDoc({ title: 'go-same-repo', level: 3, comments: 4, repo: { fullName: 'g/one', primaryLanguage: 'Go', health: 95 } }), // same repo, a bit more contested
       issueDoc({ title: 'go-second', level: 3, repo: { fullName: 'g/two', primaryLanguage: 'Go', health: 70 } }),
       issueDoc({ title: 'java-fill', level: 3, repo: { fullName: 'j/one', primaryLanguage: 'Java', health: 99 } }),
       issueDoc({ title: 'java-fill-2', level: 3, repo: { fullName: 'j/two', primaryLanguage: 'Java', health: 60 } }),

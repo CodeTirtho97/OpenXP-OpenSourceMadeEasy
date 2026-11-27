@@ -59,7 +59,7 @@ every step. "BE/FE" is the rough share of effort.
 | 9 | **Claims + Tracker** ✅ | 50 / 50 | Claim button, kanban tracker | §13.1 |
 | 10 | **Learn / Programs / Docs panel** ✅ | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
 | 11 | **PR sync, points, resume export, GSoC, heatmap** ✅ | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
-| 12 | **Launch readiness** | 50 / 50 | Privacy/Terms, delete account, monitoring, deploy | §13.6–13.7 |
+| 12 | **Launch readiness** ✅ (deploy itself pending: after the frontend redesign) | 50 / 50 | Privacy/Terms, delete account, monitoring, deploy | §13.6–13.7 |
 
 Rough effort: 4–5 weeks of focused work. Order matters for two reasons: the classifier and scoring
 are pure logic with no dependencies (safest to build and test first), and **fetching needs a
@@ -1325,30 +1325,38 @@ The result is cached on `User.gsocCache` for 24 hours; a refresh consumes `gsocR
 - [x] Streak heatmap from `mergedAt` dates; weekly goal (merged this week vs `weeklyGoal`).
 
 ### 13.6 Deploy
-- [ ] One Node service (Render / Railway / Fly.io; check current pricing) running
+- [x] (ready: `render.yaml`, `npm run ci:all && npm run build`, `npm start`; verified from a clean checkout) One Node service (Render / Railway / Fly.io; check current pricing) running
       `npm run build && npm start` with the built client; MongoDB Atlas free cluster.
-- [ ] Set production env vars (`MONGODB_URI`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`,
+- [ ] (documented in README → Deploy; to do when deploying) Set production env vars (`MONGODB_URI`, `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`,
       `GITHUB_CLIENT_ID/SECRET`, `GITHUB_CALLBACK_URL`, `APP_ORIGIN`, `ADMIN_GITHUB_IDS`, `NODE_ENV=production`)
       and register the **production** OAuth app. Keep `trust proxy` enabled.
-- [ ] README: what it is, screenshots/GIF, a simple architecture diagram, how scoring works, how to run
+- [x] (screenshots after the frontend redesign) README: what it is, screenshots/GIF, a simple architecture diagram, how scoring works, how to run
       locally, how it's tested.
 
 ### 13.7 Launch readiness (slice 12)
-- [ ] **Legal pages:** `/privacy` and `/terms` (plain language): what we store (GitHub id, login,
+- [x] **Legal pages:** `/privacy` and `/terms` (plain language): what we store (GitHub id, login,
       avatar, encrypted token, progress), what we never do (write to GitHub), how to delete
       everything (A.14), and that data comes from public GitHub APIs.
-- [ ] **Data hygiene:** after each fetch job, delete `Issue`s with `lastCheckedAt` older than 45 days
+- [x] **Data hygiene:** after each fetch job, delete `Issue`s with `lastCheckedAt` older than 45 days
       that no `Claim` references (Claims keep an `issueRef` snapshot, so the tracker still works).
       `UsageCounter` has a TTL index. Atlas free tier is 512 MB: log collection sizes at startup.
-- [ ] **Backups:** the Atlas free tier has no automated backups; before real users, either upgrade
+- [x] (`scripts/backup.sh` + README; scheduling it is a deploy-time step) **Backups:** the Atlas free tier has no automated backups; before real users, either upgrade
       or schedule `mongodump` and note it in the README.
-- [ ] **Observability:** structured logging (method, path, status, duration, user id — never tokens),
+- [x] (Sentry skipped for now: optional; uptime monitor is a deploy-time step) **Observability:** structured logging (method, path, status, duration, user id — never tokens),
       a global error handler that returns `{ code, message }`, optional Sentry for server + client
       errors, and an uptime monitor pointed at `/api/health`.
-- [ ] **Hardening check:** no secrets in logs or responses (test that `/api/me` never includes
+- [x] **Hardening check:** no secrets in logs or responses (test that `/api/me` never includes
       `tokenEnc`); `npm audit` clean or reviewed; CSP verified in the built app.
-- [ ] **Onboarding:** first sign-in shows a 3-step welcome (pick languages → run a first search →
+- [x] **Onboarding:** first sign-in shows a 3-step welcome (pick languages → run a first search →
       claim a starter issue), and an empty-state on every page that explains what to do next.
+
+**As built:** JSON request logs in production (`middleware/requestLog.ts`; path captured before routing rewrites it),
+`X-Request-Id` on every response and in 500 bodies, malformed JSON → 400, `/api/health` with version and uptime,
+database size logged at startup (`dbStats.ts`). `npm audit`: 0 vulnerabilities (server, client, root). The production
+build was served locally with `NODE_ENV=production`: strict CSP (`script-src 'self'`, the built page has no inline
+scripts), HSTS, nosniff, frame protection, SPA routes and JSON 404s. Legal pages `/privacy` and `/terms`, footer
+links, an error boundary, the first-run checklist (`/api/me` → `onboarding`), empty states on every page.
+`.gitattributes` normalises line endings to LF for Linux hosts.
 
 **Acceptance:** a real merged PR shows up after sync with the right points and breakdown; production
 sign-in works for me (Admin) and for a second test account (Free); the launch-readiness list above is complete.

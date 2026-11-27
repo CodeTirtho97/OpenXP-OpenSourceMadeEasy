@@ -24,6 +24,8 @@ export interface Me {
   progress: Progress
   createdAt: string
   lastLoginAt: string | null
+  lastPrSyncAt?: string | null
+  onboarding?: { languages: boolean; searched: boolean; claimed: boolean; done: boolean; dismissed: boolean }
 }
 
 export interface PlanLimits {

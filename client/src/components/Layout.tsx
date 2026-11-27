@@ -4,6 +4,7 @@ import { logout } from '../api/account'
 import { useMe } from '../hooks/useMe'
 import PlanBadge from './PlanBadge'
 import UsageMeter from './UsageMeter'
+import ErrorBoundary from './ErrorBoundary'
 
 const link = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
@@ -88,8 +89,20 @@ export default function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
+      <footer className="mx-auto flex max-w-5xl flex-wrap gap-4 border-t border-slate-200 px-4 py-6 text-xs text-slate-500 dark:border-slate-800">
+        <span>OpenXP · Open Source. Made Fun.</span>
+        <NavLink to="/privacy" className="hover:underline">
+          Privacy
+        </NavLink>
+        <NavLink to="/terms" className="hover:underline">
+          Terms
+        </NavLink>
+        <span>Read-only: OpenXP never posts to GitHub for you.</span>
+      </footer>
     </div>
   )
 }

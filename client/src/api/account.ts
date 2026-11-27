@@ -15,7 +15,7 @@ export async function fetchMe(): Promise<MeResult> {
 
 export const logout = () => apiFetch<{ ok: true }>('/api/auth/logout', { method: 'POST', json: {} })
 
-export const updateMe = (patch: { preferredLangs?: string[]; weeklyGoal?: number }) =>
+export const updateMe = (patch: { preferredLangs?: string[]; weeklyGoal?: number; onboardingDismissed?: true }) =>
   apiFetch<Me>('/api/me', { method: 'PATCH', json: patch })
 
 export const deleteAccount = (confirm: string) => apiFetch<{ ok: true }>('/api/me', { method: 'DELETE', json: { confirm } })
