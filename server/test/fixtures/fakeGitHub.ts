@@ -81,6 +81,7 @@ function repoDetails(r: FakeRepo) {
     codeOfConduct: { name: 'Contributor Covenant' },
     contributingGuidelines: { body: 'Please open an issue first.', url: `https://github.com/${fullName(r)}/blob/main/CONTRIBUTING.md` },
     workflows: { __typename: 'Tree' },
+    docsDir: r.language === 'JavaScript' ? { __typename: 'Tree' } : null,
     pkg: r.language === 'JavaScript' ? { text: '{"dependencies":{"express":"^5","mongoose":"^9"}}' } : null,
     pom: null,
     req: null,

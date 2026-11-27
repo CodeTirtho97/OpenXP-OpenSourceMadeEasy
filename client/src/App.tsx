@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard'
 import Explore from './pages/Explore'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
+import Learn from './pages/Learn'
 import Login from './pages/Login'
 import Settings from './pages/Settings'
 import Tracker from './pages/Tracker'
@@ -21,6 +22,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="how-it-works" element={<HowItWorks />} />
+            <Route path="learn" element={<Learn />} />
             <Route path="login" element={<Login />} />
             <Route element={<RequireAuth />}>
               <Route path="dashboard" element={<Dashboard />} />

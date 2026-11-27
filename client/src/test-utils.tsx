@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import type { AdminUser, Me, PlanInfo } from './types/user'
 import type { FeedIssue, FeedResponse } from './types/feed'
+import type { Resources } from './types/resources'
 
 export const meFixture: Me = {
   id: 'u1',
@@ -93,6 +94,7 @@ export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?:
 
 export const feedIssue = (n: number, over: Partial<FeedIssue> = {}, repo: Partial<FeedIssue['repo']> = {}): FeedIssue => ({
   id: `i${n}`,
+  repoId: 'r1',
   number: n,
   title: `Fix bug number ${n}`,
   url: `https://github.com/acme/app/issues/${n}`,
@@ -153,3 +155,16 @@ export const feedResponse = (issues: FeedIssue[], over: Partial<FeedResponse> = 
   facets: { labels: [{ value: 'bug', count: 3 }, { value: 'docs', count: 1 }], licenses: [{ value: 'MIT', count: 4 }], tech: [], languages: [{ value: 'Java', count: 4 }] },
   ...over,
 })
+
+export const resourcesFixture: Resources = {
+  learning: [
+    { title: 'How to Contribute to Open Source', url: 'https://opensource.guide/how-to-contribute/', tag: 'start-here' },
+    { title: 'Learn Git Branching', url: 'https://learngitbranching.js.org/', tag: 'git' },
+    { title: 'First Contributions', url: 'https://github.com/firstcontributions/first-contributions', tag: 'practice' },
+  ],
+  programs: [{ name: 'Google Summer of Code', url: 'https://summerofcode.withgoogle.com/', who: 'Students or beginners, 18+', window: 'March (verify yearly)', notes: 'Watch the GSoC beginner meter.' }],
+  templates: [
+    { id: 'ask-to-work', title: 'Asking to work on an issue', when: 'Before you start.', text: "Hi! I'd like to work on this. My plan: {approach}." },
+    { id: 'pr-description', title: 'Pull request description', when: 'In your PR.', text: '**Why:** Fixes #{issue}' },
+  ],
+}

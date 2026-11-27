@@ -1,0 +1,108 @@
+{
+  "JavaScript": {
+    "docs": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+    "testing": [
+      "https://jestjs.io/docs/getting-started",
+      "https://vitest.dev/guide/"
+    ]
+  },
+  "TypeScript": {
+    "docs": "https://www.typescriptlang.org/docs/"
+  },
+  "Python": {
+    "docs": "https://docs.python.org/3/",
+    "testing": [
+      "https://docs.pytest.org/"
+    ]
+  },
+  "Java": {
+    "docs": "https://dev.java/learn/",
+    "reference": "https://docs.oracle.com/en/java/",
+    "testing": [
+      "https://junit.org/"
+    ]
+  },
+  "Kotlin": {
+    "docs": "https://kotlinlang.org/docs/home.html"
+  },
+  "Go": {
+    "docs": "https://go.dev/doc/"
+  },
+  "Rust": {
+    "docs": "https://doc.rust-lang.org/book/"
+  },
+  "C#": {
+    "docs": "https://learn.microsoft.com/dotnet/csharp/"
+  },
+  "C": {
+    "docs": "https://en.cppreference.com/w/c",
+    "note": "Community reference; ISO standard is paid"
+  },
+  "C++": {
+    "docs": "https://en.cppreference.com/w/cpp",
+    "note": "Community reference; ISO standard is paid"
+  },
+  "PHP": {
+    "docs": "https://www.php.net/manual/en/"
+  },
+  "Ruby": {
+    "docs": "https://www.ruby-lang.org/en/documentation/"
+  },
+  "HTML": {
+    "docs": "https://developer.mozilla.org/en-US/docs/Web/HTML"
+  },
+  "CSS": {
+    "docs": "https://developer.mozilla.org/en-US/docs/Web/CSS"
+  },
+  "Shell": {
+    "docs": "https://www.gnu.org/software/bash/manual/"
+  },
+  "Dockerfile": {
+    "docs": "https://docs.docker.com/"
+  },
+  "postgresql": {
+    "docs": "https://www.postgresql.org/docs/"
+  },
+  "mysql": {
+    "docs": "https://dev.mysql.com/doc/"
+  },
+  "sqlite": {
+    "docs": "https://www.sqlite.org/docs.html"
+  },
+  "mongodb": {
+    "docs": "https://www.mongodb.com/docs/"
+  },
+  "redis": {
+    "docs": "https://redis.io/docs/"
+  },
+  "react": {
+    "docs": "https://react.dev/"
+  },
+  "nextjs": {
+    "docs": "https://nextjs.org/docs"
+  },
+  "node": {
+    "docs": "https://nodejs.org/docs/latest/api/"
+  },
+  "express": {
+    "docs": "https://expressjs.com/"
+  },
+  "spring": {
+    "docs": "https://docs.spring.io/"
+  },
+  "django": {
+    "docs": "https://docs.djangoproject.com/"
+  },
+  "fastapi": {
+    "docs": "https://fastapi.tiangolo.com/"
+  },
+  "flask": {
+    "docs": "https://flask.palletsprojects.com/"
+  },
+  "kubernetes": {
+    "docs": "https://kubernetes.io/docs/"
+  },
+  "github-actions": {
+    "docs": "https://docs.github.com/actions"
+  }
+}

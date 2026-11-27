@@ -41,6 +41,9 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Starter repos and their notes | `config/starter-repos.json` | — |
 | Claiming/saving issues, claim rules and limits | `tracker/claims.ts`, `routes/claims.ts`, `models/Claim.ts` | Claim/Save buttons in `components/IssueCard.tsx` |
 | The Tracker (kanban) | `GET /api/claims` | `pages/Tracker.tsx`, `types/claims.ts` |
+| Learning hub content (guides, programs, templates) | `config/learning-resources.json`, `config/programs.json`, `config/templates.json`, `routes/resources.ts` | `pages/Learn.tsx`, `components/CopyButton.tsx` |
+| Docs links per repo (CONTRIBUTING, languages, tech) | `resources/docsLinks.ts`, `config/tech-docs.json` | `components/DocsPanel.tsx` (opened from the issue card) |
+| Checking that external links still work | `npm run check-links` (`scripts/check-links.ts`) | — |
 | Searching GitHub (the fetch job: repos → issues → health → competition → classify) | `fetch/fetchJob.ts` | — |
 | Search caching, quotas, job queue | `fetch/searchService.ts`, `fetch/jobRunner.ts`, `models/FetchCache.ts` | — |
 | How GitHub data is mapped (bots, merge rate, reply time, tech, AI policy) | `github/mappers.ts` | — |
@@ -72,7 +75,7 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): the learning hub and docs panel, then PR sync.
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): PR sync (automatic XP), resume export, GSoC meter, then launch.
 
 ## Troubleshooting
 - **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas

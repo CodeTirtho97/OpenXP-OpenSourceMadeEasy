@@ -80,6 +80,7 @@ const REPO_DETAIL_FIELDS = `
   codeOfConduct { name }
   contributingGuidelines { body url }
   workflows: object(expression: "HEAD:.github/workflows") { __typename }
+  docsDir: object(expression: "HEAD:docs") { __typename }
   pkg: object(expression: "HEAD:package.json") { ... on Blob { text } }
   pom: object(expression: "HEAD:pom.xml") { ... on Blob { text } }
   req: object(expression: "HEAD:requirements.txt") { ... on Blob { text } }

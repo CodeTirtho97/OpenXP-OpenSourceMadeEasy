@@ -6,6 +6,7 @@ import { createClaim } from '../api/claims'
 import { recheckIssue } from '../api/feed'
 import type { ClaimState } from '../types/claims'
 import UpgradePrompt from './UpgradePrompt'
+import DocsPanel from './DocsPanel'
 import type { FeedIssue } from '../types/feed'
 import { ago, duration, plural } from '../utils/format'
 import TierBadge from './TierBadge'
@@ -23,6 +24,7 @@ export default function IssueCard({ issue }: { issue: FeedIssue }) {
   const queryClient = useQueryClient()
   const recheck = useMutation({ mutationFn: () => recheckIssue(issue.id) })
   const [claimState, setClaimState] = useState<ClaimState | null>(issue.claimState ?? null)
+  const [docsOpen, setDocsOpen] = useState(false)
   const track = useMutation({
     mutationFn: (state: 'COMMENTED' | 'WATCHING') => createClaim(issue.id, state),
     onSuccess: (c) => {
@@ -71,11 +73,18 @@ export default function IssueCard({ issue }: { issue: FeedIssue }) {
           {r.license && <span>{r.license}</span>}
           {r.isPractice && <span className="text-indigo-600">practice repo</span>}
         </span>
-        {r.contributingUrl && (
-          <a href={r.contributingUrl} target="_blank" rel="noreferrer" className="hover:underline">
-            📚 Contributing guide
-          </a>
-        )}
+        <span className="flex gap-3">
+          {r.contributingUrl && (
+            <a href={r.contributingUrl} target="_blank" rel="noreferrer" className="hover:underline">
+              Contributing guide
+            </a>
+          )}
+          {issue.repoId && (
+            <button type="button" onClick={() => setDocsOpen(true)} className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+              📚 Docs
+            </button>
+          )}
+        </span>
       </div>
       {(r.topLanguages.length > 0 || r.detectedTech.length > 0) && (
         <div className="mt-1 flex flex-wrap gap-1">
@@ -180,6 +189,8 @@ export default function IssueCard({ issue }: { issue: FeedIssue }) {
       <div className="mt-2">
         <UpgradePrompt error={track.error} />
       </div>
+
+      {docsOpen && issue.repoId && <DocsPanel repoId={issue.repoId} repoFullName={r.fullName} issueNumber={issue.number} onClose={() => setDocsOpen(false)} />}
 
       {/* Actions */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">

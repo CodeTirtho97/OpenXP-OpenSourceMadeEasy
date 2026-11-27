@@ -53,6 +53,9 @@ export default function Layout() {
             <NavLink to="/how-it-works" className={link}>
               How points work
             </NavLink>
+            <NavLink to="/learn" className={link}>
+              Learn
+            </NavLink>
             {me && (
               <NavLink to="/settings" className={link}>
                 Settings

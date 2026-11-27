@@ -4,6 +4,7 @@ export type SortKey = 'recommended' | 'points' | 'newest' | 'active' | 'reply' |
 
 export interface FeedIssue {
   id: string
+  repoId: string | null
   number: number
   title: string
   url: string

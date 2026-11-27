@@ -1,0 +1,23 @@
+[
+  {
+    "name": "GirlScript Summer of Code (GSSoC)",
+    "url": "https://gssoc.girlscript.org/",
+    "who": "Free, open to everyone",
+    "window": "Applications ~March; contribution period ~May–Aug (verify yearly)",
+    "notes": "Points for merged PRs + leaderboard. Good for Levels 1–2."
+  },
+  {
+    "name": "C4GT Dedicated Mentoring Program",
+    "url": "https://codeforgovtech.in/",
+    "who": "Students and working professionals",
+    "window": "Verify on site",
+    "notes": "India-focused digital public goods projects with a mentor. (The program page moved; find it from the C4GT homepage.)"
+  },
+  {
+    "name": "Google Summer of Code",
+    "url": "https://summerofcode.withgoogle.com/",
+    "who": "Students OR open-source beginners, 18+",
+    "window": "Contributor applications ~mid/late March (verify yearly)",
+    "notes": "Watch the GSoC beginner meter before piling up PRs."
+  }
+]

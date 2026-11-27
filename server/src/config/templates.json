@@ -1,0 +1,20 @@
+[
+  {
+    "id": "ask-to-work",
+    "title": "Asking to work on an issue",
+    "when": "Comment on the issue before you start, so maintainers can assign it and nobody duplicates work.",
+    "text": "Hi! I'd like to work on this. My plan: {approach}. Is that OK, and is there anything I should know before starting?"
+  },
+  {
+    "id": "pr-description",
+    "title": "Pull request description",
+    "when": "Paste into the description of your PR.",
+    "text": "**What:** {change}\n**Why:** Fixes #{issue}\n**How tested:** {steps or tests}\n**Notes:** {anything reviewers should know}"
+  },
+  {
+    "id": "follow-up",
+    "title": "Polite follow-up (after 7 days)",
+    "when": "If your PR or question has had no reply for about a week.",
+    "text": "Hi, gently checking in on this when you have time. Happy to make any changes needed."
+  }
+]

@@ -18,6 +18,7 @@ import { searchRouter } from './routes/search.js';
 import { presetsRouter } from './routes/presets.js';
 import { suggestionsRouter } from './routes/suggestions.js';
 import { claimsRouter } from './routes/claims.js';
+import { repoDocsRouter, resourcesRouter } from './routes/resources.js';
 import { createSearchService } from './fetch/searchService.js';
 import { createClientFactory } from './github/clientFor.js';
 import { cacheConfig, type CacheConfig } from './config/index.js';
@@ -61,6 +62,7 @@ export function createApp(opts: AppOptions): express.Express {
   // Public
   app.use('/api/auth', authRateLimit(), authRouter(config));
   app.use('/api', pointsRouter);
+  app.use('/api', resourcesRouter);
 
   // Signed-in only
   const cfg = { ...cacheConfig, ...opts.cacheConfig };
@@ -76,6 +78,7 @@ export function createApp(opts: AppOptions): express.Express {
   app.use('/api/presets', ...signedIn, presetsRouter);
   app.use('/api/suggestions', ...signedIn, suggestionsRouter);
   app.use('/api/claims', ...signedIn, claimsRouter);
+  app.use('/api/repos', ...signedIn, repoDocsRouter);
   app.use('/api/issues', ...signedIn, issuesRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg }));
 
   app.use('/api', (_req, res) => {

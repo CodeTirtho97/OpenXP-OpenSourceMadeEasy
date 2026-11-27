@@ -57,7 +57,7 @@ every step. "BE/FE" is the rough share of effort.
 | 7 | **Feed, filters, issue cards** ✅ | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
 | 8 | **Dashboard + suggestions** ✅ | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
 | 9 | **Claims + Tracker** ✅ | 50 / 50 | Claim button, kanban tracker | §13.1 |
-| 10 | **Learn / Programs / Docs panel** | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
+| 10 | **Learn / Programs / Docs panel** ✅ | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
 | 11 | **PR sync, points, resume export, GSoC, heatmap** | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
 | 12 | **Launch readiness** | 50 / 50 | Privacy/Terms, delete account, monitoring, deploy | §13.6–13.7 |
 
@@ -508,7 +508,7 @@ Also: `.github/workflows` exists → `github-actions`; `package.json` exists →
   { "name": "GirlScript Summer of Code (GSSoC)", "url": "https://gssoc.girlscript.org/",
     "who": "Free, open to everyone", "window": "Applications ~March; contribution period ~May–Aug (verify yearly)",
     "notes": "Points for merged PRs + leaderboard. Good for Levels 1–2." },
-  { "name": "C4GT Dedicated Mentoring Program", "url": "https://codeforgovtech.in/dedicated-mentoring-program/",
+  { "name": "C4GT Dedicated Mentoring Program", "url": "https://codeforgovtech.in/",
     "who": "Students and working professionals", "window": "Verify on site",
     "notes": "India-focused digital public goods projects with a mentor." },
   { "name": "Google Summer of Code", "url": "https://summerofcode.withgoogle.com/",
@@ -1213,11 +1213,11 @@ The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and
   - Colours: Easy green, Medium amber, Hard red. Locked = greyed out, tooltip "Unlocks at N pts".
   - Opening a card calls `/recheck`; if it's now assigned or has a PR, show a warning and disable
     Claim.
-- [ ] **`DocsPanel`** (side drawer): repo CONTRIBUTING → repo `docs/` folder (if any) → official docs for
+- [x] **`DocsPanel`** (side drawer): repo CONTRIBUTING → repo `docs/` folder (if any) → official docs for
       the top 3 languages → detected tech docs.
 - [x] `/tracker` (kanban, manual moves, remove; the merged-PR breakdown and resume bullet come with slice 11) — kanban by claim state; merged PRs show the points breakdown and an editable resume
       bullet.
-- [ ] `/learn` — learning resources by tag, programs, templates (§12.3).
+- [x] `/learn` — learning resources by tag, programs, templates (§12.3).
 - [ ] `/settings` — preferred languages, weekly goal, plan card, delete account (built in §7A).
 
 **Acceptance:** changing any view filter makes **zero** GitHub calls (Supertest + MSW hit count);
@@ -1228,10 +1228,10 @@ stale, warning).
 
 ## 12. Phase 5 — Help + learning hub
 
-- [ ] **12.1** `GET /api/repos/:id/docs` → ordered links: CONTRIBUTING, repo docs folder, language
+- [x] **12.1** `GET /api/repos/:id/docs` → ordered links: CONTRIBUTING, repo docs folder, language
       docs (top 3 by bytes), tech docs (from `detectedTech`).
-- [ ] **12.2** `GET /api/resources` → `{ learning, programs, templates }`.
-- [ ] **12.3 Templates** (copy-to-clipboard; the app never posts them):
+- [x] **12.2** `GET /api/resources` → `{ learning, programs, templates }`.
+- [x] **12.3 Templates** (copy-to-clipboard; the app never posts them):
   - **Asking to work on an issue:**
     > Hi! I'd like to work on this. My plan: {1–2 line approach}. Is that OK, and is there anything
     > I should know before starting?
@@ -1240,10 +1240,16 @@ stale, warning).
     > reviewers should know}
   - **Polite follow-up (after 7 days):**
     > Hi, gently checking in on this when you have time. Happy to make any changes needed.
-- [ ] **12.4** A link-check script, `npm run check-links`, that requests every URL in the config
+- [x] **12.4** A link-check script, `npm run check-links`, that requests every URL in the config
       files and reports anything that isn't 2xx/3xx. It isn't part of `npm test` or CI.
 
-**Acceptance:** a repo with `package.json` containing `express` + `mongoose` shows CONTRIBUTING →
+**As built:** `resources/docsLinks.ts` orders CONTRIBUTING → README → docs/ folder → top 3 languages → detected tech
+(links come from `tech-docs.json`, with reference/testing extras and notes). The docs/ folder is detected by one more
+field in the existing GraphQL details query (`docsDir`, no extra call). `GET /api/resources` is public; the Learn
+page (`/learn`) is public too. Templates live in `templates.json`; the Docs drawer prefills `{issue}`.
+`npm run check-links` (54 links): one dead C4GT page was replaced by the C4GT homepage.
+
+**Acceptance:** met. A repo with `package.json` containing `express` + `mongoose` shows CONTRIBUTING →
 JavaScript/TypeScript docs → Express docs → MongoDB docs.
 
 ---

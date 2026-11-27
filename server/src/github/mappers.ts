@@ -26,6 +26,7 @@ export interface GqlRepoDetails {
   codeOfConduct: { name: string } | null;
   contributingGuidelines: { body: string | null; url: string | null } | null;
   workflows: { __typename: string } | null;
+  docsDir?: { __typename: string } | null;
   pkg: { text: string | null } | null;
   pom: { text: string | null } | null;
   req: { text: string | null } | null;
@@ -215,6 +216,7 @@ export function mapRepoDetails(d: GqlRepoDetails, cfg: GithubConfig = githubConf
     contributingUrl: d.contributingGuidelines?.url ?? undefined,
     hasCoc: Boolean(d.codeOfConduct),
     hasCi: Boolean(d.workflows),
+    hasDocsFolder: d.docsDir?.__typename === 'Tree',
     aiPolicy: aiPolicyFrom(contributing, cfg),
     ...prStats(d.pullRequests.nodes, cfg),
   };

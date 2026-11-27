@@ -1,0 +1,67 @@
+[
+  {
+    "title": "How to Contribute to Open Source",
+    "url": "https://opensource.guide/how-to-contribute/",
+    "tag": "start-here"
+  },
+  {
+    "title": "GitHub Docs: Contributing to a project",
+    "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project",
+    "tag": "github"
+  },
+  {
+    "title": "GitHub Docs: About pull requests",
+    "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
+    "tag": "github"
+  },
+  {
+    "title": "GitHub Skills (interactive courses)",
+    "url": "https://skills.github.com/",
+    "tag": "github"
+  },
+  {
+    "title": "Learn Git Branching",
+    "url": "https://learngitbranching.js.org/",
+    "tag": "git"
+  },
+  {
+    "title": "Oh Shit, Git!?!",
+    "url": "https://ohshitgit.com/",
+    "tag": "git"
+  },
+  {
+    "title": "Pro Git book",
+    "url": "https://git-scm.com/book/en/v2",
+    "tag": "git"
+  },
+  {
+    "title": "How to Write a Git Commit Message",
+    "url": "https://cbea.ms/git-commit/",
+    "tag": "etiquette"
+  },
+  {
+    "title": "Conventional Commits",
+    "url": "https://www.conventionalcommits.org/",
+    "tag": "etiquette"
+  },
+  {
+    "title": "Semantic Versioning",
+    "url": "https://semver.org/",
+    "tag": "etiquette"
+  },
+  {
+    "title": "Choose a License",
+    "url": "https://choosealicense.com/",
+    "tag": "etiquette"
+  },
+  {
+    "title": "freeCodeCamp: How to contribute to open source (resource list)",
+    "url": "https://github.com/freeCodeCamp/how-to-contribute-to-open-source",
+    "tag": "start-here"
+  },
+  {
+    "title": "First Contributions (practice repo)",
+    "url": "https://github.com/firstcontributions/first-contributions",
+    "tag": "practice"
+  }
+]

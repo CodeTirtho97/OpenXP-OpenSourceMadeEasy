@@ -21,6 +21,7 @@ const repoSchema = new Schema(
     hasContributing: { type: Boolean, default: false },
     hasCoc: { type: Boolean, default: false },
     hasCi: { type: Boolean, default: false },
+    hasDocsFolder: { type: Boolean },
     contributingUrl: { type: String },
     aiPolicy: { type: String, enum: ['NONE', 'MENTIONED', 'UNKNOWN'], default: 'UNKNOWN' },
     mergeRate: { type: Number },

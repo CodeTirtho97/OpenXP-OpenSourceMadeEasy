@@ -14,7 +14,7 @@ const FACET_SCAN_CAP = 2000;
 
 // Everything the card needs; the issue body stays on the server
 export const FEED_PROJECTION =
-  'number title url state labels level tier basePoints difficultySource isDocsOnly commentsCount claimComments linkedPrAttempts isAssigned createdAtGh lastCheckedAt reactionsCount authorAssociation milestone repo';
+  'repoId number title url state labels level tier basePoints difficultySource isDocsOnly commentsCount claimComments linkedPrAttempts isAssigned createdAtGh lastCheckedAt reactionsCount authorAssociation milestone repo';
 
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- lean Mongo rows
 
@@ -143,6 +143,7 @@ export function toFeedIssue(r: Row) {
   const repo = r.repo ?? {};
   return {
     id: String(r._id),
+    repoId: r.repoId ? String(r.repoId) : null,
     number: r.number,
     title: r.title,
     url: r.url,

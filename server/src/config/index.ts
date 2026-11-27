@@ -8,6 +8,10 @@ import cacheJson from './cache.json' with { type: 'json' };
 import starterReposJson from './starter-repos.json' with { type: 'json' };
 import techDetectionJson from './tech-detection.json' with { type: 'json' };
 import githubJson from './github.json' with { type: 'json' };
+import techDocsJson from './tech-docs.json' with { type: 'json' };
+import learningJson from './learning-resources.json' with { type: 'json' };
+import programsJson from './programs.json' with { type: 'json' };
+import templatesJson from './templates.json' with { type: 'json' };
 
 const tierPoints = z.object({ EASY: z.number(), MEDIUM: z.number(), HARD: z.number() });
 
@@ -139,6 +143,12 @@ const validRegex = z.string().refine(
 );
 const githubSchema = z.object({ botLogins: z.array(z.string()), claimCommentPattern: validRegex, aiPolicyPattern: validRegex });
 
+const url = z.url();
+const techDocsSchema = z.record(z.string(), z.object({ docs: url, reference: url.optional(), testing: z.array(url).optional(), note: z.string().optional() }));
+const learningSchema = z.array(z.object({ title: z.string(), url, tag: z.string() }));
+const programsSchema = z.array(z.object({ name: z.string(), url, who: z.string(), window: z.string(), notes: z.string() }));
+const templatesSchema = z.array(z.object({ id: z.string(), title: z.string(), when: z.string(), text: z.string() }));
+
 function load<T>(name: string, schema: z.ZodType<T>, raw: unknown): T {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -157,6 +167,10 @@ export const cacheConfig = load('cache.json', cacheSchema, cacheJson);
 export const starterRepos = load('starter-repos.json', starterReposSchema, starterReposJson);
 export const techDetection = load('tech-detection.json', techDetectionSchema, techDetectionJson);
 export const githubConfig = load('github.json', githubSchema, githubJson);
+export const techDocs = load('tech-docs.json', techDocsSchema, techDocsJson);
+export const learningResources = load('learning-resources.json', learningSchema, learningJson);
+export const programs = load('programs.json', programsSchema, programsJson);
+export const templates = load('templates.json', templatesSchema, templatesJson);
 
 export type Tier = 'EASY' | 'MEDIUM' | 'HARD';
 export type LevelsConfig = typeof levelsConfig;
