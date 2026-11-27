@@ -45,7 +45,11 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Fetch tuning (cache times, repos per search, batch sizes) | `config/cache.json` | — |
 | Bot list, claim-comment and AI-policy patterns | `config/github.json` | — |
 | Search API, results list, live re-check | `routes/search.ts`, `routes/issues.ts` | `api/search.ts` |
-| Explore page (search form, progress, results) | — | `pages/Explore.tsx`, `components/IssueRow.tsx` |
+| Explore page (search form, progress, results) | — | `pages/Explore.tsx` |
+| Which issues a user sees (level gating, filters) | `feed/feedQuery.ts` | `components/FeedFilters.tsx`, `hooks/useViewParams.ts` |
+| Sorting, "why this" reasons, effective XP, filter options | `feed/feed.ts`, `suggest/fit.ts` | — |
+| The issue card | — | `components/IssueCard.tsx` |
+| Recent filters and saved presets | `routes/presets.ts` | `components/SavedFilters.tsx` |
 | Repos and issues data | `models/Repo.ts`, `models/Issue.ts` | `types/search.ts` |
 | Calling the API, error codes | — | `api/client.ts`, `api/account.ts` |
 | How an issue gets its level (Easy/Medium/Hard, L1–L7) | `classify/complexity.ts`, `classify/levelMapper.ts` | — |
@@ -65,8 +69,7 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): the full Explore feed (filters, sorting,
-issue cards), then the Dashboard and Tracker screens.
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): the Dashboard and Tracker screens.
 
 ## Troubleshooting
 - **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas

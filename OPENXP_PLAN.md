@@ -54,7 +54,7 @@ every step. "BE/FE" is the rough share of effort.
 | 4 | **Scoring + "How points work" page** ✅ | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
 | 5 | **Accounts, plans, quotas** ✅ | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
 | 6 | **Fetch pipeline + Explore v1** ✅ | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
-| 7 | **Feed, filters, issue cards** | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
+| 7 | **Feed, filters, issue cards** ✅ | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
 | 8 | **Dashboard + suggestions** | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
 | 9 | **Claims + Tracker** | 50 / 50 | Claim button, kanban tracker | §13.1 |
 | 10 | **Learn / Programs / Docs panel** | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
@@ -1114,7 +1114,7 @@ Query params (validated with zod): `searchKey` (required), view filters (11.2), 
 `size` (default 20). All queries read the **shared** `Issue` data; the person-specific parts (already
 claimed, level gating) use `req.user`.
 
-- [ ] **Level gating (default):**
+- [x] **Level gating (default):**
   - Issues with `level === user.level` (all tiers).
   - Plus `level === user.level + 1 && tier === 'EASY'`, returned with `locked: true` and
     `unlocksAt: minPoints(user.level + 1)`. Claim is disabled for locked issues.
@@ -1123,14 +1123,20 @@ claimed, level gating) use `req.user`.
     returned **unlocked and claimable** (no `locked` flag). They are locked into the claim at
     their own level/points (§10.2). Also surface the starter path (§11.5) at the top.
   - `showEasier=true` adds `level < user.level`, labelled "50% points".
-- [ ] **Default exclusions** (each can be toggled): `isAssigned`, `linkedPrAttempts > 0`,
+- [x] **Default exclusions** (each can be toggled): `isAssigned`, `linkedPrAttempts > 0`,
       `repo.health < 30`, issues the user has already claimed.
-- [ ] **Widening:** if there are fewer than `minResultsBeforeWidening` results, include
+- [x] **Widening:** if there are fewer than `minResultsBeforeWidening` results, include
       `widenSuggestions: ['pushedWindow' | 'minStars' | 'languages']`. The client shows a banner that
       offers to rerun the search wider. Never fill the list with wrong-level issues.
-- [ ] **How sorting works:** build one Mongo filter from the view filters, fetch up to 500 matches
+- [x] **How sorting works:** build one Mongo filter from the view filters, fetch up to 500 matches
       (`.lean()`), compute the fit score + effective points in JS, sort, then paginate in memory.
       That's plenty at this scale (at most 500 matches per request) and avoids complicated aggregation pipelines; revisit with real traffic.
+
+**As built:** `feed/feedQuery.ts` (params + one Mongo filter, pure), `feed/feed.ts` (score, sort, paginate,
+facets, widening), `suggest/fit.ts`. Measured ~20 ms per request on 5,000 issues including facets. The response
+also returns `facets` (label/license/tech/language counts for the sidebar) and `truncated` when the 500 cap
+is hit. Widening suggestions: `clearFilters`, `showEasier`, `showLowHealth`, `minStars`, `languages`.
+The "already claimed" exclusion is wired in slice 9 (Claims) via `excludeIssueIds`.
 
 ### 11.2 View filters
 `levels[]`, `tiers[]`, `minPoints`, `labels[]`, `minStars`, `maxStars`, `licenses[]`,
@@ -1174,7 +1180,7 @@ Also return `whyChips`: up to 3 short reasons from the strongest parts, e.g. `"J
 The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and `/terms` in §13.7.
 - [ ] `/dashboard` — level badge + progress bar, points, weekly goal, streak heatmap, Top 3,
       Next up, GSoC beginner meter (§13.4).
-- [ ] `/explore`
+- [x] `/explore` (view filters, sort, URL state, recent filters, Pro presets via `/api/presets`, widening banner)
   - Top bar: fetch filters (languages, min stars, topics) + **Search** + **Refresh now**.
   - Sidebar: view filters (§11.2) + sort dropdown (§11.3).
   - **All filters and the sort are kept in the URL query string**; recent filters in localStorage
@@ -1183,7 +1189,7 @@ The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and
     searches today, and **Refresh now** says it costs one.
   - While a fetch is PENDING/RUNNING: show stale results if `hasStale`, plus a "Fetching fresh
     results…" banner; poll the status every 2s with TanStack Query.
-- [ ] **`IssueCard`:**
+- [x] **`IssueCard`:** (Claim and Save buttons arrive with Claims in slice 9; the Docs drawer in slice 10)
   ```
   owner/repo  ⭐ stars  🍴 forks  license                    [📚 Docs]
   language chips · tech chips

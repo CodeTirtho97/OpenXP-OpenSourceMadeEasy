@@ -52,6 +52,11 @@ export interface RestRepoItem {
   topics?: string[];
   pushed_at: string | null;
   archived: boolean;
+  open_issues_count?: number;
+  homepage?: string | null;
+  default_branch?: string;
+  has_discussions?: boolean;
+  created_at?: string;
 }
 
 export interface RestIssueItem {
@@ -69,6 +74,11 @@ export interface RestIssueItem {
   updated_at: string;
   repository_url: string;
   pull_request?: unknown;
+  user?: { login?: string } | null;
+  author_association?: string;
+  reactions?: { total_count?: number } | null;
+  milestone?: { title?: string } | null;
+  locked?: boolean;
 }
 
 // ---------- Mappers ----------
@@ -89,6 +99,11 @@ export function mapRepoSearchItem(item: RestRepoItem) {
     topics: item.topics ?? [],
     pushedAt: item.pushed_at ? new Date(item.pushed_at) : undefined,
     isArchived: item.archived,
+    openIssuesCount: item.open_issues_count,
+    homepage: item.homepage || undefined,
+    defaultBranch: item.default_branch,
+    hasDiscussions: item.has_discussions,
+    createdAtGh: item.created_at ? new Date(item.created_at) : undefined,
   };
 }
 
@@ -109,6 +124,11 @@ export function mapIssueSearchItem(item: RestIssueItem) {
     isAssigned: Boolean(item.assignee) || (item.assignees?.length ?? 0) > 0,
     createdAtGh: new Date(item.created_at),
     updatedAtGh: new Date(item.updated_at),
+    authorLogin: item.user?.login,
+    authorAssociation: item.author_association,
+    reactionsCount: item.reactions?.total_count ?? 0,
+    milestone: item.milestone?.title,
+    isLocked: item.locked ?? false,
   };
 }
 
@@ -228,6 +248,7 @@ export function repoSnapshot(r: {
   hasCi?: boolean | null;
   aiPolicy?: string | null;
   isPractice?: boolean | null;
+  contributingUrl?: string | null;
 }) {
   return {
     fullName: r.fullName,
@@ -247,5 +268,6 @@ export function repoSnapshot(r: {
     hasCi: r.hasCi ?? false,
     aiPolicy: r.aiPolicy ?? 'UNKNOWN',
     isPractice: r.isPractice ?? false,
+    contributingUrl: r.contributingUrl ?? undefined,
   };
 }

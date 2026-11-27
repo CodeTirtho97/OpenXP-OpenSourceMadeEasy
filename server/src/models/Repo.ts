@@ -27,6 +27,12 @@ const repoSchema = new Schema(
     medianReplyHours: { type: Number },
     health: { type: Number }, // unknown until stats are fetched
     isPractice: { type: Boolean, default: false },
+    // Extra GitHub data kept for later features
+    openIssuesCount: { type: Number },
+    homepage: { type: String },
+    defaultBranch: { type: String },
+    hasDiscussions: { type: Boolean },
+    createdAtGh: { type: Date },
     statsRefreshedAt: { type: Date },
   },
   { timestamps: true },

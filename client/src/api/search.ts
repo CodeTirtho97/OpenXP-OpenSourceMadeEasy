@@ -1,4 +1,4 @@
-import type { IssuesPage, SearchFilters, SearchStatus } from '../types/search'
+import type { SearchFilters, SearchStatus } from '../types/search'
 import { apiFetch } from './client'
 
 export const startSearch = (filters: SearchFilters, force = false) =>
@@ -10,6 +10,3 @@ export function fetchSearchStatus(f: SearchFilters) {
   if (f.topics.length) q.set('topics', f.topics.join(','))
   return apiFetch<SearchStatus>(`/api/search/status?${q}`)
 }
-
-export const fetchIssues = (searchKey: string, page = 1) =>
-  apiFetch<IssuesPage>(`/api/issues?${new URLSearchParams({ searchKey, page: String(page) })}`)

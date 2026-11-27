@@ -1,13 +1,13 @@
 import { Router } from 'express';
 import { isValidObjectId, type Types } from 'mongoose';
-import { z } from 'zod';
 import { classifyIssue } from '../classify/index.js';
 import { cacheConfig as defaultCacheConfig, type CacheConfig } from '../config/index.js';
 import type { GitHubClient } from '../github/client.js';
 import { isGitHubAuthError, TokenRevokedError } from '../github/clientFor.js';
 import { competitionFrom, mapIssueSearchItem, type GqlIssueCompetition, type RestIssueItem } from '../github/mappers.js';
 import { ISSUE_COMPETITION_QUERY } from '../github/queries.js';
-import { FetchCache } from '../models/FetchCache.js';
+import { feedParamsSchema } from '../feed/feedQuery.js';
+import { getFeed } from '../feed/feed.js';
 import { Issue } from '../models/Issue.js';
 
 export interface IssuesRouterDeps {
@@ -15,9 +15,6 @@ export interface IssuesRouterDeps {
   markTokenRevoked(userId: Types.ObjectId): Promise<void>;
   cfg?: CacheConfig;
 }
-
-const PAGE_SIZE = 30;
-const listSchema = z.object({ searchKey: z.string().min(1), page: z.coerce.number().int().min(1).max(100).default(1) });
 
 /** What the client sees for an issue. */
 export function issueSummary(i: InstanceType<typeof Issue> | Record<string, unknown>) {
@@ -54,22 +51,11 @@ export function issuesRouter(deps: IssuesRouterDeps): Router {
   const cfg = deps.cfg ?? defaultCacheConfig;
   const router = Router();
 
-  /** v1 list for a search: newest open issues first. (Slice 7 replaces this with the level-aware feed.) */
+  /** The level-aware feed: view filters + sort, all from MongoDB (never calls GitHub). */
   router.get('/', async (req, res) => {
-    const parsed = listSchema.safeParse(req.query);
-    if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', error: 'searchKey is required' });
-    const cache = await FetchCache.findOne({ searchKey: parsed.data.searchKey }).lean();
-    if (!cache?.repoIds?.length) return res.json({ issues: [], total: 0, page: 1, pageSize: PAGE_SIZE });
-    const filter = { repoId: { $in: cache.repoIds }, state: 'open' as const };
-    const [total, issues] = await Promise.all([
-      Issue.countDocuments(filter),
-      Issue.find(filter)
-        .sort({ createdAtGh: -1 })
-        .skip((parsed.data.page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-        .lean(),
-    ]);
-    res.json({ issues: issues.map(issueSummary), total, page: parsed.data.page, pageSize: PAGE_SIZE });
+    const parsed = feedParamsSchema.safeParse(req.query);
+    if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', error: parsed.error.issues[0]?.message ?? 'Invalid filters' });
+    res.json(await getFeed(parsed.data, req.user!, req.plan!, { cfg }));
   });
 
   /** Live re-check of one issue (is it still open, unassigned, uncontested?). Rate-limited by a cooldown. */

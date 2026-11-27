@@ -15,6 +15,7 @@ import { meRouter } from './routes/me.js';
 import { planRouter } from './routes/plan.js';
 import { issuesRouter } from './routes/issues.js';
 import { searchRouter } from './routes/search.js';
+import { presetsRouter } from './routes/presets.js';
 import { createSearchService } from './fetch/searchService.js';
 import { createClientFactory } from './github/clientFor.js';
 import { cacheConfig, type CacheConfig } from './config/index.js';
@@ -70,6 +71,7 @@ export function createApp(opts: AppOptions): express.Express {
   app.use('/api/plan', ...signedIn, planRouter);
   app.use('/api/admin', ...signedIn, requireAdmin, adminRouter(config));
   app.use('/api/search', ...signedIn, searchRouter(searchService));
+  app.use('/api/presets', ...signedIn, presetsRouter);
   app.use('/api/issues', ...signedIn, issuesRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg }));
 
   app.use('/api', (_req, res) => {

@@ -23,6 +23,7 @@ const repoSnapshotSchema = new Schema(
     hasCi: Boolean,
     aiPolicy: String,
     isPractice: Boolean,
+    contributingUrl: String,
   },
   { _id: false },
 );
@@ -44,6 +45,12 @@ const issueSchema = new Schema(
     isAssigned: { type: Boolean, default: false },
     createdAtGh: { type: Date },
     updatedAtGh: { type: Date },
+    // Extra GitHub data kept for later features
+    authorLogin: { type: String },
+    authorAssociation: { type: String },
+    reactionsCount: { type: Number, default: 0 },
+    milestone: { type: String },
+    isLocked: { type: Boolean, default: false },
     complexity: { type: Number, default: 0 },
     level: { type: Number, default: 1 },
     tier: { type: String, enum: ['EASY', 'MEDIUM', 'HARD'], default: 'EASY' },
@@ -58,6 +65,7 @@ const issueSchema = new Schema(
 );
 
 issueSchema.index({ repoId: 1 });
+issueSchema.index({ repoId: 1, state: 1, level: 1, createdAtGh: -1 }); // the feed's main query
 issueSchema.index({ level: 1, tier: 1 });
 issueSchema.index({ 'repo.stars': -1 });
 issueSchema.index({ createdAtGh: -1 });

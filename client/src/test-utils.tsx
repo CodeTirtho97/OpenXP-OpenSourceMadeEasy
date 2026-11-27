@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 import type { AdminUser, Me, PlanInfo } from './types/user'
+import type { FeedIssue, FeedResponse } from './types/feed'
 
 export const meFixture: Me = {
   id: 'u1',
@@ -89,3 +90,66 @@ export function renderWithProviders(ui: ReactElement, { route = '/' }: { route?:
     ),
   }
 }
+
+export const feedIssue = (n: number, over: Partial<FeedIssue> = {}, repo: Partial<FeedIssue['repo']> = {}): FeedIssue => ({
+  id: `i${n}`,
+  number: n,
+  title: `Fix bug number ${n}`,
+  url: `https://github.com/acme/app/issues/${n}`,
+  labels: ['good-first-issue'],
+  level: 2,
+  tier: 'EASY',
+  basePoints: 20,
+  effectivePoints: 20,
+  multiplier: 1,
+  belowLevel: false,
+  difficultySource: 'AUTO',
+  isDocsOnly: false,
+  locked: false,
+  unlocksAt: null,
+  fit: 0.8,
+  whyChips: ['Java match', 'no competition'],
+  commentsCount: 1,
+  claimComments: 0,
+  linkedPrAttempts: 0,
+  isAssigned: false,
+  reactionsCount: 0,
+  authorAssociation: null,
+  milestone: null,
+  createdAtGh: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+  lastCheckedAt: new Date(Date.now() - 3_600_000).toISOString(),
+  ...over,
+  repo: {
+    fullName: 'acme/app',
+    url: 'https://github.com/acme/app',
+    stars: 1234,
+    forks: 56,
+    license: 'MIT',
+    primaryLanguage: 'Java',
+    topLanguages: ['Java'],
+    detectedTech: ['spring'],
+    pushedAt: new Date(Date.now() - 86_400_000).toISOString(),
+    health: 77,
+    mergeRate: 0.65,
+    medianReplyHours: 30,
+    hasContributing: true,
+    hasCoc: false,
+    hasCi: true,
+    aiPolicy: 'NONE',
+    isPractice: false,
+    contributingUrl: 'https://github.com/acme/app/blob/main/CONTRIBUTING.md',
+    ...repo,
+  },
+})
+
+export const feedResponse = (issues: FeedIssue[], over: Partial<FeedResponse> = {}): FeedResponse => ({
+  issues,
+  total: issues.length,
+  page: 1,
+  size: 20,
+  userLevel: 2,
+  truncated: false,
+  widenSuggestions: [],
+  facets: { labels: [{ value: 'bug', count: 3 }, { value: 'docs', count: 1 }], licenses: [{ value: 'MIT', count: 4 }], tech: [], languages: [{ value: 'Java', count: 4 }] },
+  ...over,
+})

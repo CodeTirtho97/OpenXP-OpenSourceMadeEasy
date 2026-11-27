@@ -67,6 +67,10 @@ async function idle(service: SearchService) {
   while (service.runner.active > 0 || service.runner.queued > 0) await new Promise((r) => setTimeout(r, 20));
 }
 
+/** The feed is level-gated; these make it return every stored issue (L7 user + all view filters off). */
+const SHOW_ALL = 'showEasier=true&showLowHealth=true&unassignedNoPr=false&sort=newest&size=50';
+const seeEverything = () => User.updateOne({ githubId: 101 }, { $set: { level: 7 } });
+
 const usage = async (githubId = 101) => (await usageToday((await User.findOne({ githubId }))!._id)).freshFetches;
 
 describe('POST /api/search', () => {
@@ -110,14 +114,15 @@ describe('POST /api/search', () => {
       await new Promise((r) => setTimeout(r, 20));
     }
     expect(early).toMatchObject({ status: 'RUNNING', step: 'details', hasResults: true });
-    const list = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}`);
+    await seeEverything();
+    const list = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}&${SHOW_ALL}`);
     expect(list.body.total).toBe(18);
     expect(list.body.issues[0].level).toBeGreaterThanOrEqual(1); // already classified
     expect(list.body.issues[0].repo.health).toBeNull(); // not known yet
     release();
     const done = await waitFor(agent, res.body.searchKey);
     expect(done.status).toBe('DONE');
-    const after = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}`);
+    const after = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}&${SHOW_ALL}`);
     expect(after.body.issues[0].repo.health).toBeGreaterThan(0);
   });
 
@@ -289,8 +294,9 @@ describe('status, results and validation', () => {
     const { agent } = await setup();
     const res = await search(agent, { languages: ['Java'], minStars: 100 });
     await waitFor(agent, res.body.searchKey);
-    const list = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}`);
-    expect(list.body).toMatchObject({ total: 18, page: 1, pageSize: 30 });
+    await seeEverything();
+    const list = await agent.get(`/api/issues?searchKey=${encodeURIComponent(res.body.searchKey)}&${SHOW_ALL}`);
+    expect(list.body).toMatchObject({ total: 18, page: 1, size: 50 });
     expect(list.body.issues[0]).toMatchObject({ title: expect.any(String), level: expect.any(Number), tier: expect.any(String), repo: { fullName: expect.stringMatching(/^java-org/) } });
     const dates = list.body.issues.map((i: { createdAtGh: string }) => i.createdAtGh);
     expect([...dates].sort().reverse()).toEqual(dates);
