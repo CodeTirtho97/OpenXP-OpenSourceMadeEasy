@@ -90,6 +90,7 @@ export default function FeedFilters({ view, facets, userLevel }: { view: ViewPar
         <Toggle label="Easier levels (50% XP)" checked={showEasier} onChange={(v) => view.set('showEasier', v ? 'true' : null)} />
         <Toggle label="Assigned issues / issues with PRs" checked={view.get('unassignedNoPr') === 'false'} onChange={(v) => view.set('unassignedNoPr', v ? 'false' : null)} />
         <Toggle label="Low-health repos" checked={view.get('showLowHealth') === 'true'} onChange={(v) => view.set('showLowHealth', v ? 'true' : null)} />
+        <Toggle label="Issues I already track" checked={view.get('showClaimed') === 'true'} onChange={(v) => view.set('showClaimed', v ? 'true' : null)} />
       </div>
 
       <fieldset>

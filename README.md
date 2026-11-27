@@ -39,6 +39,8 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Each user's GitHub client | `github/clientFor.ts` | — |
 | Dashboard (level, weekly goal, starter path, Next up, Top 3) | `suggest/suggestions.ts`, `routes/suggestions.ts` | `pages/Dashboard.tsx`, `components/SuggestionCard.tsx` |
 | Starter repos and their notes | `config/starter-repos.json` | — |
+| Claiming/saving issues, claim rules and limits | `tracker/claims.ts`, `routes/claims.ts`, `models/Claim.ts` | Claim/Save buttons in `components/IssueCard.tsx` |
+| The Tracker (kanban) | `GET /api/claims` | `pages/Tracker.tsx`, `types/claims.ts` |
 | Searching GitHub (the fetch job: repos → issues → health → competition → classify) | `fetch/fetchJob.ts` | — |
 | Search caching, quotas, job queue | `fetch/searchService.ts`, `fetch/jobRunner.ts`, `models/FetchCache.ts` | — |
 | How GitHub data is mapped (bots, merge rate, reply time, tech, AI policy) | `github/mappers.ts` | — |
@@ -70,7 +72,7 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): claims and the Tracker.
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): the learning hub and docs panel, then PR sync.
 
 ## Troubleshooting
 - **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas

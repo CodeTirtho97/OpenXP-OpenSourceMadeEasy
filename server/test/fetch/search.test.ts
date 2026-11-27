@@ -220,6 +220,20 @@ describe('POST /api/search', () => {
     await waitFor(agent, first.body.searchKey);
     expect(await Issue.countDocuments({ 'repo.fullName': 'java-org/lib0' })).toBe(1);
   });
+
+  it('never deletes an issue someone has claimed, even when it disappears from GitHub search', async () => {
+    const { agent, gh } = await setup();
+    const first = await search(agent, { languages: ['Java'], minStars: 100 });
+    await waitFor(agent, first.body.searchKey);
+    await seeEverything();
+    const target = await Issue.findOne({ 'repo.fullName': 'java-org/lib1', number: 1 });
+    const claimed = await agent.post('/api/claims').set('Origin', ORIGIN).send({ issueId: String(target!._id), state: 'WATCHING' });
+    expect(claimed.status).toBe(201);
+    gh.state.issues.find((i) => i.repo === 'java-org/lib1' && i.number === 1)!.assigned = true; // e.g. assigned to the user
+    await search(agent, { languages: ['Java'], minStars: 100, force: true });
+    await waitFor(agent, first.body.searchKey);
+    expect(await Issue.findById(target!._id)).not.toBeNull();
+  });
 });
 
 describe('plans and quotas', () => {

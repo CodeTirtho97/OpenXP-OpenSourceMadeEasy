@@ -56,7 +56,7 @@ every step. "BE/FE" is the rough share of effort.
 | 6 | **Fetch pipeline + Explore v1** ✅ | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
 | 7 | **Feed, filters, issue cards** ✅ | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
 | 8 | **Dashboard + suggestions** ✅ | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
-| 9 | **Claims + Tracker** | 50 / 50 | Claim button, kanban tracker | §13.1 |
+| 9 | **Claims + Tracker** ✅ | 50 / 50 | Claim button, kanban tracker | §13.1 |
 | 10 | **Learn / Programs / Docs panel** | 40 / 60 | `/learn`, DocsPanel drawer, templates | §12 |
 | 11 | **PR sync, points, resume export, GSoC, heatmap** | 60 / 40 | Real merged PRs earn points; exports; widgets | §13.2–13.5 |
 | 12 | **Launch readiness** | 50 / 50 | Privacy/Terms, delete account, monitoring, deploy | §13.6–13.7 |
@@ -1197,7 +1197,7 @@ The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and
     searches today, and **Refresh now** says it costs one.
   - While a fetch is PENDING/RUNNING: show stale results if `hasStale`, plus a "Fetching fresh
     results…" banner; poll the status every 2s with TanStack Query.
-- [x] **`IssueCard`:** (Claim and Save buttons arrive with Claims in slice 9; the Docs drawer in slice 10)
+- [x] **`IssueCard`:** (Claim and Save buttons added in slice 9; the Docs drawer comes in slice 10)
   ```
   owner/repo  ⭐ stars  🍴 forks  license                    [📚 Docs]
   language chips · tech chips
@@ -1215,7 +1215,7 @@ The app shell, `/login`, `/settings`, `/admin` are built in §7A; `/privacy` and
     Claim.
 - [ ] **`DocsPanel`** (side drawer): repo CONTRIBUTING → repo `docs/` folder (if any) → official docs for
       the top 3 languages → detected tech docs.
-- [ ] `/tracker` — kanban by claim state; merged PRs show the points breakdown and an editable resume
+- [x] `/tracker` (kanban, manual moves, remove; the merged-PR breakdown and resume bullet come with slice 11) — kanban by claim state; merged PRs show the points breakdown and an editable resume
       bullet.
 - [ ] `/learn` — learning resources by tag, programs, templates (§12.3).
 - [ ] `/settings` — preferred languages, weekly goal, plan card, delete account (built in §7A).
@@ -1251,12 +1251,23 @@ JavaScript/TypeScript docs → Express docs → MongoDB docs.
 ## 13. Phase 6 — Tracker, PR sync, CV export, deploy
 
 ### 13.1 Claims
-- [ ] `POST /api/claims { issueId }`: reject locked/assigned issues; lock the points (§10.2).
-- [ ] `PATCH /api/claims/:id { state }`: manual moves for WATCHING → COMMENTED → ASSIGNED.
-- [ ] Enforce `maxActiveClaims` (claims not yet MERGED/CLOSED) → `403 PLAN_LIMIT`. Store `issueRef`
+- [x] `POST /api/claims { issueId }`: reject locked/assigned issues; lock the points (§10.2).
+- [x] `PATCH /api/claims/:id { state }`: manual moves for WATCHING → COMMENTED → ASSIGNED.
+- [x] Enforce `maxActiveClaims` (claims not yet MERGED/CLOSED) → `403 PLAN_LIMIT`. Store `issueRef`
       (title, url, repoFullName, number) on every claim.
-- [ ] **Isolation tests:** user B gets `404` (not `403`, so existence isn't leaked) for user A's claim on
+- [x] **Isolation tests:** user B gets `404` (not `403`, so existence isn't leaked) for user A's claim on
       `GET/PATCH/DELETE`; the claims list contains only the caller's claims.
+
+**As built** (`tracker/claims.ts`, `routes/claims.ts`, `models/Claim.ts`):
+- The card's **Claim** creates a claim in `COMMENTED` ("I'm going for it"); **Save** creates one in `WATCHING`.
+- `maxActiveClaims` counts `COMMENTED`, `ASSIGNED`, `PR_OPEN`, `CHANGES_REQUESTED` only: saved (`WATCHING`) issues
+  are free, so bookmarking never hits a paywall. Moving a saved issue into an active state checks the limit.
+- A claim is refused for closed (`409 ISSUE_CLOSED`) or assigned (`409 ISSUE_ASSIGNED`) issues and for levels the user
+  can't see yet (`403 LOCKED`; same rule as the feed). Duplicates return `409 ALREADY_CLAIMED` with the claim id.
+- Claims keep a `history` of state changes. `GET /api/claims` adds the latest issue data and the XP a merge would earn.
+- Claimed and saved issues are hidden from the feed (view toggle `showClaimed` shows them with `claimState`) and
+  never suggested. Account deletion deletes claims. The fetch job never deletes a claimed issue.
+- `DELETE /api/claims/:id` removes a claim (with an "are you sure?" in the Tracker).
 
 ### 13.2 PR sync (`POST /api/prs/sync`)
 Runs with the signed-in user's token. Automatically on login if `lastPrSyncAt` is older than 6 hours

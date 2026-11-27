@@ -45,6 +45,11 @@ export default function Layout() {
                 Explore
               </NavLink>
             )}
+            {me && (
+              <NavLink to="/tracker" className={link}>
+                Tracker
+              </NavLink>
+            )}
             <NavLink to="/how-it-works" className={link}>
               How points work
             </NavLink>

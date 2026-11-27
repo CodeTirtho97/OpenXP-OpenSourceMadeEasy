@@ -29,6 +29,8 @@ export interface FeedIssue {
   milestone: string | null
   createdAtGh: string
   lastCheckedAt: string | null
+  /** Your claim on this issue, if any (only present when the feed includes claimed issues). */
+  claimState?: import('./claims').ClaimState | null
   repo: {
     fullName: string
     url: string | null

@@ -1,5 +1,11 @@
-import { useMutation } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { ApiError } from '../api/client'
+import { createClaim } from '../api/claims'
 import { recheckIssue } from '../api/feed'
+import type { ClaimState } from '../types/claims'
+import UpgradePrompt from './UpgradePrompt'
 import type { FeedIssue } from '../types/feed'
 import { ago, duration, plural } from '../utils/format'
 import TierBadge from './TierBadge'
@@ -14,7 +20,20 @@ const yesNo = (ok: boolean, label: string) => (
 
 /** One issue in the feed (plan §11.6). Opening it re-checks the issue live on GitHub. */
 export default function IssueCard({ issue }: { issue: FeedIssue }) {
+  const queryClient = useQueryClient()
   const recheck = useMutation({ mutationFn: () => recheckIssue(issue.id) })
+  const [claimState, setClaimState] = useState<ClaimState | null>(issue.claimState ?? null)
+  const track = useMutation({
+    mutationFn: (state: 'COMMENTED' | 'WATCHING') => createClaim(issue.id, state),
+    onSuccess: (c) => {
+      setClaimState(c.state)
+      queryClient.invalidateQueries({ queryKey: ['claims'] })
+      queryClient.invalidateQueries({ queryKey: ['suggestions'] })
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === 'ALREADY_CLAIMED') setClaimState(err.body.state as ClaimState)
+    },
+  })
   const live = recheck.data
   const isAssigned = live?.isAssigned ?? issue.isAssigned
   const openPrs = live?.linkedPrAttempts ?? issue.linkedPrAttempts
@@ -153,9 +172,43 @@ export default function IssueCard({ issue }: { issue: FeedIssue }) {
         </p>
       )}
 
+      {track.error && !(track.error instanceof ApiError && ['PLAN_LIMIT', 'ALREADY_CLAIMED'].includes(track.error.code)) && (
+        <p role="alert" className="mt-2 text-xs text-rose-600">
+          {(track.error as Error).message}
+        </p>
+      )}
+      <div className="mt-2">
+        <UpgradePrompt error={track.error} />
+      </div>
+
       {/* Actions */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="flex gap-2">
+        <span className="flex flex-wrap gap-2">
+          {claimState ? (
+            <Link to="/tracker" className="rounded-md bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700">
+              {claimState === 'WATCHING' ? 'Saved ✓' : 'Claimed ✓'} · view in Tracker
+            </Link>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => track.mutate('COMMENTED')}
+                disabled={issue.locked || taken || track.isPending}
+                title={issue.locked ? `Unlocks at ${issue.unlocksAt} XP` : "Claim it: the level and XP are locked in now"}
+                className="rounded-md bg-indigo-600 px-3 py-1.5 font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Claim
+              </button>
+              <button
+                type="button"
+                onClick={() => track.mutate('WATCHING')}
+                disabled={issue.locked || taken || track.isPending}
+                className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                Save
+              </button>
+            </>
+          )}
           <a
             href={issue.url}
             target="_blank"

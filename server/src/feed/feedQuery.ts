@@ -41,6 +41,8 @@ export const feedParamsSchema = z.object({
   languages: list,
   showEasier: bool.transform((v) => v ?? false),
   showLowHealth: bool.transform((v) => v ?? false),
+  /** Include issues the user already claimed or saved (marked with their claim state). */
+  showClaimed: bool.transform((v) => v ?? false),
 });
 export type FeedParams = z.infer<typeof feedParamsSchema>;
 

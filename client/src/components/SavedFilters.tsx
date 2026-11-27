@@ -90,7 +90,7 @@ export default function SavedFilters({ view }: { view: ViewParams }) {
         >
           <input aria-label="Preset name" placeholder="Name these filters…" value={name} onChange={(e) => setName(e.target.value)} className="w-40 rounded-md border border-slate-300 bg-white px-2 py-0.5 dark:border-slate-700 dark:bg-slate-900" />
           <button type="submit" disabled={!name.trim() || save.isPending} className="rounded-md border border-slate-300 px-2 py-0.5 disabled:opacity-40 dark:border-slate-700">
-            Save
+            Save filters
           </button>
         </form>
       </div>

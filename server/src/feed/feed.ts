@@ -1,6 +1,7 @@
-import type { Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { cacheConfig as defaultCacheConfig, type CacheConfig, type PlanName } from '../config/index.js';
 import { FetchCache } from '../models/FetchCache.js';
+import { claimedIssueStates } from '../tracker/claims.js';
 import { Issue } from '../models/Issue.js';
 import { limitsFor } from '../plans/plans.js';
 import { minPointsFor } from '../scoring/levels.js';
@@ -68,7 +69,11 @@ export async function getFeed(
   const empty = { issues: [], total: 0, page: p.page, size: p.size, userLevel, truncated: false, widenSuggestions: [] as WidenSuggestion[], facets: { labels: [], licenses: [], tech: [], languages: [] } };
   if (repoIds.length === 0) return empty;
 
-  const filter = buildFeedFilter(p, { userLevel, repoIds, now, excludeIssueIds: opts.excludeIssueIds });
+  // Issues the user already tracks are hidden by default (plan §11.1), or shown with their claim state
+  const claimed = await claimedIssueStates(user._id);
+  const claimedIds = [...claimed.keys()].map((id) => new Types.ObjectId(id));
+  const excludeIssueIds = [...(opts.excludeIssueIds ?? []), ...(p.showClaimed ? [] : claimedIds)];
+  const filter = buildFeedFilter(p, { userLevel, repoIds, now, excludeIssueIds });
   const [candidates, facetRows] = await Promise.all([
     Issue.find(filter).sort({ createdAtGh: -1 }).limit(FEED_CANDIDATE_CAP).select(FEED_PROJECTION).lean<Row[]>(),
     Issue.find(buildBaseFilter({ userLevel, repoIds, showEasier: p.showEasier }))
@@ -98,7 +103,7 @@ export async function getFeed(
   }
 
   return {
-    issues: pageRows.map(toFeedIssue),
+    issues: pageRows.map((r) => ({ ...toFeedIssue(r), claimState: claimed.get(String(r._id)) ?? null })),
     total,
     page: p.page,
     size: p.size,

@@ -5,7 +5,7 @@ const FEATURE_TEXT: Record<string, string> = {
   prSyncs: 'PR syncs',
   gsocRefreshes: 'GSoC meter refreshes',
   maxLanguagesPerSearch: 'languages per search',
-  maxActiveClaims: 'active claims',
+  maxActiveClaims: 'issues to work on at once (finish or remove one in your Tracker)',
   maxSavedPresets: 'saved presets',
   resumeFormats: 'this export format',
 }

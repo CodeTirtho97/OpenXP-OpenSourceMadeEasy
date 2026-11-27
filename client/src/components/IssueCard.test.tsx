@@ -1,9 +1,50 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import IssueCard from './IssueCard'
 import { feedIssue, mockApi, renderWithProviders } from '../test-utils'
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('Claim and Save', () => {
+  const bodyOf = (api: ReturnType<typeof mockApi>) => JSON.parse(String(api.mock.calls.find(([url]) => url === '/api/claims')![1]!.body))
+
+  test('Claim locks it in and links to the Tracker', async () => {
+    const api = mockApi({ 'POST /api/claims': { status: 201, body: { id: 'c1', state: 'COMMENTED' } } })
+    renderCard()
+    fireEvent.click(screen.getByRole('button', { name: 'Claim' }))
+    expect(await screen.findByRole('link', { name: /Claimed ✓ · view in Tracker/ })).toHaveAttribute('href', '/tracker')
+    expect(bodyOf(api)).toEqual({ issueId: 'i1', state: 'COMMENTED' })
+  })
+
+  test('Save keeps it for later', async () => {
+    const api = mockApi({ 'POST /api/claims': { status: 201, body: { id: 'c1', state: 'WATCHING' } } })
+    renderCard()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('link', { name: /Saved ✓/ })).toBeInTheDocument()
+    expect(bodyOf(api).state).toBe('WATCHING')
+  })
+
+  test('explains the Free plan limit on active claims', async () => {
+    mockApi({ 'POST /api/claims': { status: 403, body: { code: 'PLAN_LIMIT', feature: 'maxActiveClaims', limit: 5, error: 'full' } } })
+    renderCard()
+    fireEvent.click(screen.getByRole('button', { name: 'Claim' }))
+    expect(await screen.findByText(/doesn't include more issues to work on at once/)).toBeInTheDocument()
+  })
+
+  test('cannot claim a locked issue', () => {
+    mockApi({})
+    renderCard(feedIssue(1, { locked: true, unlocksAt: 700 }))
+    expect(screen.getByRole('button', { name: 'Claim' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  test('shows an existing claim from the feed', () => {
+    mockApi({})
+    renderCard(feedIssue(1, { claimState: 'ASSIGNED' }))
+    expect(screen.getByRole('link', { name: /Claimed ✓/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Claim' })).not.toBeInTheDocument()
+  })
+})
 
 const renderCard = (issue = feedIssue(1)) => renderWithProviders(<IssueCard issue={issue} />)
 

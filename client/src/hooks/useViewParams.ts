@@ -27,6 +27,7 @@ const URL_TO_API: Record<string, string> = {
   showEasier: 'showEasier',
   showLowHealth: 'showLowHealth',
   unassignedNoPr: 'unassignedNoPr',
+  showClaimed: 'showClaimed',
 }
 export const VIEW_KEYS = Object.keys(URL_TO_API)
 

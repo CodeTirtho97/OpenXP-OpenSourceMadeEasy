@@ -133,7 +133,7 @@ test('saving a preset on the Free plan explains it is a Pro feature', async () =
   renderExplore(`${SEARCHED}&tiers=EASY`)
   await screen.findByText('#1 Fix bug number 1')
   fireEvent.change(screen.getByLabelText('Preset name'), { target: { value: 'Easy Java' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save filters' }))
   expect(await screen.findByText(/doesn't include more saved presets/)).toBeInTheDocument()
 })
 
@@ -147,7 +147,7 @@ test('Pro users save and apply presets', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Hard ones' }))
   await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('tiers=HARD&sort=points'))
   fireEvent.change(screen.getByLabelText('Preset name'), { target: { value: 'Mine' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save filters' }))
   await waitFor(() => {
     const call = api.mock.calls.find(([url, init]) => url === '/api/presets' && init?.method === 'POST')
     const body = JSON.parse(String(call![1]!.body))

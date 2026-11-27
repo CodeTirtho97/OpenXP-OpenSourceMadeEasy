@@ -4,6 +4,7 @@ import { decorateRow, FEED_PROJECTION, toFeedIssue, type Row } from '../feed/fee
 import { Issue } from '../models/Issue.js';
 import { PullRequest } from '../models/PullRequest.js';
 import { Repo } from '../models/Repo.js';
+import { Claim } from '../models/Claim.js';
 import { minPointsFor } from '../scoring/levels.js';
 
 const CANDIDATE_CAP = 1000;
@@ -24,11 +25,12 @@ const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * Issues a user can claim right now: their level (plus Level 2 EASY for Level-1 users), open,
  * unassigned, no PR, not in a low-health repo. Locked next-level issues are never suggested.
  */
-export function claimableFilter(userLevel: number) {
+export function claimableFilter(userLevel: number, excludeIssueIds: Types.ObjectId[] = []) {
   const levels: Record<string, unknown>[] = [{ level: userLevel }];
   if (userLevel === 1) levels.push({ level: 2, tier: 'EASY' });
   return {
     state: 'open' as const,
+    ...(excludeIssueIds.length ? { _id: { $nin: excludeIssueIds } } : {}),
     isAssigned: false,
     linkedPrAttempts: 0,
     $and: [{ $or: levels }, { $or: [{ 'repo.health': { $gte: classifierConfig.health.hideBelow } }, { 'repo.health': null }] }],
@@ -61,8 +63,8 @@ function pickDistinct(rows: Row[], n: number, taken = new Set<string>()): Row[] 
 }
 
 /** Top 3 for this user across every cached search (plan §11.5). Prefers their languages. */
-async function top3(user: SuggestionUser) {
-  const base = claimableFilter(user.level);
+async function top3(user: SuggestionUser, claimed: Types.ObjectId[]) {
+  const base = claimableFilter(user.level, claimed);
   const prefs = user.preferredLangs;
   let picks: Row[] = [];
   const taken = new Set<string>();
@@ -79,13 +81,13 @@ async function top3(user: SuggestionUser) {
 }
 
 /** After a merge: the best claimable issue in the same repo, at the same or the next tier. */
-async function nextUp(user: SuggestionUser) {
+async function nextUp(user: SuggestionUser, claimed: Types.ObjectId[]) {
   const last = await PullRequest.findOne({ userId: user._id, mergedAt: { $ne: null } }).sort({ mergedAt: -1 }).lean();
   if (!last) return null;
   const tier = (last.scoring?.tier as Tier | undefined) ?? 'EASY';
   const tiers = [tier, NEXT_TIER[tier]].filter((t): t is Tier => t !== null);
   const rows = await scored(
-    { ...claimableFilter(user.level), 'repo.fullName': { $regex: `^${escapeRegex(last.repoFullName)}$`, $options: 'i' }, tier: { $in: tiers } },
+    { ...claimableFilter(user.level, claimed), 'repo.fullName': { $regex: `^${escapeRegex(last.repoFullName)}$`, $options: 'i' }, tier: { $in: tiers } },
     user,
   );
   return {
@@ -95,7 +97,7 @@ async function nextUp(user: SuggestionUser) {
 }
 
 /** For beginners (under 100 XP): a short checklist, the starter repos, and a few easy issues in them. */
-async function starterPath(user: SuggestionUser, starters = defaultStarterRepos) {
+async function starterPath(user: SuggestionUser, claimed: Types.ObjectId[], starters = defaultStarterRepos) {
   const threshold = minPointsFor(2);
   if (user.totalPoints >= threshold) return null;
 
@@ -123,7 +125,7 @@ async function starterPath(user: SuggestionUser, starters = defaultStarterRepos)
 
   const starterIssues = (
     await scored(
-      { ...claimableFilter(user.level), 'repo.fullName': { $in: starters.map((s) => new RegExp(`^${escapeRegex(s.fullName)}$`, 'i')) } },
+      { ...claimableFilter(user.level, claimed), 'repo.fullName': { $in: starters.map((s) => new RegExp(`^${escapeRegex(s.fullName)}$`, 'i')) } },
       user,
     )
   )
@@ -150,7 +152,9 @@ async function weekly(user: SuggestionUser, now: Date) {
 
 /** Everything the dashboard suggests (plan §11.5). Computed on request; no background job. */
 export async function getSuggestions(user: SuggestionUser, now: Date = new Date()) {
-  const [t, n, s, w] = await Promise.all([top3(user), nextUp(user), starterPath(user), weekly(user, now)]);
+  // Never suggest something the user already claimed or saved
+  const claimed = (await Claim.find({ userId: user._id }).select('issueId').lean()).map((c) => c.issueId);
+  const [t, n, s, w] = await Promise.all([top3(user, claimed), nextUp(user, claimed), starterPath(user, claimed), weekly(user, now)]);
   return { top3: t, nextUp: n, starterPath: s, weekly: w };
 }
 

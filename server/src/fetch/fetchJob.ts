@@ -18,6 +18,7 @@ import { ISSUE_COMPETITION_QUERY, batchReposByQueryLength, issueSearchQuery, rep
 import { FetchCache, type FetchStep } from '../models/FetchCache.js';
 import { Issue } from '../models/Issue.js';
 import { Repo } from '../models/Repo.js';
+import { Claim } from '../models/Claim.js';
 import type { FetchFilters } from './searchKey.js';
 
 export interface FetchJobDeps {
@@ -192,7 +193,10 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
     // Only when we saw *every* match can we tell that missing issues were closed, assigned or got a PR.
     if (!incomplete && fetched >= total) completeRepoIds.push(...batch.map((n) => repoByName.get(n.toLowerCase())!._id));
   }
-  if (completeRepoIds.length) await Issue.deleteMany({ repoId: { $in: completeRepoIds }, nodeId: { $nin: [...seen] } });
+  // Claimed issues are never deleted: the user's tracker keeps pointing at them
+  const claimedIssueIds = await Claim.distinct('issueId');
+  if (completeRepoIds.length)
+    await Issue.deleteMany({ repoId: { $in: completeRepoIds }, nodeId: { $nin: [...seen] }, _id: { $nin: claimedIssueIds } });
 
   // Early results: classify with what we know so far, so the page can show issues while details load
   await snapshotIssuesOf(repos);
@@ -296,5 +300,5 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
   log(`[fetch ${searchKey}] done: ${repos.length} repos, ${issueCount} issues, ${searchCalls} search calls (${timings.join(', ')})`);
 
   // Data hygiene: drop issues nobody has seen for a long time (Claims keep their own snapshot).
-  await Issue.deleteMany({ lastCheckedAt: { $lt: new Date(now().getTime() - cfg.staleIssueDays * DAY) } });
+  await Issue.deleteMany({ lastCheckedAt: { $lt: new Date(now().getTime() - cfg.staleIssueDays * DAY) }, _id: { $nin: await Claim.distinct('issueId') } });
 }

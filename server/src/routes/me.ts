@@ -6,6 +6,7 @@ import { revokeGitHubToken } from '../auth/oauth.js';
 import { destroyUserSessions, SESSION_COOKIE } from '../auth/session.js';
 import { decryptToken } from '../auth/tokenCrypto.js';
 import { PullRequest } from '../models/PullRequest.js';
+import { Claim } from '../models/Claim.js';
 import { UsageCounter } from '../models/UsageCounter.js';
 import { User } from '../models/User.js';
 import { progress } from '../scoring/levels.js';
@@ -68,8 +69,12 @@ export function meRouter(cfg: AppConfig, store: Store): Router {
         /* best effort: the user can also revoke it in GitHub settings */
       }
     }
-    // When claims and other per-user collections exist, delete them here too (plan §7A A.14).
-    await Promise.all([PullRequest.deleteMany({ userId: user._id }), UsageCounter.deleteMany({ userId: user._id })]);
+    // Every per-user collection (plan §7A A.14)
+    await Promise.all([
+      PullRequest.deleteMany({ userId: user._id }),
+      UsageCounter.deleteMany({ userId: user._id }),
+      Claim.deleteMany({ userId: user._id }),
+    ]);
     await User.deleteOne({ _id: user._id });
     await destroyUserSessions(store, user.id as string);
     res.clearCookie(SESSION_COOKIE);
