@@ -1,0 +1,59 @@
+export type PlanName = 'free' | 'pro' | 'admin'
+
+export interface Progress {
+  level: number
+  name: string
+  nextLevel: number | null
+  nextName: string | null
+  pointsNeeded: number
+  percent: number
+}
+
+export interface Me {
+  id: string
+  githubId: number
+  login: string
+  avatarUrl: string
+  plan: PlanName
+  isAdmin: boolean
+  planExpiresAt: string | null
+  preferredLangs: string[]
+  weeklyGoal: number
+  totalPoints: number
+  level: number
+  progress: Progress
+  createdAt: string
+  lastLoginAt: string | null
+}
+
+export interface PlanLimits {
+  freshFetchesPerDay: number | null
+  maxLanguagesPerSearch: number | null
+  maxActiveClaims: number | null
+  maxSavedPresets: number | null
+  prSyncsPerDay: number | null
+  gsocRefreshesPerDay: number | null
+  resumeFormats: ('md' | 'tex')[]
+  apiRequestsPerMinute: number
+}
+
+export interface PlanInfo {
+  plan: PlanName
+  limits: PlanLimits
+  usage: { freshFetches: number; prSyncs: number; gsocRefreshes: number }
+  resetsAt: string
+}
+
+export interface AdminUser {
+  githubId: number
+  login: string
+  avatarUrl: string
+  plan: PlanName
+  storedPlan: 'free' | 'pro'
+  planExpiresAt: string | null
+  level: number
+  totalPoints: number
+  createdAt: string
+  lastLoginAt: string | null
+  usageToday: { freshFetches: number; prSyncs: number; gsocRefreshes: number }
+}

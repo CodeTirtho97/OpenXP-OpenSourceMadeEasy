@@ -1,18 +1,37 @@
-import { Schema, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
 
 const userSchema = new Schema(
   {
     githubId: { type: Number, required: true, unique: true },
     login: { type: String, required: true },
     avatarUrl: { type: String, default: '' },
+    // AES-256-GCM encrypted OAuth token. Never selected by default and never sent to the client.
+    tokenEnc: { type: String, select: false },
+    tokenInvalid: { type: Boolean, default: false },
+    // Only 'free' or 'pro' is stored; 'admin' comes from ADMIN_GITHUB_IDS so it can't be granted via the API.
+    plan: { type: String, enum: ['free', 'pro'], default: 'free' },
+    planExpiresAt: { type: Date },
     preferredLangs: { type: [String], default: [] },
     weeklyGoal: { type: Number, default: 1, min: 0 },
+    presets: { type: [new Schema({ name: String, query: String }, { _id: false })], default: [] },
     totalPoints: { type: Number, default: 0 },
     level: { type: Number, default: 1 },
+    gsocCache: { type: new Schema({ count: Number, fetchedAt: Date }, { _id: false }) },
     lastPrSyncAt: { type: Date },
+    lastLoginAt: { type: Date },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    toJSON: {
+      transform: (_doc, ret: Record<string, unknown>) => {
+        delete ret.tokenEnc;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  },
 );
 
-export type UserDoc = InferSchemaType<typeof userSchema>;
+export type UserFields = InferSchemaType<typeof userSchema>;
+export type UserDocument = HydratedDocument<UserFields>;
 export const User = model('User', userSchema);

@@ -2,14 +2,17 @@
 
 **Open Source. Made Fun.**
 
-A personal open-source contribution finder and progress tracker: find issues that fit your level,
-get your PRs merged, earn XP, level up. Single-user: one GitHub token in `.env`.
+An open-source contribution finder and progress tracker: find issues that fit your level, get your PRs
+merged, earn XP, level up. Sign in with GitHub; Free / Pro / Admin plans.
 See [OPENXP_PLAN.md](OPENXP_PLAN.md) for the full build plan.
 
 ## Run locally
-1. `cp .env.example .env` and fill in `MONGODB_URI` and `GITHUB_TOKEN` (put comments on their own line, not after the value).
-2. `npm install && npm --prefix server install && npm --prefix client install`
-3. `npm run dev` → client on http://localhost:5173, server on :4000.
+1. Create a GitHub OAuth App at https://github.com/settings/developers (homepage `http://localhost:5173`,
+   callback `http://localhost:5173/api/auth/callback`).
+2. `cp .env.example .env` and fill in every value (comments go on their own line). Your numeric GitHub ID in
+   `ADMIN_GITHUB_IDS` makes you Admin.
+3. `npm install && npm --prefix server install && npm --prefix client install`
+4. `npm run dev` → client on http://localhost:5173, server on :4000.
 
 ## Test
 `npm test` (server + client).
@@ -25,7 +28,17 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | HTTP routes | `app.ts`, `routes/*` | — |
 | GitHub API calls and rate-limit handling | `github/client.ts` | — |
 | The exact GitHub search strings | `github/queries.ts` | — |
-| The user model and profile (`/api/me`) | `models/User.ts`, `routes/me.ts` | — |
+| Sign in with GitHub, sign out | `auth/oauth.ts`, `auth/session.ts` | `pages/Login.tsx`, sign-out in `components/Layout.tsx` |
+| Who is signed in, page guards | `auth/middleware.ts` (`requireAuth`, `requireAdmin`) | `hooks/useMe.ts`, `components/RequireAuth.tsx` |
+| Your profile, settings, delete account (`/api/me`) | `routes/me.ts`, `models/User.ts` | `pages/Settings.tsx` |
+| Plan limits (Free / Pro / Admin) | `config/plans.json`, `plans/plans.ts` | `components/PlanBadge.tsx`, plan card in `pages/Settings.tsx` |
+| Daily quotas and usage | `plans/quota.ts`, `models/UsageCounter.ts`, `routes/plan.ts` | `components/UsageMeter.tsx`, `components/UpgradePrompt.tsx` |
+| Who is Admin | `ADMIN_GITHUB_IDS` in `.env` | — |
+| Granting Pro | `routes/admin.ts` | `pages/Admin.tsx` |
+| Security: CSRF, rate limits, encrypted tokens | `auth/middleware.ts`, `auth/rateLimits.ts`, `auth/tokenCrypto.ts` | — |
+| Each user's GitHub client | `github/clientFor.ts` | — |
+| Dashboard | — | `pages/Dashboard.tsx` |
+| Calling the API, error codes | — | `api/client.ts`, `api/account.ts` |
 | How an issue gets its level (Easy/Medium/Hard, L1–L7) | `classify/complexity.ts`, `classify/levelMapper.ts` | — |
 | The numbers behind levels, points, weights | `config/*.json` (`classifier.json`, `levels.json`, `scoring.json`) | — |
 | Which GitHub labels count as "bug", "docs", … | `config/label-dictionary.json`, `classify/labelNormalizer.ts` | — |
@@ -43,8 +56,7 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 | Styling | — | Tailwind classes in components, `index.css` |
 | Build and CI | `.github/workflows/ci.yml` | `vite.config.ts` |
 
-Coming next (see `OPENXP_PLAN.md` §0A for the build order): GitHub sign-in with
-Free/Pro/Admin plans, the fetch pipeline, then the Explore, Dashboard and Tracker screens.
+Coming next (see `OPENXP_PLAN.md` §0A for the build order): the fetch pipeline, then the Explore, Dashboard and Tracker screens.
 
 ## Troubleshooting
 - **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas

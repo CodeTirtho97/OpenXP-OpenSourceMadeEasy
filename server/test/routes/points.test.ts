@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../../src/app.js';
+import { ORIGIN, testApp } from '../helpers.js';
 
-const app = createApp();
+const { app } = testApp();
 
 describe('GET /api/config/levels', () => {
   it('returns the levels and scoring config without needing a user', async () => {
@@ -17,7 +17,7 @@ describe('GET /api/config/levels', () => {
 });
 
 describe('POST /api/points/preview', () => {
-  const preview = (body: object) => request(app).post('/api/points/preview').send(body);
+  const preview = (body: object) => request(app).post('/api/points/preview').set('Origin', ORIGIN).send(body);
 
   // The same scenarios as the plan's table, through the public endpoint.
   it.each([

@@ -3,6 +3,7 @@ import levelsJson from './levels.json' with { type: 'json' };
 import scoringJson from './scoring.json' with { type: 'json' };
 import classifierJson from './classifier.json' with { type: 'json' };
 import labelDictionaryJson from './label-dictionary.json' with { type: 'json' };
+import plansJson from './plans.json' with { type: 'json' };
 
 const tierPoints = z.object({ EASY: z.number(), MEDIUM: z.number(), HARD: z.number() });
 
@@ -89,6 +90,19 @@ const labelDictionarySchema = z.object({
   ),
 });
 
+const limit = z.number().int().min(0).nullable(); // null = unlimited
+const planLimitsSchema = z.object({
+  freshFetchesPerDay: limit,
+  maxLanguagesPerSearch: limit,
+  maxActiveClaims: limit,
+  maxSavedPresets: limit,
+  prSyncsPerDay: limit,
+  gsocRefreshesPerDay: limit,
+  resumeFormats: z.array(z.enum(['md', 'tex'])),
+  apiRequestsPerMinute: z.number().int().min(1),
+});
+const plansSchema = z.object({ plans: z.object({ free: planLimitsSchema, pro: planLimitsSchema, admin: planLimitsSchema }) });
+
 function load<T>(name: string, schema: z.ZodType<T>, raw: unknown): T {
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
@@ -102,8 +116,11 @@ export const levelsConfig = load('levels.json', levelsSchema, levelsJson);
 export const scoringConfig = load('scoring.json', scoringSchema, scoringJson);
 export const classifierConfig = load('classifier.json', classifierSchema, classifierJson);
 export const labelDictionary = load('label-dictionary.json', labelDictionarySchema, labelDictionaryJson);
+export const plansConfig = load('plans.json', plansSchema, plansJson);
 
 export type Tier = 'EASY' | 'MEDIUM' | 'HARD';
 export type LevelsConfig = typeof levelsConfig;
 export type ClassifierConfig = typeof classifierConfig;
 export type LabelDictionary = typeof labelDictionary;
+export type PlanName = keyof typeof plansConfig.plans;
+export type PlanLimits = typeof plansConfig.plans.free;

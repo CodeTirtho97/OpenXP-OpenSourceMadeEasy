@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { describeDbError } from '../src/db.js';
-import { createApp } from '../src/app.js';
+import { testApp } from './helpers.js';
 
 describe('describeDbError', () => {
   it('explains an Atlas TLS rejection as an IP access-list problem', () => {
@@ -25,7 +25,7 @@ describe('describeDbError', () => {
 });
 
 describe('while the database is down', () => {
-  const app = createApp(); // no connection in this test file
+  const { app } = testApp(); // no connection in this test file
   it('health still answers and reports db down', async () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);

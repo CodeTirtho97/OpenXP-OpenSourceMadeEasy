@@ -1,0 +1,35 @@
+import { ApiError } from '../api/client'
+
+const FEATURE_TEXT: Record<string, string> = {
+  freshFetches: 'fresh GitHub searches',
+  prSyncs: 'PR syncs',
+  gsocRefreshes: 'GSoC meter refreshes',
+  maxLanguagesPerSearch: 'languages per search',
+  maxActiveClaims: 'active claims',
+  maxSavedPresets: 'saved presets',
+  resumeFormats: 'this export format',
+}
+
+/** Shown when the server says a plan limit was hit (QUOTA_EXCEEDED / PLAN_LIMIT). Renders nothing otherwise. */
+export default function UpgradePrompt({ error }: { error: unknown }) {
+  if (!(error instanceof ApiError) || (error.code !== 'QUOTA_EXCEEDED' && error.code !== 'PLAN_LIMIT')) return null
+  const feature = FEATURE_TEXT[String(error.body.feature)] ?? 'this feature'
+  const resetsAt = typeof error.body.resetsAt === 'string' ? new Date(error.body.resetsAt) : null
+
+  return (
+    <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+      {error.code === 'QUOTA_EXCEEDED' ? (
+        <p>
+          You've used all of today's {feature}
+          {resetsAt && <> (resets at {resetsAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})</>}. You can keep browsing the results that
+          are already here.
+        </p>
+      ) : (
+        <p>The Free plan doesn't include more {feature}.</p>
+      )}
+      <p className="mt-1">
+        <strong>Pro</strong> raises these limits. For now Pro is granted by the admin. Ask for it, and paid plans will come later.
+      </p>
+    </div>
+  )
+}

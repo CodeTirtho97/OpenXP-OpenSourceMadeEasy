@@ -1,8 +1,13 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import Layout from './components/Layout'
+import RequireAuth from './components/RequireAuth'
+import Admin from './pages/Admin'
+import Dashboard from './pages/Dashboard'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
+import Login from './pages/Login'
+import Settings from './pages/Settings'
 
 const queryClient = new QueryClient()
 
@@ -14,6 +19,14 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="how-it-works" element={<HowItWorks />} />
+            <Route path="login" element={<Login />} />
+            <Route element={<RequireAuth />}>
+              <Route path="dashboard" element={<Dashboard />} />
+              <Route path="settings" element={<Settings />} />
+            </Route>
+            <Route element={<RequireAuth adminOnly />}>
+              <Route path="admin" element={<Admin />} />
+            </Route>
             <Route path="*" element={<p>Page not found.</p>} />
           </Route>
         </Routes>

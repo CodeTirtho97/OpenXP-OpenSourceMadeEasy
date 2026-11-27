@@ -1,0 +1,42 @@
+{
+  "plans": {
+    "free": {
+      "freshFetchesPerDay": 10,
+      "maxLanguagesPerSearch": 2,
+      "maxActiveClaims": 5,
+      "maxSavedPresets": 0,
+      "prSyncsPerDay": 3,
+      "gsocRefreshesPerDay": 1,
+      "resumeFormats": [
+        "md"
+      ],
+      "apiRequestsPerMinute": 60
+    },
+    "pro": {
+      "freshFetchesPerDay": 100,
+      "maxLanguagesPerSearch": 10,
+      "maxActiveClaims": null,
+      "maxSavedPresets": 20,
+      "prSyncsPerDay": 50,
+      "gsocRefreshesPerDay": 20,
+      "resumeFormats": [
+        "md",
+        "tex"
+      ],
+      "apiRequestsPerMinute": 180
+    },
+    "admin": {
+      "freshFetchesPerDay": null,
+      "maxLanguagesPerSearch": null,
+      "maxActiveClaims": null,
+      "maxSavedPresets": null,
+      "prSyncsPerDay": null,
+      "gsocRefreshesPerDay": null,
+      "resumeFormats": [
+        "md",
+        "tex"
+      ],
+      "apiRequestsPerMinute": 600
+    }
+  }
+}

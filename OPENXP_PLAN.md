@@ -52,7 +52,7 @@ every step. "BE/FE" is the rough share of effort.
 | 2 | GitHub client + queries ✅ | 100 / 0 | tests only | §8.2 |
 | 3 | **Classifier** ✅ | 100 / 0 | tests + calibration report in the terminal | §9 |
 | 4 | **Scoring + "How points work" page** ✅ | 70 / 30 | `/how-it-works`: levels table (from config) and a points calculator | §10 |
-| 5 | **Accounts, plans, quotas** | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
+| 5 | **Accounts, plans, quotas** ✅ | 55 / 45 | Sign in with GitHub, header with avatar/plan/usage, Settings, Admin page | §7A |
 | 6 | **Fetch pipeline + Explore v1** | 65 / 35 | Search bar, status banner, plain list of fetched issues | §8.3–8.4 |
 | 7 | **Feed, filters, issue cards** | 40 / 60 | Full `/explore` with level gating, filters, sorts, IssueCard | §11.1–11.4, 11.6 |
 | 8 | **Dashboard + suggestions** | 40 / 60 | Level/progress bar, Top 3, Next up, starter path | §11.5, 11.6 |
@@ -616,58 +616,58 @@ New dependencies approved for this phase: `express-session`, `connect-mongo`, `e
 `helmet`. (Passport is still not used: the OAuth flow is written by hand.)
 
 ### Sign-in (GitHub OAuth, no Passport)
-- [ ] **A.1** Register two GitHub **OAuth Apps** (Settings → Developer settings → OAuth Apps): one for
+- [x] **A.1** (dev app done; **production app still to do at deploy**, §13.6) Register two GitHub **OAuth Apps** (Settings → Developer settings → OAuth Apps): one for
       dev (callback `http://localhost:5173/api/auth/callback`) and one for production. Document the
       steps in the README. No scopes are requested beyond identity (`read:user`); the app reads
       public data with the user's token and never needs write access.
-- [ ] **A.2** Update `env.ts` + `.env.example` (§4): remove `GITHUB_TOKEN` and `APP_PASSWORD`; add
+- [x] **A.2** Update `env.ts` + `.env.example` (§4): remove `GITHUB_TOKEN` and `APP_PASSWORD`; add
       `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`,
       `GITHUB_CALLBACK_URL`, `APP_ORIGIN`, `ADMIN_GITHUB_IDS` (comma list → `number[]`). Validate key
       lengths (the encryption key must decode to exactly 32 bytes). Remove `bootstrapUser` and
       `basicAuth`.
-- [ ] **A.3** `auth/tokenCrypto.ts`: AES-256-GCM, random 12-byte IV per write, output
+- [x] **A.3** `auth/tokenCrypto.ts`: AES-256-GCM, random 12-byte IV per write, output
       `v1:<iv>:<tag>:<ciphertext>` (base64). The `v1` prefix allows key rotation later.
       Tests: round trip; tampered ciphertext is rejected; wrong key is rejected; two encryptions of
       the same token differ.
-- [ ] **A.4** Sessions: `express-session` + `connect-mongo`; cookie `httpOnly`, `sameSite: 'lax'`,
+- [x] **A.4** Sessions: `express-session` + `connect-mongo`; cookie `httpOnly`, `sameSite: 'lax'`,
       `secure` in production, rolling 30-day expiry. In production `app.set('trust proxy', 1)`
       **before** the session middleware (hosts terminate TLS at a proxy; without this `secure`
       cookies are never set). Test with `X-Forwarded-Proto: https` expecting `Secure`.
-- [ ] **A.5** `GET /api/auth/login` → random `state` saved in the session → redirect to
+- [x] **A.5** `GET /api/auth/login` → random `state` saved in the session → redirect to
       `https://github.com/login/oauth/authorize?client_id=…&redirect_uri=…&scope=read:user&state=…`.
-- [ ] **A.6** `GET /api/auth/callback` → verify `state` → `POST https://github.com/login/oauth/access_token`
+- [x] **A.6** `GET /api/auth/callback` → verify `state` → `POST https://github.com/login/oauth/access_token`
       (`Accept: application/json`) → `GET /user` → upsert `User` by `githubId` with the **encrypted**
       token, `lastLoginAt`, `tokenInvalid: false` → **regenerate the session** (prevents session
       fixation) → set `session.userId` → redirect to `/dashboard`. The existing dev user is kept
       because the upsert key is `githubId`. On any failure redirect to `/login?error=…` with a
       friendly code (never leak details).
-- [ ] **A.7** `POST /api/auth/logout` (destroys the session). `GET /api/me` returns the user plus the
+- [x] **A.7** `POST /api/auth/logout` (destroys the session). `GET /api/me` returns the user plus the
       effective plan and limits (A.11). `requireAuth` middleware sets `req.user` (a fresh DB read
       each request) and returns `401 { code: 'UNAUTHENTICATED' }`; it is applied to every `/api`
       route except `/api/health`, `/api/auth/*`, `/api/config/*` and `/api/points/preview` (public, read-only/pure).
-- [ ] **A.8** **Revoked/expired tokens:** if GitHub answers 401 for a user's token, set
+- [x] **A.8** **Revoked/expired tokens:** if GitHub answers 401 for a user's token, set
       `tokenInvalid: true`, destroy the session, and return `401 { code: 'TOKEN_REVOKED' }`; the
       client sends the user back to `/login` with a message.
 
 ### Security baseline
-- [ ] **A.9** CSRF: all `POST/PATCH/PUT/DELETE` must carry an `Origin` (or `Referer`) equal to
+- [x] **A.9** CSRF: all `POST/PATCH/PUT/DELETE` must carry an `Origin` (or `Referer`) equal to
       `APP_ORIGIN`, else `403`. (Cookies are `sameSite: 'lax'` as a second layer.)
       `helmet` in production (CSP allowing only self + the avatar host), global
       `express-rate-limit` keyed by user id (IP if signed out) using `apiRequestsPerMinute` from the
       plan, and a stricter limit on `/api/auth/*`. Rate-limit responses: `429 { code: 'RATE_LIMITED' }`.
-- [ ] **A.10** `github/clientFor(user)`: builds a `createGitHubClient` with the user's decrypted
+- [x] **A.10** `github/clientFor(user)`: builds a `createGitHubClient` with the user's decrypted
       token and caches it per user (small LRU, e.g. 100 entries, 30-min TTL) so each user has their
       own throttle state and serial search queue. Maps a 401 to `TokenRevokedError` (A.8).
 
 ### Plans and quotas
-- [ ] **A.11** `plans/plans.ts` (reads `plans.json`, §6.11):
+- [x] **A.11** `plans/plans.ts` (reads `plans.json`, §6.11):
       - `effectivePlan(user)`: `admin` if `user.githubId` ∈ `ADMIN_GITHUB_IDS` (never stored, so it
         can't be forged through the API); else `pro` if `user.plan === 'pro'` and
         (`planExpiresAt` is empty or in the future); else `free`.
       - `limitsFor(user)` and `can(user, feature)`.
       - Tests (`test.each`): admin id → admin; pro not expired → pro; pro expired → free; unknown
         plan → free; ADMIN_GITHUB_IDS parsing (spaces, empty, junk).
-- [ ] **A.12** `plans/quota.ts` with the `UsageCounter` model (§5). `consume(user, key)` is
+- [x] **A.12** `plans/quota.ts` with the `UsageCounter` model (§5). `consume(user, key)` is
       **atomic**: `findOneAndUpdate({ userId, day, [`counters.${key}`]: { $lt: limit } }, { $inc: … }, { upsert })`,
       handling the duplicate-key race when the day's document doesn't exist yet. Returns
       `{ allowed, used, limit, resetsAt }`; a `null` limit means unlimited. Keys: `freshFetches`,
@@ -676,32 +676,32 @@ New dependencies approved for this phase: `express-session`, `connect-mongo`, `e
       `403 { code: 'PLAN_LIMIT', feature, requiredPlan: 'pro' }`.
       Test: 20 parallel `consume` calls with a limit of 10 allow **exactly 10**; admin is never
       blocked; counters roll over at 00:00 UTC.
-- [ ] **A.13** Plan endpoints:
+- [x] **A.13** Plan endpoints:
       - `GET /api/plan` → `{ plan, limits, usage, resetsAt }` (powers the usage meter).
       - Admin only (`403` otherwise): `GET /api/admin/users` (login, plan, createdAt, lastLoginAt,
         points, today's usage), `POST /api/admin/users/:githubId/plan { plan: 'free' | 'pro', expiresAt? }`
         for manual Pro grants. Admin actions are logged (user, target, change).
 
 ### Privacy
-- [ ] **A.14** `DELETE /api/me` (body must contain the user's login to confirm): delete the `User`,
+- [x] **A.14** `DELETE /api/me` (body must contain the user's login to confirm): delete the `User`,
       their `Claim`s, `PullRequest`s, `UsageCounter`s and sessions; best-effort revoke the OAuth
       token at GitHub (`DELETE /applications/{client_id}/token`); respond and clear the cookie.
       Test: after deletion nothing referencing that user remains.
 
 ### Client (about 45% of this slice)
-- [ ] **A.15** `/login` page: "Sign in with GitHub", tagline, and a plain statement of what we access
+- [x] **A.15** `/login` page: "Sign in with GitHub", tagline, and a plain statement of what we access
       ("read-only; we never post, comment, star or open PRs"). Shows friendly messages for
       `?error=` codes and `TOKEN_REVOKED`.
-- [ ] **A.16** App shell: `useMe()` (TanStack Query), `RequireAuth` route wrapper, header with avatar,
+- [x] **A.16** App shell: `useMe()` (TanStack Query), `RequireAuth` route wrapper, header with avatar,
       plan badge (Free/Pro/Admin), **usage meter** ("7 of 10 fresh searches left today", from
       `/api/plan`), logout. An `UpgradePrompt` component shown on `QUOTA_EXCEEDED` / `PLAN_LIMIT`
       (for now it says "Pro is granted by the admin" with a contact link; billing comes later).
-- [ ] **A.17** `/settings`: preferred languages, weekly goal, plan card (limits table), and a
+- [x] **A.17** `/settings`: preferred languages, weekly goal, plan card (limits table), and a
       **danger zone** for account deletion (type your login to confirm). `/admin` (visible only
       when `plan === 'admin'`): user table + grant/revoke Pro with an optional expiry date.
 
 ### Tests and acceptance
-- [ ] **A.18** Supertest + MSW (mock `github.com/login/oauth/*` and `api.github.com/user`) +
+- [x] **A.18** Supertest + MSW (mock `github.com/login/oauth/*` and `api.github.com/user`) +
       mongodb-memory-server:
       - OAuth happy path creates the user, sets a session cookie, and the session id **changes**
         after login; `state` mismatch is rejected; a failed token exchange redirects with an error.
@@ -712,7 +712,12 @@ New dependencies approved for this phase: `express-session`, `connect-mongo`, `e
       - Rate limit: the (N+1)th request in a minute → `429`.
       - `ADMIN_GITHUB_IDS` promotes on login; non-admins get `403` on `/api/admin/*`.
       - Expired Pro is treated as Free; revoked token → `TOKEN_REVOKED` and the session is destroyed.
-- [ ] Component tests: `RequireAuth` redirects when signed out; usage meter; `UpgradePrompt`.
+- [x] Component tests: `RequireAuth` redirects when signed out; usage meter; `UpgradePrompt`.
+
+**Implementation notes:** the session store waits for a *successful* DB connection (Mongoose's `asPromise()`
+rejects on the first failed attempt and crashed the server, see `test/auth/sessionStore.test.ts`); while the
+database is down, sessions are skipped and signed-in routes answer `503 DB_UNAVAILABLE`. Unknown `/api` paths
+return JSON 404. Public routes: `/api/health`, `/api/auth/*`, `/api/config/levels`, `/api/points/preview`.
 
 **Acceptance:** I can sign in with my GitHub account locally, see "Admin" and unlimited usage; a
 second GitHub account signs in as Free with its own empty progress and cannot see mine; the free

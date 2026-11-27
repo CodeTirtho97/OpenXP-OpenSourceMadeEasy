@@ -3,12 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
+import session from 'express-session';
 import { createApp } from '../src/app.js';
+import { testConfig } from './helpers.js';
 
 describe('production static serving', () => {
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dist-'));
   fs.writeFileSync(path.join(dist, 'index.html'), '<html>spa</html>');
-  const app = createApp({ clientDist: dist });
+  const app = createApp({ config: testConfig(), clientDist: dist, sessionStore: new session.MemoryStore() });
 
   it('serves index.html for client-side routes', async () => {
     const res = await request(app).get('/tracker');
