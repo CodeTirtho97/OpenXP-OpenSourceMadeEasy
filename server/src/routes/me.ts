@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { currentUser } from '../auth/currentUser.js';
+import { requireDb } from '../middleware/requireDb.js';
 
 const patchSchema = z.object({
   preferredLangs: z.array(z.string().trim().min(1)).max(20).optional(),
@@ -9,11 +10,11 @@ const patchSchema = z.object({
 
 export const meRouter = Router();
 
-meRouter.get('/me', async (_req, res) => {
+meRouter.get('/me', requireDb, async (_req, res) => {
   res.json(await currentUser());
 });
 
-meRouter.patch('/me', async (req, res) => {
+meRouter.patch('/me', requireDb, async (req, res) => {
   const parsed = patchSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid body', issues: parsed.error.issues });
   const user = await currentUser();

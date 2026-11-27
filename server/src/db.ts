@@ -22,6 +22,42 @@ export async function connectDb(uri: string): Promise<void> {
   }
 }
 
+/** A one-line, human explanation of why the database connection failed (never includes the URI). */
+export function describeDbError(err: unknown): string {
+  const text = JSON.stringify(err, (_k, v) => (v instanceof Map ? [...v.values()] : v)) + String((err as Error)?.message ?? '');
+  if (/alert internal error|ERR_SSL_TLSV1_ALERT|whitelist|IP address/i.test(text))
+    return "Atlas refused the connection. Your current IP address is probably not on the Atlas Network Access list (it can change when your internet provider assigns a new one). Add it in Atlas → Network Access → Add IP Address.";
+  if (/bad auth|Authentication failed|auth failed/i.test(text))
+    return 'Atlas rejected the username or password in MONGODB_URI. Check the database user in Atlas → Database Access.';
+  if (/ENOTFOUND|querySrv|getaddrinfo/i.test(text)) return 'Could not find the database host. Check your internet connection and the host in MONGODB_URI.';
+  if (/ECONNREFUSED/i.test(text)) return 'Nothing is listening at the database address. If you use a local mongod, make sure it is running.';
+  return `Could not connect to the database (${(err as Error)?.name ?? 'unknown error'}).`;
+}
+
+/**
+ * Keeps trying to connect without crashing the server. Logs one clear line on the first failure
+ * (and again only if the reason changes), then retries quietly until it succeeds.
+ */
+export async function connectDbWithRetry(
+  uri: string,
+  { retryMs = 15000, log = console.error }: { retryMs?: number; log?: (msg: string) => void } = {},
+): Promise<void> {
+  let lastMessage = '';
+  for (;;) {
+    try {
+      await connectDb(uri);
+      if (lastMessage) log('Database connected.');
+      return;
+    } catch (err) {
+      const message = describeDbError(err);
+      if (message !== lastMessage) log(`Database unavailable: ${message} Retrying every ${Math.round(retryMs / 1000)}s…`);
+      lastMessage = message;
+      await mongoose.disconnect().catch(() => undefined);
+      await new Promise((r) => setTimeout(r, retryMs));
+    }
+  }
+}
+
 export function dbStatus(): 'up' | 'down' {
   return mongoose.connection.readyState === 1 ? 'up' : 'down';
 }

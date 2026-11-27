@@ -45,3 +45,9 @@ Updated after every slice. Backend = `server/src`, frontend = `client/src`.
 
 Coming next (see `OPENXP_PLAN.md` §0A for the build order): GitHub sign-in with
 Free/Pro/Admin plans, the fetch pipeline, then the Explore, Dashboard and Tracker screens.
+
+## Troubleshooting
+- **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas
+  allow-list (home IPs change). Atlas → *Network Access* → *Add IP Address* → *Add current IP address*.
+  The server keeps running and reconnects by itself within 15 seconds; no restart needed.
+- **"Port 4000/5173 is in use"**: an earlier `npm run dev` is still running. Close that terminal (or end the `node` process).
