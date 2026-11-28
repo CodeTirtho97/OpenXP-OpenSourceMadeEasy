@@ -52,7 +52,7 @@ export async function awardPullRequest(input: AwardInput): Promise<AwardResult> 
 
     const history = await loadHistory(fresh.userId, fresh._id);
     const result = calculatePoints({
-      pr: { mergedAt: fresh.mergedAt, isDocsOnly: fresh.isDocsOnly },
+      pr: { mergedAt: fresh.mergedAt, isDocsOnly: fresh.isDocsOnly, selfMerged: fresh.selfMerged },
       locked: input.locked,
       repo: input.repo,
       history,
@@ -103,7 +103,7 @@ export async function rescoreWithTier(
     const userLevel = pr.scoring?.userLevel ?? 1;
     const { locked } = resolveLocked({ userLevel, chosenTier: tier });
     const history = await loadHistory(userId, pr._id, pr.mergedAt ?? undefined);
-    const result = calculatePoints({ pr: { mergedAt: pr.mergedAt, isDocsOnly: pr.isDocsOnly }, locked, repo, history });
+    const result = calculatePoints({ pr: { mergedAt: pr.mergedAt, isDocsOnly: pr.isDocsOnly, selfMerged: pr.selfMerged }, locked, repo, history });
     pr.pointsAwarded = result.points;
     pr.pointsBreakdown = result.breakdown;
     pr.scoring = { level: locked.level, tier: locked.tier, userLevel, isPractice: repo.isPractice };

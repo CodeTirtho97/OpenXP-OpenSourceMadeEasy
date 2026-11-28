@@ -4,6 +4,7 @@ const CAP_TEXT: Record<string, string> = {
   NOT_MERGED: 'only merged PRs earn XP',
   EASY_PER_REPO_CAP: 'easy-task limit for this repo reached',
   PRACTICE_REPO_CAP: 'the practice repo only scores once',
+  SELF_MERGED: 'you merged it yourself, so nobody else accepted the work',
 }
 
 /** "80 × 1.5 + 25 (first PR in a new organisation) = 145 XP", or why it scored 0. */

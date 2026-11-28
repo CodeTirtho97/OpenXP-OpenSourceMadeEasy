@@ -26,7 +26,7 @@ import { createSearchService } from './fetch/searchService.js';
 import { createClientFactory } from './github/clientFor.js';
 import { cacheConfig, type CacheConfig } from './config/index.js';
 import type { ClientOptions } from './github/client.js';
-import { pointsRouter } from './routes/points.js';
+import { pointsRouter, publicPlans } from './routes/points.js';
 import './types/augment.js';
 import { jsonLogger, requestLog, type Logger } from './middleware/requestLog.js';
 import { createRequire } from 'node:module';
@@ -91,6 +91,7 @@ export function createApp(opts: AppOptions): express.Express {
   };
 
   app.use('/api/auth', authRateLimit(), authRouter(config, { onSignIn }));
+  app.get('/api/config/plans', publicPlans(config.proRequestEmail));
   app.use('/api', pointsRouter);
   app.use('/api', resourcesRouter);
 

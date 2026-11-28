@@ -1,7 +1,12 @@
+export type ResourceKind = 'guide' | 'interactive' | 'book' | 'docs' | 'tool' | 'practice' | 'course'
+
 export interface LearningResource {
   title: string
   url: string
   tag: string
+  /** One line on what you get from it */
+  blurb?: string
+  kind?: ResourceKind
 }
 
 export interface Program {

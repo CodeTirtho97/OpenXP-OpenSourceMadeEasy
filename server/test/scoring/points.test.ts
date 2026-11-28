@@ -16,6 +16,7 @@ interface Scenario {
   mergedInRepo?: number;
   easyInRepoAtLevel?: number;
   practiceScored?: number;
+  selfMerged?: boolean;
 }
 
 function input(s: Scenario): PointsInput {
@@ -26,7 +27,7 @@ function input(s: Scenario): PointsInput {
     mergedInRepo: () => s.mergedInRepo ?? 0,
   };
   return {
-    pr: { mergedAt: s.merged === false ? null : MERGED, isDocsOnly: s.docsOnly ?? false },
+    pr: { mergedAt: s.merged === false ? null : MERGED, isDocsOnly: s.docsOnly ?? false, selfMerged: s.selfMerged },
     locked: { level: s.issueLevel, tier: s.tier, basePoints: s.basePoints, userLevel: s.userLevel },
     repo: { fullName: 'acme/widgets', owner: 'acme', stars: s.stars, isPractice: s.practice ?? false },
     history,
@@ -104,6 +105,7 @@ describe('calculatePoints: more rules', () => {
 
     it('names the cap that zeroed a PR', () => {
       expect(calculatePoints(input({ merged: false, ...base })).breakdown.capsApplied).toEqual(['NOT_MERGED']);
+      expect(calculatePoints(input({ ...base, selfMerged: true, stars: 8000, firstInOrg: true }))).toMatchObject({ points: 0, breakdown: { capsApplied: ['SELF_MERGED'] } });
       expect(calculatePoints(input({ ...base, docsOnly: true })).breakdown.capsApplied).toEqual(['DOCS_ONLY_ABOVE_LEVEL_2']);
       expect(calculatePoints(input({ ...base, tier: 'EASY', easyInRepoAtLevel: 3 })).breakdown.capsApplied).toEqual(['EASY_PER_REPO_CAP']);
       expect(calculatePoints(input({ practice: true, userLevel: 1, issueLevel: 1, tier: 'EASY', basePoints: 10, stars: 1, practiceScored: 1 })).breakdown.capsApplied).toEqual(['PRACTICE_REPO_CAP']);

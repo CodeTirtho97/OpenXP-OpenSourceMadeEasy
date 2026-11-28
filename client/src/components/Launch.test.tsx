@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary'
@@ -47,15 +47,24 @@ test('privacy page explains what is stored, what never happens, and how to delet
   expect(screen.getByText(/never write to GitHub for you/)).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Delete everything' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+  // In-short chips and a contents list that jumps to each section
+  expect(within(screen.getByRole('list', { name: 'In short' })).getByText('No ads, no tracking')).toBeInTheDocument()
+  const contents = screen.getByRole('navigation', { name: 'On this page' })
+  expect(within(contents).getByRole('link', { name: /Delete everything/ })).toHaveAttribute('href', '#delete')
+  expect(within(contents).getByRole('link', { name: /What we store/ })).toHaveAttribute('aria-current', 'location')
+  expect(screen.getByRole('link', { name: 'Read next: Terms' })).toHaveAttribute('href', '/terms')
 })
 
-test('terms page', () => {
+test('terms page lists the six house rules and links to privacy', () => {
   render(
     <MemoryRouter>
       <Terms />
     </MemoryRouter>,
   )
   expect(screen.getByText(/not a certification/)).toBeInTheDocument()
+  expect(within(screen.getByRole('heading', { name: 'House rules' }).closest('section')!).getAllByRole('listitem')).toHaveLength(6)
+  expect(screen.queryByRole('navigation', { name: 'On this page' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
 })
 
 test('the footer links to privacy and terms', async () => {

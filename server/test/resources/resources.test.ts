@@ -72,7 +72,8 @@ describe('docs folder detection', () => {
 describe('config content', () => {
   it('has the learning resources, programs and the three templates', () => {
     expect(learningResources.length).toBeGreaterThanOrEqual(10);
-    expect(new Set(learningResources.map((r) => r.tag))).toEqual(new Set(['start-here', 'github', 'git', 'etiquette', 'practice']));
+    expect(new Set(learningResources.map((r) => r.tag))).toEqual(new Set(['start-here', 'git', 'github', 'cli', 'practice', 'find-issues', 'communication']));
+    expect(learningResources.every((r) => r.blurb && r.kind)).toBe(true); // every Wiki card has a description and a type
     expect(programs.map((p) => p.name)).toEqual(expect.arrayContaining(['Google Summer of Code']));
     expect(templates.map((t) => t.id)).toEqual(['ask-to-work', 'pr-description', 'follow-up']);
     expect(templates.find((t) => t.id === 'pr-description')!.text).toContain('Fixes #{issue}');

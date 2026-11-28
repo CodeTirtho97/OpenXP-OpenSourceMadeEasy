@@ -8,9 +8,9 @@ afterEach(() => vi.unstubAllGlobals())
 const meter = (count: number, colour: 'green' | 'amber' | 'red', over = {}) => ({ count, threshold: 10, colour, fetchedAt: new Date().toISOString(), stale: false, note: 'GSoC counts people with fewer than ~10 … Check the official FAQ.', ...over })
 
 test.each([
-  [3, 'green', 'bg-emerald-500'],
-  [8, 'amber', 'bg-amber-500'],
-  [12, 'red', 'bg-rose-500'],
+  [3, 'green', 'bg-success'],
+  [8, 'amber', 'bg-warn'],
+  [12, 'red', 'bg-danger'],
 ] as const)('GSoC meter %i → %s', async (count, colour, cls) => {
   mockApi({ '/api/gsoc-meter': { body: meter(count, colour) } })
   renderWithProviders(<GsocMeterCard />)

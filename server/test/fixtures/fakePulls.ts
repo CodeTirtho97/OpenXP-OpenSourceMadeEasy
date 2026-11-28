@@ -10,6 +10,8 @@ export interface FakePull {
   author?: string;
   state?: 'open' | 'closed';
   mergedAt?: string | null;
+  /** Who merged it (default: a maintainer, i.e. someone else) */
+  mergedBy?: string;
   updatedAt?: string;
   files?: string[];
   reviews?: { state: string; user: string; at: string }[];
@@ -25,7 +27,7 @@ export interface FakeCommit {
 }
 
 /** A tiny GitHub for PR sync tests: PR search, PR details/files/reviews, commits, compare, repos. */
-export function fakePulls(state: { pulls: FakePull[]; commits?: FakeCommit[]; issuesOpened?: number; login: string }) {
+export function fakePulls(state: { pulls: FakePull[]; commits?: FakeCommit[]; issuesOpened?: number; login: string; /** owner/name of repos the user administers */ adminRepos?: string[] }) {
   const searches: string[] = [];
   let calls = 0;
   const pr = (repo: string, n: number) => state.pulls.find((p) => p.repo.toLowerCase() === repo.toLowerCase() && p.number === n);
@@ -63,6 +65,7 @@ export function fakePulls(state: { pulls: FakePull[]; commits?: FakeCommit[]; is
         body: p.body ?? '',
         state: p.mergedAt ? 'closed' : (p.state ?? 'open'),
         merged_at: p.mergedAt ?? null,
+        merged_by: p.mergedAt ? { login: p.mergedBy ?? 'maintainer' } : null,
         html_url: `https://github.com/${p.repo}/pull/${p.number}`,
         user: { login: p.author ?? state.login },
         additions: 10,
@@ -90,7 +93,8 @@ export function fakePulls(state: { pulls: FakePull[]; commits?: FakeCommit[]; is
     }),
     http.get(`${API}/repos/:o/:r`, ({ params }) => {
       calls++;
-      return HttpResponse.json({ full_name: `${params.o}/${params.r}`, default_branch: 'main', stargazers_count: 1000 });
+      const full = `${params.o}/${params.r}`
+      return HttpResponse.json({ full_name: full, default_branch: 'main', stargazers_count: 1000, owner: { login: String(params.o) }, permissions: { admin: (state.adminRepos ?? []).includes(full), push: false, pull: true } });
     }),
   ];
   return { handlers, searches, calls: () => calls };

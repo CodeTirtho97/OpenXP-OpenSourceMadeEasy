@@ -8,7 +8,8 @@
       "prSyncsPerDay": 3,
       "gsocRefreshesPerDay": 1,
       "resumeFormats": [
-        "md"
+        "md",
+        "tex"
       ],
       "apiRequestsPerMinute": 60
     },

@@ -73,8 +73,8 @@ const LOGIN = 'alice';
 const now = () => new Date().toISOString();
 const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
-async function setup(pulls: FakePull[], opts: { commits?: Parameters<typeof fakePulls>[0]['commits']; issuesOpened?: number; autoSync?: boolean } = {}) {
-  const fake = fakePulls({ pulls, commits: opts.commits, issuesOpened: opts.issuesOpened, login: LOGIN });
+async function setup(pulls: FakePull[], opts: { commits?: Parameters<typeof fakePulls>[0]['commits']; issuesOpened?: number; autoSync?: boolean; adminRepos?: string[] } = {}) {
+  const fake = fakePulls({ pulls, commits: opts.commits, issuesOpened: opts.issuesOpened, login: LOGIN, adminRepos: opts.adminRepos });
   const { app } = testApp({}, undefined, { autoSyncOnSignIn: opts.autoSync ?? false });
   server.use(...fake.handlers);
   const agent = await signIn(app, server, { id: 101, login: LOGIN });
@@ -97,6 +97,22 @@ describe('PR sync', () => {
     expect(merged).toMatchObject({ state: 'MERGED', pointsAwarded: 35, unclassified: true, resumeBullet: 'Contributed fix the parser to acme/app (1,000★); merged in PR #1.' });
     expect((await PullRequest.findOne({ number: 2 }).lean())?.state).toBe('OPEN');
     expect(await me()).toMatchObject({ totalPoints: 35, lastPrSyncAt: expect.any(Date) });
+  });
+
+  it('a PR merged by its own author is tracked but scores 0 (nobody else accepted it)', async () => {
+    const { agent } = await setup([
+      { repo: 'my-org/app', number: 3, title: 'Merged it myself', mergedAt: daysAgo(1), updatedAt: daysAgo(1), mergedBy: LOGIN, stars: 8000 },
+      { repo: 'acme/app', number: 4, title: 'Merged by a maintainer', mergedAt: daysAgo(1), updatedAt: daysAgo(1), mergedBy: 'maintainer' },
+    ]);
+    const res = await sync(agent);
+    expect(res.status).toBe(200);
+    const self = await PullRequest.findOne({ number: 3 }).lean();
+    expect(self).toMatchObject({ state: 'MERGED', selfMerged: true, pointsAwarded: 0, awardedAt: expect.any(Date) });
+    expect(self?.pointsBreakdown?.capsApplied).toEqual(['SELF_MERGED']);
+    const other = await PullRequest.findOne({ number: 4 }).lean();
+    expect(other).toMatchObject({ selfMerged: false });
+    expect(other?.pointsAwarded).toBeGreaterThan(0);
+    expect((await me())?.totalPoints).toBe(other?.pointsAwarded); // only the real merge counts
   });
 
   it('picks up a PR created long before the last sync but merged after it (plan test a)', async () => {
@@ -247,6 +263,18 @@ describe('commit claims (rebase / cherry-pick merges)', () => {
   });
 
   it.each([
+    ['your own repo', `${LOGIN}/tool`, undefined],
+    ['a repo you administer (e.g. your own organisation)', 'my-org/app', ['my-org/app']],
+  ])("rejects a commit in %s: nobody else accepted the work", async (_name, repo, adminRepos) => {
+    const sha = '3333333234567890abcdef1234567890abcdef12'
+    const { agent } = await setup([], { commits: [{ repo, sha, author: LOGIN, message: 'Pushed it myself', onDefaultBranch: true }], adminRepos })
+    const res = await claimCommit(agent, `https://github.com/${repo}/commit/${sha}`)
+    expect(res.status).toBe(403)
+    expect(res.body.code).toBe('OWN_REPO')
+    expect(await PullRequest.countDocuments({})).toBe(0) // nothing recorded, nothing awarded
+  })
+
+  it.each([
     ['not a commit link', 'https://github.com/acme/app/pull/3', 400, 'INVALID_URL'],
     ["someone else's commit", 'https://github.com/acme/app/commit/1111111234567890abcdef1234567890abcdef12', 403, 'NOT_YOUR_COMMIT'],
     ['a commit not on the default branch', 'https://github.com/acme/app/commit/2222222234567890abcdef1234567890abcdef12', 409, 'NOT_ON_DEFAULT_BRANCH'],
@@ -260,7 +288,7 @@ describe('commit claims (rebase / cherry-pick merges)', () => {
 });
 
 describe('resume export', () => {
-  it('Markdown for everyone (own PRs only); LaTeX is Pro', async () => {
+  it('Markdown and LaTeX for everyone (own PRs only)', async () => {
     const { agent } = await setup([{ repo: 'acme/app', number: 1, title: 'Fix the parser', mergedAt: daysAgo(1), updatedAt: daysAgo(1) }]);
     await sync(agent);
     await PullRequest.create({ userId: new Types.ObjectId(), repoFullName: 'secret/repo', number: 2, url: 'u', title: 'Not yours', state: 'MERGED', mergedAt: new Date() });
@@ -269,9 +297,10 @@ describe('resume export', () => {
     expect(md.headers['content-disposition']).toContain('openxp-resume.md');
     expect(md.text).toContain('Contributed fix the parser to acme/app');
     expect(md.text).not.toContain('secret/repo');
-    expect((await agent.get('/api/export/resume.tex')).body).toMatchObject({ code: 'PLAN_LIMIT', feature: 'resumeFormats' });
-    await User.updateOne({ githubId: 101 }, { $set: { plan: 'pro' } });
+    // LaTeX is free too: no plan change needed
     const tex = await agent.get('/api/export/resume.tex');
+    expect(tex.status).toBe(200);
+    expect(tex.text).not.toContain('secret/repo');
     expect(tex.text).toContain('\\begin{itemize}');
     expect(tex.text).toContain('\\href{https://github.com/acme/app/pull/1}{PR \\#1}');
     expect((await agent.get('/api/export/resume.pdf')).status).toBe(404);

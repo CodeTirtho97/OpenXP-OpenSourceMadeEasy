@@ -18,6 +18,8 @@ const schema = z.object({
   ADMIN_GITHUB_IDS: z.string().default('').transform(parseAdminIds),
   /** Only used by `npm run calibrate`; the app itself uses each user's own OAuth token. */
   GITHUB_TOKEN: z.string().optional(),
+  /** Where "Request Pro" emails go (shown on the Plans page). Optional: blank = requests not open yet. */
+  PRO_REQUEST_EMAIL: z.preprocess((v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined), z.email('must be an email address').optional()),
 });
 
 /** "123, 456,,junk" → [123, 456]. Anything that isn't a positive integer is ignored. */

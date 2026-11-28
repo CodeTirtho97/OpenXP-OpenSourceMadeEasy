@@ -83,15 +83,12 @@ test('marks commit claims as unverified', async () => {
   expect(screen.getByRole('link', { name: 'Commit abcdef1 Fix typo' })).toBeInTheDocument()
 })
 
-test('exports: Markdown for everyone, LaTeX only on Pro', async () => {
+test('exports: Markdown and LaTeX for everyone, with no Pro gate', async () => {
   mockApi(routes([pr()]))
-  const { unmount } = renderWithProviders(<PullRequests />)
-  expect(await screen.findByRole('link', { name: 'Export Markdown' })).toHaveAttribute('href', '/api/export/resume.md')
-  expect(screen.getByText('LaTeX (Pro)')).toBeInTheDocument()
-  unmount()
-  mockApi(routes([pr()], { '/api/plan': { body: { ...planFixture, plan: 'pro', limits: { ...planFixture.limits, resumeFormats: ['md', 'tex'] } } } }))
   renderWithProviders(<PullRequests />)
-  expect(await screen.findByRole('link', { name: 'Export LaTeX' })).toHaveAttribute('href', '/api/export/resume.tex')
+  expect(await screen.findByRole('link', { name: 'Export Markdown' })).toHaveAttribute('href', '/api/export/resume.md')
+  expect(screen.getByRole('link', { name: 'Export LaTeX' })).toHaveAttribute('href', '/api/export/resume.tex')
+  expect(screen.queryByText(/\(Pro\)/)).not.toBeInTheDocument()
 })
 
 test('claims a commit and shows why it was refused', async () => {

@@ -145,7 +145,16 @@ const githubSchema = z.object({ botLogins: z.array(z.string()), claimCommentPatt
 
 const url = z.url();
 const techDocsSchema = z.record(z.string(), z.object({ docs: url, reference: url.optional(), testing: z.array(url).optional(), note: z.string().optional() }));
-const learningSchema = z.array(z.object({ title: z.string(), url, tag: z.string() }));
+const learningSchema = z.array(
+  z.object({
+    title: z.string(),
+    url,
+    tag: z.string(),
+    /** One line on what you get from it (shown on the Wiki). */
+    blurb: z.string().optional(),
+    kind: z.enum(['guide', 'interactive', 'book', 'docs', 'tool', 'practice', 'course']).optional(),
+  }),
+);
 const programsSchema = z.array(z.object({ name: z.string(), url, who: z.string(), window: z.string(), notes: z.string() }));
 const templatesSchema = z.array(z.object({ id: z.string(), title: z.string(), when: z.string(), text: z.string() }));
 

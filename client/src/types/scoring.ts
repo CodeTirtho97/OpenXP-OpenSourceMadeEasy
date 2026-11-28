@@ -22,12 +22,45 @@ export interface ScoringConfig {
   bonusRepeatRepoFactor: number
 }
 
+export interface ClassifierSummary {
+  weights: { labels: number; text: number; discussion: number; repoSize: number }
+  labelValues: Record<string, number>
+  noLabelDefault: number
+  maintainerOverrides: Record<string, Tier>
+  hardKeywords: string[]
+  health: { weights: { recency: number; reply: number; merge: number; community: number }; hideBelow: number; recentDays: number; staleDays: number }
+}
+
 export interface LevelsResponse {
   levels: {
     levels: LevelConfig[]
     taskExamples: Record<string, Record<Tier, string>>
   }
   scoring: ScoringConfig
+  classifier: ClassifierSummary
+}
+
+export interface ClassifyRequest {
+  labels: string[]
+  body: string
+  commentsCount: number
+  stars: number
+  contributorsCount: number | null
+  isPractice?: boolean
+}
+
+/** The real classifier's answer, step by step (POST /api/classify/preview). */
+export interface ClassifyResponse {
+  labels: string[]
+  parts: { labels: number; text: number; discussion: number; repoSize: number }
+  complexity: number
+  score: number
+  slot: number
+  level: number
+  tier: Tier
+  source: 'AUTO' | 'MAINTAINER'
+  isDocsOnly: boolean
+  basePoints: number
 }
 
 export interface PreviewRequest {

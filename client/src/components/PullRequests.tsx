@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { claimCommit, fetchPrs, syncPrs, updatePr } from '../api/prs'
-import { usePlan } from '../hooks/useMe'
 import type { PullRequestSummary } from '../types/prs'
 import { TIERS, TIER_LABEL, type Tier } from '../types/scoring'
 import { ago } from '../utils/format'
@@ -105,7 +104,6 @@ function CommitClaim() {
 /** Pull requests: sync, scores, resume bullets, exports (plan §13.2–13.3). */
 export default function PullRequests() {
   const queryClient = useQueryClient()
-  const { data: plan } = usePlan()
   const prs = useQuery({ queryKey: ['prs'], queryFn: fetchPrs })
   const sync = useMutation({
     mutationFn: syncPrs,
@@ -113,7 +111,6 @@ export default function PullRequests() {
   })
   const merged = (prs.data?.prs ?? []).filter((p) => p.state === 'MERGED')
   const open = (prs.data?.prs ?? []).filter((p) => p.state === 'OPEN')
-  const texAllowed = plan?.limits.resumeFormats.includes('tex') ?? false
 
   return (
     <section aria-labelledby="prs-title" className="space-y-4">
@@ -131,15 +128,9 @@ export default function PullRequests() {
           <a href="/api/export/resume.md" className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
             Export Markdown
           </a>
-          {texAllowed ? (
-            <a href="/api/export/resume.tex" className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
-              Export LaTeX
-            </a>
-          ) : (
-            <span className="rounded-md border border-dashed border-slate-300 px-3 py-1.5 text-slate-400 dark:border-slate-700" title="LaTeX export is a Pro feature">
-              LaTeX (Pro)
-            </span>
-          )}
+          <a href="/api/export/resume.tex" className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
+            Export LaTeX
+          </a>
         </div>
       </div>
 

@@ -336,7 +336,7 @@ clear error).
     { "level": 3, "name": "Fixer",      "minPoints": 300,  "points": { "EASY": 50,  "MEDIUM": 80,  "HARD": 120 } },
     { "level": 4, "name": "Builder",    "minPoints": 700,  "points": { "EASY": 100, "MEDIUM": 150, "HARD": 220 } },
     { "level": 5, "name": "Specialist", "minPoints": 1500, "points": { "EASY": 150, "MEDIUM": 250, "HARD": 350 } },
-    { "level": 6, "name": "Core",       "minPoints": 3000, "points": { "EASY": 300, "MEDIUM": 450, "HARD": 650 } },
+    { "level": 6, "name": "Architect",  "minPoints": 3000, "points": { "EASY": 300, "MEDIUM": 450, "HARD": 650 } },
     { "level": 7, "name": "Expert",     "minPoints": 6000, "points": { "EASY": 500, "MEDIUM": 700, "HARD": 1000 } }
   ],
   "taskExamples": {

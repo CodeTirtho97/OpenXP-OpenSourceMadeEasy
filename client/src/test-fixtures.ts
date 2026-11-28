@@ -28,4 +28,19 @@ export const levelsFixture: LevelsResponse = {
     bonusFirstPrInNewOrg: 25,
     bonusRepeatRepoFactor: 1,
   },
+  classifier: {
+    weights: { labels: 0.4, text: 0.3, discussion: 0.15, repoSize: 0.15 },
+    labelValues: { typo: 0, docs: 5, 'good-first-issue': 15, bug: 45, enhancement: 65, security: 90 },
+    noLabelDefault: 50,
+    maintainerOverrides: { 'difficulty-easy': 'EASY', 'size-s': 'EASY', 'size-l': 'HARD' },
+    hardKeywords: ['race condition', 'memory leak'],
+    health: { weights: { recency: 0.3, reply: 0.25, merge: 0.25, community: 0.2 }, hideBelow: 30, recentDays: 30, staleDays: 90 },
+  },
+}
+
+/** A plans response (GET /api/config/plans). */
+export const plansFixture = {
+  free: { freshFetchesPerDay: 10, maxLanguagesPerSearch: 2, maxActiveClaims: 5, maxSavedPresets: 0, prSyncsPerDay: 3, gsocRefreshesPerDay: 1, resumeFormats: ['md', 'tex'], apiRequestsPerMinute: 60 },
+  pro: { freshFetchesPerDay: 100, maxLanguagesPerSearch: 10, maxActiveClaims: null, maxSavedPresets: 20, prSyncsPerDay: 50, gsocRefreshesPerDay: 20, resumeFormats: ['md', 'tex'], apiRequestsPerMinute: 180 },
+  requestEmail: 'pro-requests@example.com' as string | null,
 }

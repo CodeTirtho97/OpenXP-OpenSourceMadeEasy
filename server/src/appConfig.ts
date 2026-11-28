@@ -11,6 +11,8 @@ export interface AppConfig {
   /** Public origin of the app, e.g. http://localhost:5173 (CSRF checks, redirects). */
   appOrigin: string;
   adminIds: number[];
+  /** Where "Request Pro" emails go; undefined = requests not open yet. */
+  proRequestEmail?: string;
 }
 
 export function appConfigFromEnv(env: Env): AppConfig {
@@ -23,5 +25,6 @@ export function appConfigFromEnv(env: Env): AppConfig {
     callbackUrl: env.GITHUB_CALLBACK_URL,
     appOrigin: env.APP_ORIGIN,
     adminIds: env.ADMIN_GITHUB_IDS,
+    proRequestEmail: env.PRO_REQUEST_EMAIL,
   };
 }

@@ -39,6 +39,12 @@ describe('parseEnv', () => {
   it('rejects a short session secret', () => {
     expect(() => parseEnv({ ...validEnv, SESSION_SECRET: 'short' })).toThrow(/SESSION_SECRET/);
   });
+  it('PRO_REQUEST_EMAIL is optional: blank means "not set", a bad address is rejected', () => {
+    expect(parseEnv(validEnv).PRO_REQUEST_EMAIL).toBeUndefined();
+    expect(parseEnv({ ...validEnv, PRO_REQUEST_EMAIL: '   ' }).PRO_REQUEST_EMAIL).toBeUndefined();
+    expect(parseEnv({ ...validEnv, PRO_REQUEST_EMAIL: ' admin@example.com ' }).PRO_REQUEST_EMAIL).toBe('admin@example.com');
+    expect(() => parseEnv({ ...validEnv, PRO_REQUEST_EMAIL: 'not-an-email' })).toThrow(/PRO_REQUEST_EMAIL/);
+  });
 });
 
 describe('parseAdminIds', () => {

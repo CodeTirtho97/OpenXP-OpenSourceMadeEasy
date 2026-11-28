@@ -15,7 +15,7 @@ export default function CopyButton({ text, label = 'Copy' }: { text: string; lab
   }
 
   return (
-    <button type="button" onClick={copy} className="rounded-md border border-slate-300 px-2.5 py-1 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800" aria-live="polite">
+    <button type="button" onClick={copy} className="rounded-md border border-line-strong px-2.5 py-1 text-xs text-muted transition-colors hover:border-accent hover:text-accent" aria-live="polite">
       {state === 'copied' ? 'Copied ✓' : state === 'failed' ? 'Select and copy it by hand' : label}
     </button>
   )

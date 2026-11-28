@@ -13,6 +13,8 @@ const prSchema = new Schema(
     claimId: { type: Schema.Types.ObjectId },
     verified: { type: Boolean, default: true },
     isDocsOnly: { type: Boolean, default: false },
+    /** Merged by its own author: tracked, but scores 0 (a merge only proves the work when someone else makes it). */
+    selfMerged: { type: Boolean, default: false },
     filesChanged: { type: Number },
     additions: { type: Number },
     deletions: { type: Number },

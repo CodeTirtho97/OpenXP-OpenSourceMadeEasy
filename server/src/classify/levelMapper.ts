@@ -19,6 +19,14 @@ const TIERS: Tier[] = ['EASY', 'MEDIUM', 'HARD'];
  *  3. A maintainer difficulty label overrides the tier (never the level).
  *  4. Practice repos are always L1 EASY.
  */
+/** Stretches C from `slotRange` to 0–100 and picks the slot (0 = L1 EASY … 20 = L7 HARD). */
+export function slotFor(C: number, cfg: ClassifierConfig = classifierConfig, levels: LevelsConfig = levelsConfig): { score: number; slot: number } {
+  const slotCount = levels.levels.length * 3;
+  const { minC, maxC } = cfg.slotRange;
+  const score = Number.isFinite(C) ? Math.min(100, Math.max(0, ((C - minC) / (maxC - minC)) * 100)) : 0;
+  return { score, slot: Math.min(slotCount - 1, Math.floor((score / 100) * slotCount)) };
+}
+
 export function mapLevel(
   C: number,
   labels: string[],
@@ -26,10 +34,7 @@ export function mapLevel(
   cfg: ClassifierConfig = classifierConfig,
   levels: LevelsConfig = levelsConfig,
 ): LevelResult {
-  const slotCount = levels.levels.length * 3;
-  const { minC, maxC } = cfg.slotRange;
-  const score = Number.isFinite(C) ? Math.min(100, Math.max(0, ((C - minC) / (maxC - minC)) * 100)) : 0;
-  const slot = Math.min(slotCount - 1, Math.floor((score / 100) * slotCount));
+  const { slot } = slotFor(C, cfg, levels);
   let level = Math.floor(slot / 3) + 1;
   let tier: Tier = TIERS[slot % 3];
   let source: LevelResult['source'] = 'AUTO';

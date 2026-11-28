@@ -1,30 +1,43 @@
+import { ArrowUpRight, Sparkles, Star } from 'lucide-react'
 import type { FeedIssue } from '../types/feed'
 import TierBadge from './TierBadge'
+import Card from './ui/Card'
+import LevelBadge from './ui/LevelBadge'
+import XpTag from './ui/XpTag'
 
 /** A compact issue suggestion for the dashboard (the full card lives on Explore). */
 export default function SuggestionCard({ issue }: { issue: FeedIssue }) {
   return (
-    <li className="flex flex-col rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900" data-testid="suggestion">
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        {issue.repo.fullName} · ⭐ {issue.repo.stars.toLocaleString()}
+    <Card as="li" interactive className="group flex flex-col p-4" data-testid="suggestion">
+      <p className="flex items-center gap-2 font-mono text-[11px] text-muted">
+        <span className="truncate">{issue.repo.fullName}</span>
+        <span className="ml-auto inline-flex shrink-0 items-center gap-0.5">
+          <Star aria-hidden className="h-3 w-3" />
+          {issue.repo.stars.toLocaleString()}
+        </span>
       </p>
-      <a href={issue.url} target="_blank" rel="noreferrer" className="mt-1 font-semibold hover:text-indigo-600 hover:underline dark:hover:text-indigo-400">
-        {issue.title}
+      <a href={issue.url} target="_blank" rel="noreferrer" className="mt-2 flex items-start gap-1 font-semibold leading-snug transition-colors hover:text-accent">
+        <span>{issue.title}</span>
+        <ArrowUpRight aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-0 transition-all group-hover:opacity-100" />
       </a>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-indigo-600 px-2 py-0.5 font-semibold text-white">L{issue.level}</span>
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-xs">
+        <span className="inline-flex items-center gap-1 font-mono font-semibold text-level" title={`Level ${issue.level} issue`}>
+          <LevelBadge level={issue.level} size="sm" />
+          <span className="sr-only">Level {issue.level}</span>
+        </span>
         <TierBadge tier={issue.tier} />
-        <span className="font-semibold text-indigo-700 dark:text-indigo-300">{issue.effectivePoints} XP</span>
+        <XpTag points={issue.effectivePoints} className="ml-auto" />
       </div>
       {issue.whyChips.length > 0 && (
-        <p className="mt-2 flex flex-wrap gap-1 text-xs">
+        <p className="mt-3 flex flex-wrap items-center gap-1 border-t border-dashed border-line pt-3 text-xs">
+          <Sparkles aria-hidden className="h-3 w-3 text-accent" />
           {issue.whyChips.map((w) => (
-            <span key={w} className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <span key={w} className="rounded-md bg-accent-soft px-1.5 py-0.5 text-accent">
               {w}
             </span>
           ))}
         </p>
       )}
-    </li>
+    </Card>
   )
 }

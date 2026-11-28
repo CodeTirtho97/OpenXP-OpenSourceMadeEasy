@@ -136,6 +136,8 @@ async function doSync(user: SyncUser, gh: GitHubClient, opts: { now?: Date; star
           title: pull.title,
           state,
           mergedAt: pull.merged_at ? new Date(pull.merged_at) : null,
+          // Merged by its own author? Then nobody else accepted the work (scores 0, still tracked)
+          selfMerged: Boolean(pull.merged_at && pull.merged_by?.login && pull.merged_by.login.toLowerCase() === user.login.toLowerCase()),
           additions: pull.additions,
           deletions: pull.deletions,
           filesChanged: pull.changed_files,

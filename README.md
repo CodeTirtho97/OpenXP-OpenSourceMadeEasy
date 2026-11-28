@@ -19,8 +19,8 @@ OpenXP is **read-only toward GitHub**: it never comments, opens PRs, stars or as
   Top 3 picks, a contribution heatmap and the GSoC beginner meter.
 - **Tracker:** claim or save issues and follow them from first comment to merged PR. PR sync detects your
   merges and awards XP automatically (once, never twice).
-- **Learn:** guides, programs (GSoC, GSSoC, C4GT), copyable message templates and a per-repo docs panel.
-- **Resume export:** your merged PRs as Markdown (Free) or LaTeX (Pro).
+- **Wiki** (`/wiki`, formerly Learn): four chapters (understand open source; a Git, GitHub and command-line toolkit; practise and find issues; communicate), resource cards with official site icons, a "write it right" guide to the three key messages with copyable templates, programs (GSoC, GSSoC, C4GT), and a per-repo docs panel.
+- **Resume export:** your merged PRs as ready-made resume lines, in Markdown or LaTeX, free for everyone.
 
 ## Architecture
 
@@ -129,9 +129,12 @@ Backend = `server/src`, frontend = `client/src`.
 | Database connection, size report | `db.ts`, `dbStats.ts` | — |
 | HTTP routes, middleware order, errors | `app.ts`, `routes/*` | — |
 | Request logs and request ids | `middleware/requestLog.ts` | — |
-| Page frame: header, navigation, footer, error page | — | `components/Layout.tsx`, `components/ErrorBoundary.tsx`, routes in `App.tsx` |
+| Page frame: header, navigation, footer, error page | — | `components/Layout.tsx`, `components/AccountMenu.tsx`, `components/Footer.tsx`, `components/ErrorBoundary.tsx`, routes in `App.tsx` |
 | Calling the API, error codes | — | `api/client.ts`, `api/*` |
-| Styling | — | Tailwind classes in components, `index.css` |
+| Styling: colours, fonts, animations (both themes) | — | design tokens and keyframes in `index.css` |
+| Shared UI pieces (buttons, cards, badges, progress bars, toggles) | — | `components/ui/*` |
+| Dark/light theme toggle | — | `hooks/useTheme.ts`, `components/ui/ThemeToggle.tsx`, start-up script in `index.html` |
+| Home (landing) page sections | — | `pages/Home.tsx`, `components/home/*` |
 | **Accounts and plans** | | |
 | Sign in with GitHub, sign out | `auth/oauth.ts`, `auth/session.ts` | `pages/Login.tsx`, sign-out in `components/Layout.tsx` |
 | Who is signed in, page guards | `auth/middleware.ts` | `hooks/useMe.ts`, `components/RequireAuth.tsx` |
@@ -153,15 +156,16 @@ Backend = `server/src`, frontend = `client/src`.
 | Repo health | `classify/health.ts` | — |
 | XP for a merged PR, levels | `scoring/points.ts`, `scoring/levels.ts`, `config/scoring.json`, `config/levels.json` | — |
 | Awarding XP once, re-scoring | `scoring/award.ts`, `scoring/history.ts` | — |
-| "How points work" page | `routes/points.ts` | `pages/HowItWorks.tsx`, `components/PointsCalculator.tsx` |
+| "How points work" page (game-loop ring, short version, "how do we know you did it" (award flow), price tag (base XP), power-ups and penalties ("what changes the number"), level path, field guides in a two-column modal (`components/ui/GuideModal.tsx`): how issues are rated, rulebook, XP engine) | `routes/points.ts` (`/config/levels`, `/points/preview`, `/classify/preview`) | `pages/HowItWorks.tsx`, `components/scoring/*` |
+| Plans page (Free vs Pro, "Request Pro" email form), plans teaser on Home | `routes/points.ts` (`publicPlans`), `config/plans.json`, `PRO_REQUEST_EMAIL` in `.env` | `pages/Plans.tsx`, `components/plans/*`, `components/home/PlansTeaser.tsx`, `components/UpgradePrompt.tsx` |
 | **Features** | | |
 | Explore: search, filters, sorting, cards | `routes/search.ts`, `routes/issues.ts`, `feed/*`, `suggest/fit.ts` | `pages/Explore.tsx`, `components/FeedFilters.tsx`, `components/IssueCard.tsx`, `hooks/useViewParams.ts` |
 | Saved and recent filters | `routes/presets.ts` | `components/SavedFilters.tsx` |
 | Dashboard suggestions, starter path | `suggest/suggestions.ts`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/SuggestionCard.tsx` |
 | Claims and the Tracker | `tracker/claims.ts`, `routes/claims.ts` | `pages/Tracker.tsx` |
-| PR sync, commit claims, resume export | `tracker/prSync.ts`, `tracker/commitClaim.ts`, `tracker/export.ts`, `routes/prs.ts` | `components/PullRequests.tsx` |
+| PR sync, commit claims, resume export (self-merged PRs and commits in your own repos score 0) | `tracker/prSync.ts`, `tracker/commitClaim.ts`, `tracker/export.ts`, `routes/prs.ts` | `components/PullRequests.tsx` |
 | GSoC meter, heatmap, streaks | `tracker/progress.ts` | `components/ProgressWidgets.tsx` |
-| Learn hub, docs panel | `routes/resources.ts`, `resources/docsLinks.ts`, `config/{learning-resources,programs,templates,tech-docs}.json` | `pages/Learn.tsx`, `components/DocsPanel.tsx` |
+| Wiki (resources with `blurb`/`kind`), docs panel | `routes/resources.ts`, `resources/docsLinks.ts`, `config/{learning-resources,programs,templates,tech-docs}.json` | `pages/Wiki.tsx`, `components/wiki/*`, `components/DocsPanel.tsx` |
 | **Build and deploy** | `.github/workflows/ci.yml`, `render.yaml`, `scripts/backup.sh` | `vite.config.ts` |
 
 ## Troubleshooting

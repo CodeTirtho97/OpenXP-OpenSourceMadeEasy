@@ -2,66 +2,162 @@
   {
     "title": "How to Contribute to Open Source",
     "url": "https://opensource.guide/how-to-contribute/",
-    "tag": "start-here"
-  },
-  {
-    "title": "GitHub Docs: Contributing to a project",
-    "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project",
-    "tag": "github"
-  },
-  {
-    "title": "GitHub Docs: About pull requests",
-    "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
-    "tag": "github"
-  },
-  {
-    "title": "GitHub Skills (interactive courses)",
-    "url": "https://skills.github.com/",
-    "tag": "github"
-  },
-  {
-    "title": "Learn Git Branching",
-    "url": "https://learngitbranching.js.org/",
-    "tag": "git"
-  },
-  {
-    "title": "Oh Shit, Git!?!",
-    "url": "https://ohshitgit.com/",
-    "tag": "git"
-  },
-  {
-    "title": "Pro Git book",
-    "url": "https://git-scm.com/book/en/v2",
-    "tag": "git"
-  },
-  {
-    "title": "How to Write a Git Commit Message",
-    "url": "https://cbea.ms/git-commit/",
-    "tag": "etiquette"
-  },
-  {
-    "title": "Conventional Commits",
-    "url": "https://www.conventionalcommits.org/",
-    "tag": "etiquette"
-  },
-  {
-    "title": "Semantic Versioning",
-    "url": "https://semver.org/",
-    "tag": "etiquette"
-  },
-  {
-    "title": "Choose a License",
-    "url": "https://choosealicense.com/",
-    "tag": "etiquette"
+    "tag": "start-here",
+    "kind": "guide",
+    "blurb": "Why people contribute, how projects are run, and how to make your first contribution."
   },
   {
     "title": "freeCodeCamp: How to contribute to open source (resource list)",
     "url": "https://github.com/freeCodeCamp/how-to-contribute-to-open-source",
-    "tag": "start-here"
+    "tag": "start-here",
+    "kind": "guide",
+    "blurb": "A curated list of articles, videos and tips for first-time contributors."
+  },
+  {
+    "title": "Your Code of Conduct",
+    "url": "https://opensource.guide/code-of-conduct/",
+    "tag": "start-here",
+    "kind": "guide",
+    "blurb": "How projects set expectations for behaviour, and what that means for you."
+  },
+  {
+    "title": "Choose a License",
+    "url": "https://choosealicense.com/",
+    "tag": "start-here",
+    "kind": "tool",
+    "blurb": "The common open-source licences, and what each one allows."
+  },
+  {
+    "title": "Semantic Versioning",
+    "url": "https://semver.org/",
+    "tag": "start-here",
+    "kind": "docs",
+    "blurb": "What version numbers like 2.4.1 mean, and when each part changes."
+  },
+  {
+    "title": "Learn Git Branching",
+    "url": "https://learngitbranching.js.org/",
+    "tag": "git",
+    "kind": "interactive",
+    "blurb": "Visual puzzles in your browser for branches, merges and rebases."
+  },
+  {
+    "title": "Oh Shit, Git!?!",
+    "url": "https://ohshitgit.com/",
+    "tag": "git",
+    "kind": "guide",
+    "blurb": "Plain-English fixes for the Git mistakes everyone makes."
+  },
+  {
+    "title": "Pro Git book",
+    "url": "https://git-scm.com/book/en/v2",
+    "tag": "git",
+    "kind": "book",
+    "blurb": "The free, complete book on Git, from the basics to how it works inside."
+  },
+  {
+    "title": "How to Write a Git Commit Message",
+    "url": "https://cbea.ms/git-commit/",
+    "tag": "git",
+    "kind": "guide",
+    "blurb": "Seven rules for commit messages that maintainers are happy to read."
+  },
+  {
+    "title": "Conventional Commits",
+    "url": "https://www.conventionalcommits.org/",
+    "tag": "git",
+    "kind": "docs",
+    "blurb": "A simple format for commit messages, like fix: and feat:, used by many projects."
+  },
+  {
+    "title": "GitHub Skills (interactive courses)",
+    "url": "https://skills.github.com/",
+    "tag": "github",
+    "kind": "interactive",
+    "blurb": "Short hands-on courses that run inside real GitHub repositories."
+  },
+  {
+    "title": "GitHub Docs: Contributing to a project",
+    "url": "https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project",
+    "tag": "github",
+    "kind": "docs",
+    "blurb": "Fork a repository, make a change and open a pull request, step by step."
+  },
+  {
+    "title": "GitHub Docs: About pull requests",
+    "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests",
+    "tag": "github",
+    "kind": "docs",
+    "blurb": "What a pull request is, and what happens to it after you open one."
+  },
+  {
+    "title": "GitHub Docs: Writing with Markdown",
+    "url": "https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax",
+    "tag": "github",
+    "kind": "docs",
+    "blurb": "Headings, lists, code blocks and links for your issues and pull requests."
+  },
+  {
+    "title": "The Missing Semester of Your CS Education",
+    "url": "https://missing.csail.mit.edu/",
+    "tag": "cli",
+    "kind": "course",
+    "blurb": "MIT's short course on the shell, editors and the everyday tools classes skip."
+  },
+  {
+    "title": "The Linux command line for beginners",
+    "url": "https://ubuntu.com/tutorials/command-line-for-beginners",
+    "tag": "cli",
+    "kind": "guide",
+    "blurb": "Your first hour in the terminal: moving around, files and commands."
   },
   {
     "title": "First Contributions (practice repo)",
     "url": "https://github.com/firstcontributions/first-contributions",
-    "tag": "practice"
+    "tag": "practice",
+    "kind": "practice",
+    "blurb": "Add your name to a file and open your first pull request, with step-by-step instructions."
+  },
+  {
+    "title": "Good First Issue",
+    "url": "https://goodfirstissue.dev/",
+    "tag": "find-issues",
+    "kind": "tool",
+    "blurb": "Beginner-friendly issues from popular projects, gathered in one place."
+  },
+  {
+    "title": "Up For Grabs",
+    "url": "https://up-for-grabs.net/",
+    "tag": "find-issues",
+    "kind": "tool",
+    "blurb": "Projects that set aside tasks specifically for new contributors."
+  },
+  {
+    "title": "Asking good questions",
+    "url": "https://jvns.ca/blog/good-questions/",
+    "tag": "communication",
+    "kind": "guide",
+    "blurb": "Julia Evans on asking questions that get you useful answers, fast."
+  },
+  {
+    "title": "How To Ask Questions The Smart Way",
+    "url": "http://www.catb.org/~esr/faqs/smart-questions.html",
+    "tag": "communication",
+    "kind": "guide",
+    "blurb": "The classic, blunt guide to asking technical questions well."
+  },
+  {
+    "title": "Bug writing guidelines",
+    "url": "https://bugzilla.mozilla.org/page.cgi?id=bug-writing.html",
+    "tag": "communication",
+    "kind": "guide",
+    "blurb": "Mozilla's guide to bug reports that a maintainer can actually reproduce."
+  },
+  {
+    "title": "Google's code review practices",
+    "url": "https://google.github.io/eng-practices/",
+    "tag": "communication",
+    "kind": "guide",
+    "blurb": "How Google reviews code, and how to make your changes easy to review."
   }
 ]

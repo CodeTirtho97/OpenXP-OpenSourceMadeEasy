@@ -30,3 +30,5 @@ services:
         sync: false # https://<your-domain>
       - key: ADMIN_GITHUB_IDS
         sync: false
+      - key: PRO_REQUEST_EMAIL
+        sync: false

@@ -1,20 +1,33 @@
+import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { scrollToTop } from '../utils/scroll'
 import { useQueryClient } from '@tanstack/react-query'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { BookOpen, Compass, Crown, Gauge, House, LayoutDashboard, Menu, SquareKanban, X, type LucideProps } from 'lucide-react'
 import { logout } from '../api/account'
 import { useMe } from '../hooks/useMe'
-import PlanBadge from './PlanBadge'
-import UsageMeter from './UsageMeter'
+import { cx } from '../utils/cx'
+import AccountMenu from './AccountMenu'
 import ErrorBoundary from './ErrorBoundary'
+import Footer from './Footer'
+import Logo from './ui/Logo'
+import ThemeToggle from './ui/ThemeToggle'
+import GitHubMark from './ui/GitHubMark'
+import { buttonClass } from './ui/buttonClass'
 
-const link = ({ isActive }: { isActive: boolean }) =>
-  `rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-    isActive ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800'
-  }`
+type Item = { to: string; label: string; icon: ComponentType<LucideProps>; end?: boolean }
+
+const navLink = ({ isActive }: { isActive: boolean }) =>
+  cx(
+    'group flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-all',
+    isActive ? 'bg-bg text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg',
+  )
 
 export default function Layout() {
   const { me } = useMe()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
 
   async function signOut() {
     await logout().catch(() => undefined)
@@ -22,87 +35,93 @@ export default function Layout() {
     navigate('/')
   }
 
+  const items: Item[] = me
+    ? [
+        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/explore', label: 'Explore', icon: Compass },
+        { to: '/tracker', label: 'Tracker', icon: SquareKanban },
+        { to: '/how-it-works', label: 'Scoring', icon: Gauge },
+        { to: '/wiki', label: 'Wiki', icon: BookOpen },
+      ]
+    : [
+        { to: '/', label: 'Home', icon: House, end: true },
+        { to: '/how-it-works', label: 'Scoring', icon: Gauge },
+        { to: '/wiki', label: 'Wiki', icon: BookOpen },
+        { to: '/plans', label: 'Plans', icon: Crown },
+      ]
+  // A new page opens at its top (the old scroll position would otherwise carry over)
+  const lastPath = useRef(pathname)
+  useEffect(() => {
+    if (lastPath.current === pathname) return
+    lastPath.current = pathname
+    scrollToTop()
+  }, [pathname])
+
+  // Closes the phone menu; a link to the page you're on glides back to its top
+  const close = (to?: string) => {
+    setMenuOpen(false)
+    if (to === pathname) scrollToTop(true)
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <NavLink to={me ? '/dashboard' : '/'} className="flex items-baseline gap-2">
-            <span className="text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">OpenXP</span>
-            <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400">Open Source. Made Fun.</span>
+    <div className="app-backdrop flex min-h-screen flex-col bg-bg text-fg">
+      <header className="sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-md">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+          <NavLink to={me ? '/dashboard' : '/'} className="group flex shrink-0 items-center gap-2.5" onClick={() => close(me ? '/dashboard' : '/')}>
+            <Logo />
+            <span className="flex flex-col leading-none">
+              <span className="text-lg font-bold tracking-tight">OpenXP</span>
+              <span className="mt-0.5 hidden font-mono text-[10px] text-muted sm:inline">Open Source. Made Fun.</span>
+            </span>
           </NavLink>
 
-          <nav className="flex flex-wrap gap-1" aria-label="Main">
-            {me ? (
-              <NavLink to="/dashboard" className={link}>
-                Dashboard
-              </NavLink>
-            ) : (
-              <NavLink to="/" end className={link}>
-                Home
-              </NavLink>
+          {/* One pill of links: centred on desktop, a dropdown on phones */}
+          <nav
+            aria-label="Main"
+            className={cx(
+              'md:static md:mx-auto md:flex md:flex-row md:items-center md:gap-0.5 md:rounded-xl md:border md:border-line md:bg-surface/70 md:p-1 md:shadow-none',
+              menuOpen ? 'absolute inset-x-0 top-full flex flex-col gap-1 border-b border-line bg-surface p-3 shadow-xl' : 'hidden',
             )}
-            {me && (
-              <NavLink to="/explore" className={link}>
-                Explore
+          >
+            {items.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className={navLink} title={item.label} onClick={() => close(item.to)}>
+                <item.icon aria-hidden className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                {/* Icon-only on tablets, labelled on phones (menu) and desktops */}
+                <span className="md:sr-only lg:not-sr-only">{item.label}</span>
               </NavLink>
-            )}
-            {me && (
-              <NavLink to="/tracker" className={link}>
-                Tracker
-              </NavLink>
-            )}
-            <NavLink to="/how-it-works" className={link}>
-              How points work
-            </NavLink>
-            <NavLink to="/learn" className={link}>
-              Learn
-            </NavLink>
-            {me && (
-              <NavLink to="/settings" className={link}>
-                Settings
-              </NavLink>
-            )}
-            {me?.isAdmin && (
-              <NavLink to="/admin" className={link}>
-                Admin
-              </NavLink>
-            )}
+            ))}
           </nav>
 
-          {me ? (
-            <div className="flex items-center gap-3">
-              <div className="hidden md:block">
-                <UsageMeter />
-              </div>
-              <PlanBadge plan={me.plan} />
-              <img src={me.avatarUrl} alt="" className="h-8 w-8 rounded-full border border-slate-200 dark:border-slate-700" />
-              <span className="hidden text-sm font-medium sm:inline">{me.login}</span>
-              <button type="button" onClick={signOut} className="rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800">
-                Sign out
-              </button>
-            </div>
-          ) : (
-            <NavLink to="/login" className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-700 dark:bg-white dark:text-slate-900">
-              Sign in
-            </NavLink>
-          )}
+          <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <ThemeToggle />
+            {me ? (
+              <AccountMenu me={me} onSignOut={signOut} />
+            ) : (
+              <NavLink to="/login" className={buttonClass('primary', 'sm', 'py-1.5')}>
+                <GitHubMark className="h-3.5 w-3.5" />
+                Sign in
+              </NavLink>
+            )}
+            <button
+              type="button"
+              className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted md:hidden"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              {menuOpen ? <X aria-hidden className="h-4 w-4" /> : <Menu aria-hidden className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+
+      <main key={pathname} className="mx-auto w-full max-w-6xl flex-1 animate-fade-up px-4 py-10">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
       </main>
-      <footer className="mx-auto flex max-w-5xl flex-wrap gap-4 border-t border-slate-200 px-4 py-6 text-xs text-slate-500 dark:border-slate-800">
-        <span>OpenXP · Open Source. Made Fun.</span>
-        <NavLink to="/privacy" className="hover:underline">
-          Privacy
-        </NavLink>
-        <NavLink to="/terms" className="hover:underline">
-          Terms
-        </NavLink>
-        <span>Read-only: OpenXP never posts to GitHub for you.</span>
-      </footer>
+
+      <Footer signedIn={Boolean(me)} />
     </div>
   )
 }

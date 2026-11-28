@@ -21,7 +21,7 @@ describe('effectivePlan', () => {
 
 describe('limitsFor', () => {
   it('gives free users the published limits', () => {
-    expect(limitsFor('free')).toMatchObject({ freshFetchesPerDay: 10, maxLanguagesPerSearch: 2, maxActiveClaims: 5, resumeFormats: ['md'] });
+    expect(limitsFor('free')).toMatchObject({ freshFetchesPerDay: 10, maxLanguagesPerSearch: 2, maxActiveClaims: 5, resumeFormats: ['md', 'tex'] });
   });
   it('gives pro more and admin unlimited (null)', () => {
     expect(limitsFor('pro').freshFetchesPerDay).toBe(100);

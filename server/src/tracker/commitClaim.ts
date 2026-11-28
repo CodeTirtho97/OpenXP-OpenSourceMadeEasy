@@ -39,6 +39,10 @@ export async function claimCommit(user: { _id: Types.ObjectId; login: string; le
   if (commit.author?.login?.toLowerCase() !== user.login.toLowerCase()) throw new CommitClaimError(403, 'NOT_YOUR_COMMIT', 'That commit was authored by someone else.');
 
   const repo = await gh.getRepo(owner, name);
+  // In a repo you own or administer you can put commits on the default branch yourself, so nobody else
+  // accepted the work. (GitHub reports your permissions with your own token, which also covers your orgs.)
+  if (repo.owner?.login?.toLowerCase() === user.login.toLowerCase() || repo.permissions?.admin)
+    throw new CommitClaimError(403, 'OWN_REPO', "Commits in a repo you own or administer don't earn XP. Open a pull request in someone else's project instead.");
   const compare = await gh.compareCommits(owner, name, repo.default_branch, commit.sha);
   if (compare.status !== 'behind' && compare.status !== 'identical')
     throw new CommitClaimError(409, 'NOT_ON_DEFAULT_BRANCH', `That commit is not on ${repo.default_branch} yet.`);

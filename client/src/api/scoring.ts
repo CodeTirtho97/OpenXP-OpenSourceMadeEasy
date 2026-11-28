@@ -1,4 +1,19 @@
-import type { LevelsResponse, PreviewRequest, PreviewResponse } from '../types/scoring'
+import type { ClassifyRequest, ClassifyResponse, LevelsResponse, PreviewRequest, PreviewResponse } from '../types/scoring'
+import type { PlanLimits } from '../types/user'
+
+/** Runs the real issue classifier on example input (public, pure). */
+export async function previewClassify(body: ClassifyRequest): Promise<ClassifyResponse> {
+  const res = await fetch('/api/classify/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  if (!res.ok) throw new Error(`Could not classify (${res.status})`)
+  return res.json()
+}
+
+/** What Free and Pro include (public). null = unlimited. */
+export async function fetchPlans(): Promise<{ free: PlanLimits; pro: PlanLimits; /** Where Pro requests go (PRO_REQUEST_EMAIL); null = not open yet */ requestEmail: string | null }> {
+  const res = await fetch('/api/config/plans')
+  if (!res.ok) throw new Error(`Could not load plans (${res.status})`)
+  return res.json()
+}
 
 export async function fetchLevels(): Promise<LevelsResponse> {
   const res = await fetch('/api/config/levels')

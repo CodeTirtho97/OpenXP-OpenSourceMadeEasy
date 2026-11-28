@@ -33,7 +33,7 @@ export const planFixture: PlanInfo = {
     maxSavedPresets: 0,
     prSyncsPerDay: 3,
     gsocRefreshesPerDay: 1,
-    resumeFormats: ['md'],
+    resumeFormats: ['md', 'tex'],
     apiRequestsPerMinute: 60,
   },
   usage: { freshFetches: 3, prSyncs: 0, gsocRefreshes: 0 },

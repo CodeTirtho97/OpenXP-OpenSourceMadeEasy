@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import Layout from './Layout'
@@ -18,44 +18,87 @@ function renderLayout(route = '/how-it-works') {
   )
 }
 
+const openAccountMenu = async () => fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }))
+
 test('shows the brand, tagline and highlights the current page', async () => {
   mockApi(signedOut)
   renderLayout()
-  expect(screen.getByText('OpenXP')).toBeInTheDocument()
-  expect(screen.getByText('Open Source. Made Fun.')).toBeInTheDocument()
+  const header = screen.getByRole('banner')
+  expect(within(header).getByText('OpenXP')).toBeInTheDocument()
+  expect(within(header).getByText('Open Source. Made Fun.')).toBeInTheDocument()
   expect(screen.getByText('scoring')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'How points work' })).toHaveAttribute('aria-current', 'page')
+  expect(within(header).getByRole('link', { name: 'Scoring' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('signed out: offers Sign in and hides account links', async () => {
   mockApi(signedOut)
   renderLayout()
   expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+  expect(screen.queryByRole('button', { name: 'Account menu' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument()
 })
 
-test('signed in: shows avatar, login, plan badge, usage and account links (no Admin for non-admins)', async () => {
+test('signed in: the account menu shows login, plan badge, usage and account links (no Admin for non-admins)', async () => {
   mockApi(signedIn())
   renderLayout()
-  expect(await screen.findByText('alice')).toBeInTheDocument()
-  expect(screen.getByText('Free')).toBeInTheDocument()
-  expect(await screen.findByText('7 of 10 fresh searches left today')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Settings' })).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Dashboard' })).toBeInTheDocument()
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  await openAccountMenu()
+  const menu = screen.getByRole('menu')
+  expect(within(menu).getByText('alice')).toBeInTheDocument()
+  expect(within(menu).getByText('Free')).toBeInTheDocument()
+  expect(await within(menu).findByText('7 of 10 fresh searches left today')).toBeInTheDocument()
+  expect(within(menu).getByRole('menuitem', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+  expect(within(menu).queryByRole('menuitem', { name: 'Admin' })).not.toBeInTheDocument()
 })
 
 test('admins also get the Admin link and badge', async () => {
   mockApi({ ...signedIn({ ...meFixture, plan: 'admin', isAdmin: true }), '/api/plan': { body: { plan: 'admin', limits: { freshFetchesPerDay: null }, usage: { freshFetches: 0 }, resetsAt: '' } } })
   renderLayout()
-  expect(await screen.findByRole('link', { name: 'Admin' })).toBeInTheDocument()
-  expect(screen.getAllByText('Admin').length).toBeGreaterThanOrEqual(2) // nav link + badge
-  expect(await screen.findByText('Unlimited searches')).toBeInTheDocument()
+  await openAccountMenu()
+  const menu = screen.getByRole('menu')
+  expect(within(menu).getByRole('menuitem', { name: 'Admin' })).toHaveAttribute('href', '/admin')
+  expect(within(menu).getAllByText('Admin')).toHaveLength(2) // menu link + plan badge
+  expect(await within(menu).findByText('Unlimited searches')).toBeInTheDocument()
+})
+
+test('the account menu closes on Escape', async () => {
+  mockApi(signedIn())
+  renderLayout()
+  await openAccountMenu()
+  expect(screen.getByRole('menu')).toBeInTheDocument()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(screen.queryByRole('menu')).not.toBeInTheDocument()
 })
 
 test('Sign out calls the API and returns home', async () => {
   const api = mockApi({ ...signedIn(), 'POST /api/auth/logout': { body: { ok: true } } })
   renderLayout()
-  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+  await openAccountMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
   await waitFor(() => expect(api.mock.calls.some(([url, init]) => url === '/api/auth/logout' && init?.method === 'POST')).toBe(true))
+})
+
+test('the theme toggle switches between dark and light and remembers the choice', () => {
+  mockApi(signedOut)
+  document.documentElement.classList.add('dark')
+  renderLayout()
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }))
+  expect(document.documentElement.classList.contains('dark')).toBe(false)
+  expect(localStorage.getItem('openxp-theme')).toBe('light')
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }))
+  expect(document.documentElement.classList.contains('dark')).toBe(true)
+  expect(localStorage.getItem('openxp-theme')).toBe('dark')
+})
+
+test('plans are one click away: in the nav for visitors, in the account menu when signed in', async () => {
+  mockApi(signedOut)
+  const { unmount } = renderLayout()
+  expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Plans' })).toHaveAttribute('href', '/plans')
+  unmount()
+  mockApi(signedIn())
+  renderLayout()
+  await openAccountMenu()
+  expect(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Compare plans' })).toHaveAttribute('href', '/plans')
+  expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: 'Plans' })).not.toBeInTheDocument()
 })

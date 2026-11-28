@@ -28,7 +28,7 @@ test('shows the plan and its limits with today’s usage', async () => {
   renderWithProviders(<Settings />)
   expect(await screen.findByText('Fresh GitHub searches per day')).toBeInTheDocument()
   expect(screen.getByText(/3 used/)).toBeInTheDocument()
-  expect(screen.getByText('Markdown')).toBeInTheDocument()
+  expect(screen.getByText('Markdown, LaTeX')).toBeInTheDocument()
   expect(screen.getByText(/granted by the admin/)).toBeInTheDocument()
 })
 

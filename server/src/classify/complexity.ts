@@ -56,13 +56,27 @@ function repoSizeScore(repo: ComplexityRepo, cfg: ClassifierConfig): number {
   );
 }
 
+/** The four signals (each 0–100, before weighting) that make up the complexity score. */
+export interface ComplexityParts {
+  labels: number;
+  text: number;
+  discussion: number;
+  repoSize: number;
+}
+
+export function complexityParts(issue: ComplexityIssue, repo: ComplexityRepo, cfg: ClassifierConfig = classifierConfig): ComplexityParts {
+  return {
+    labels: labelScore(issue.labels, cfg),
+    text: textScore(issue.body ?? '', cfg),
+    discussion: discussionScore(issue, cfg),
+    repoSize: repoSizeScore(repo, cfg),
+  };
+}
+
 /** Estimated difficulty of an issue, 0 (trivial) to 100 (very hard). Pure; weights come from classifier.json. */
 export function complexity(issue: ComplexityIssue, repo: ComplexityRepo, cfg: ClassifierConfig = classifierConfig): number {
   const w = cfg.weights;
-  const c =
-    w.labels * labelScore(issue.labels, cfg) +
-    w.text * textScore(issue.body ?? '', cfg) +
-    w.discussion * discussionScore(issue, cfg) +
-    w.repoSize * repoSizeScore(repo, cfg);
+  const p = complexityParts(issue, repo, cfg);
+  const c = w.labels * p.labels + w.text * p.text + w.discussion * p.discussion + w.repoSize * p.repoSize;
   return clamp(c, 0, 100);
 }

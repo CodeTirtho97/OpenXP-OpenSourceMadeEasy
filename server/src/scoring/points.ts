@@ -22,7 +22,8 @@ export interface LockedPoints {
 }
 
 export interface PointsInput {
-  pr: { mergedAt?: Date | null; isDocsOnly: boolean };
+  /** selfMerged: GitHub says the PR was merged by its own author (no one else reviewed it). */
+  pr: { mergedAt?: Date | null; isDocsOnly: boolean; selfMerged?: boolean };
   locked: LockedPoints;
   repo: { fullName: string; owner: string; stars: number; isPractice: boolean };
   history: PointsHistory;
@@ -34,7 +35,7 @@ export interface PointsBreakdown {
   belowLevel: boolean;
   belowLevelFactor: number;
   bonuses: { name: string; points: number }[];
-  /** Why a PR scored 0 (or was limited), e.g. NOT_MERGED, DOCS_ONLY_ABOVE_LEVEL_2, EASY_PER_REPO_CAP. */
+  /** Why a PR scored 0 (or was limited), e.g. NOT_MERGED, SELF_MERGED, DOCS_ONLY_ABOVE_LEVEL_2, EASY_PER_REPO_CAP. */
   capsApplied: string[];
 }
 
@@ -58,6 +59,8 @@ export function calculatePoints(input: PointsInput, cfg: ScoringConfig = scoring
   });
 
   if (!pr.mergedAt) return zero('NOT_MERGED');
+  // A merge is the proof of work only when someone else made it: self-merged PRs are tracked but score 0
+  if (pr.selfMerged) return zero('SELF_MERGED');
 
   if (repo.isPractice) {
     if (history.practiceScored >= cfg.practiceRepoMaxScored) return zero('PRACTICE_REPO_CAP');
