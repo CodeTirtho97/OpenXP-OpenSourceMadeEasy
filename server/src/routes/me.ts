@@ -3,20 +3,23 @@ import type { Store } from 'express-session';
 import { z } from 'zod';
 import type { AppConfig } from '../appConfig.js';
 import { revokeGitHubToken } from '../auth/oauth.js';
-import { destroyUserSessions, SESSION_COOKIE } from '../auth/session.js';
+import { countOtherSessions, destroyOtherSessions, destroyUserSessions, SESSION_COOKIE } from '../auth/session.js';
 import { decryptToken } from '../auth/tokenCrypto.js';
 import { PullRequest } from '../models/PullRequest.js';
 import { Claim } from '../models/Claim.js';
 import { UsageCounter } from '../models/UsageCounter.js';
 import { User } from '../models/User.js';
 import { progress } from '../scoring/levels.js';
+import { TECH, WORK } from '../suggest/interests.js';
 
 const patchSchema = z
   .object({
     preferredLangs: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
     weeklyGoal: z.number().int().min(0).max(100).optional(),
-    /** Hide the first-run welcome checklist. */
-    onboardingDismissed: z.literal(true).optional(),
+    preferredTech: z.array(z.enum(TECH)).max(TECH.length).optional(),
+    preferredWork: z.array(z.enum(WORK)).max(WORK.length).optional(),
+    /** Hide (true) or bring back (false) the first-run welcome checklist. */
+    onboardingDismissed: z.boolean().optional(),
   })
   .strict();
 
@@ -32,6 +35,8 @@ export function publicUser(req: Request) {
     isAdmin: req.plan === 'admin',
     planExpiresAt: u.planExpiresAt ?? null,
     preferredLangs: u.preferredLangs,
+    preferredTech: u.preferredTech ?? [],
+    preferredWork: u.preferredWork ?? [],
     weeklyGoal: u.weeklyGoal,
     totalPoints: u.totalPoints,
     level: u.level,
@@ -62,9 +67,41 @@ export function meRouter(cfg: AppConfig, store: Store): Router {
     if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', error: 'Invalid settings', issues: parsed.error.issues });
     const { onboardingDismissed, ...fields } = parsed.data;
     Object.assign(req.user!, fields);
-    if (onboardingDismissed) req.user!.onboardingDismissedAt = new Date();
+    if (onboardingDismissed === true) req.user!.onboardingDismissedAt = new Date();
+    if (onboardingDismissed === false) req.user!.onboardingDismissedAt = undefined;
     await req.user!.save();
     res.json({ ...publicUser(req), onboarding: await onboarding(req) });
+  });
+
+  /** Other places the user is signed in (for "Sign out on all other devices"). */
+  router.get('/sessions', async (req, res) => {
+    res.json({ others: await countOtherSessions(store, req.user!.id as string, req.sessionID) });
+  });
+
+  /** Signs the user out on every other device and browser; this one stays signed in. */
+  router.delete('/sessions/others', async (req, res) => {
+    res.json({ ended: await destroyOtherSessions(store, req.user!.id as string, req.sessionID) });
+  });
+
+  /** Everything stored about the user, as one JSON file (never tokens). */
+  router.get('/export', async (req, res) => {
+    const u = req.user!;
+    const [claims, prs, usage] = await Promise.all([
+      Claim.find({ userId: u._id }).select('-_id -__v -userId').lean(),
+      PullRequest.find({ userId: u._id }).select('-_id -__v -userId').lean(),
+      UsageCounter.find({ userId: u._id }).select('-_id -__v -userId -expireAt').lean(),
+    ]);
+    const data = {
+      exportedAt: new Date().toISOString(),
+      about: 'Everything OpenXP stores about you. Your GitHub token is never included.',
+      profile: publicUser(req),
+      settings: { preferredLangs: u.preferredLangs, preferredTech: u.preferredTech, preferredWork: u.preferredWork, weeklyGoal: u.weeklyGoal, savedFilters: u.presets, tutorialHidden: Boolean(u.onboardingDismissedAt) },
+      claims,
+      pullRequests: prs,
+      dailyUsage: usage,
+    };
+    res.setHeader('Content-Disposition', `attachment; filename="openxp-${u.login}-${data.exportedAt.slice(0, 10)}.json"`);
+    res.type('application/json').send(JSON.stringify(data, null, 2));
   });
 
   /** Deletes the account and everything linked to it. The body must repeat the user's login. */

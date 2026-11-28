@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n server,client \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev": "concurrently -n server,client \"npm --prefix server run dev\" \"node scripts/wait-for-port.mjs 4000 && npm --prefix client run dev\"",
     "build": "npm --prefix server run build && npm --prefix client run build",
     "start": "npm --prefix server start",
     "test": "npm --prefix server test && npm --prefix client test",

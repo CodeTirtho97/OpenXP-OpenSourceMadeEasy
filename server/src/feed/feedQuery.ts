@@ -1,6 +1,7 @@
 import type { Types } from 'mongoose';
 import { z } from 'zod';
 import { classifierConfig, levelsConfig } from '../config/index.js';
+import { WORK, WORK_MATCH } from '../suggest/interests.js';
 
 export const SORTS = ['recommended', 'points', 'newest', 'active', 'reply', 'mergeRate', 'competition', 'stars'] as const;
 export type SortKey = (typeof SORTS)[number];
@@ -19,6 +20,8 @@ const num = (min: number, max: number) => z.coerce.number().min(min).max(max).op
 export const feedParamsSchema = z.object({
   searchKey: z.string().min(1),
   sort: z.enum(SORTS).default('recommended'),
+  /** Sort direction; ascending when left out ("recommended" is always best match first) */
+  dir: z.enum(['asc', 'desc']).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
   size: z.coerce.number().int().min(1).max(50).default(20),
   levels: list.pipe(z.array(z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(levelsConfig.levels.length)))),
@@ -37,6 +40,8 @@ export const feedParamsSchema = z.object({
   hasContributing: bool,
   aiPolicy: list.pipe(z.array(z.enum(['NONE', 'MENTIONED', 'UNKNOWN']))),
   tech: list,
+  /** Kinds of work (docs | bugs | features | tests | cleanup), matched by label the same way the ranking does. */
+  work: list.pipe(z.array(z.enum(WORK))),
   /** Repo primary language (a view filter, unlike the search's languages). */
   languages: list,
   showEasier: bool.transform((v) => v ?? false),
@@ -88,6 +93,7 @@ export function buildFeedFilter(p: FeedParams, ctx: { userLevel: number; repoIds
   if (p.hasContributing !== undefined) and.push({ 'repo.hasContributing': p.hasContributing });
   if (p.aiPolicy.length) and.push({ 'repo.aiPolicy': { $in: p.aiPolicy } });
   if (p.tech.length) and.push({ 'repo.detectedTech': { $in: p.tech } });
+  if (p.work.length) and.push({ $or: p.work.flatMap((w) => [{ labels: { $in: WORK_MATCH[w].labels } }, ...(WORK_MATCH[w].docsOnly ? [{ isDocsOnly: true }] : [])]) });
   if (p.languages.length) and.push({ 'repo.primaryLanguage': { $in: p.languages } });
   if (ctx.excludeIssueIds?.length) and.push({ _id: { $nin: ctx.excludeIssueIds } });
   return { $and: and };
@@ -119,6 +125,7 @@ export function hasViewFilters(p: FeedParams): boolean {
       p.hasContributing !== undefined ||
       p.aiPolicy.length ||
       p.tech.length ||
+      p.work.length ||
       p.languages.length,
   );
 }

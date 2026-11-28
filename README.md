@@ -117,6 +117,10 @@ also makes the first request slow). Run one instance: per-user locks and the job
   scheduled CI workflow, or upgrade Atlas to a tier with automated backups. Restore with
   `mongorestore --uri "$MONGODB_URI" --gzip --archive=<file>`.
 - **Granting Pro:** Admin page (`/admin`); there is no billing yet.
+- **Control center:** the Admin page (`/admin`) shows the health of each system, today's numbers, a daily log
+  (one summary per UTC day, written just after midnight, kept a year), and errors, downtime and restarts (kept 90 days).
+  It's read-only and checks only when opened or refreshed. Behind it: a 5-minute heartbeat (one tiny write); downtime
+  is found at the next start from the gap since the last heartbeat; at most 30 errors are stored per hour.
 
 ## Code map (what to change where)
 
@@ -133,15 +137,17 @@ Backend = `server/src`, frontend = `client/src`.
 | Calling the API, error codes | — | `api/client.ts`, `api/*` |
 | Styling: colours, fonts, animations (both themes) | — | design tokens and keyframes in `index.css` |
 | Shared UI pieces (buttons, cards, badges, progress bars, toggles) | — | `components/ui/*` |
-| Dark/light theme toggle | — | `hooks/useTheme.ts`, `components/ui/ThemeToggle.tsx`, start-up script in `index.html` |
+| Theme (dark / light / match system) and "Calmer animations" | — | `hooks/useTheme.ts`, `hooks/useCalm.ts`, `components/ui/ThemeToggle.tsx`, start-up script in `index.html`, `.calm` rules in `index.css` |
 | Home (landing) page sections | — | `pages/Home.tsx`, `components/home/*` |
 | **Accounts and plans** | | |
 | Sign in with GitHub, sign out | `auth/oauth.ts`, `auth/session.ts` | `pages/Login.tsx`, sign-out in `components/Layout.tsx` |
 | Who is signed in, page guards | `auth/middleware.ts` | `hooks/useMe.ts`, `components/RequireAuth.tsx` |
-| Profile, settings, onboarding, delete account | `routes/me.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/Welcome.tsx` |
+| Profile, settings, onboarding, delete account, data export, signing out other devices | `routes/me.ts` (`/export`, `/sessions`), `auth/session.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/settings/*` (one file per section; `autosave.tsx`, `HelpTip.tsx`), `components/Welcome.tsx` |
 | Plan limits (Free / Pro / Admin), who is Admin | `config/plans.json`, `plans/plans.ts`, `ADMIN_GITHUB_IDS` | `components/PlanBadge.tsx` |
 | Daily quotas and usage | `plans/quota.ts`, `models/UsageCounter.ts`, `routes/plan.ts` | `components/UsageMeter.tsx`, `components/UpgradePrompt.tsx` |
-| Granting Pro | `routes/admin.ts` | `pages/Admin.tsx` |
+| Granting Pro | `routes/admin.ts` | `pages/Admin.tsx`, `components/admin/Players.tsx` |
+| Admin control center: system checks, today so far, daily log, incidents | `monitor/checks.ts`, `monitor/control.ts`, `monitor/daily.ts`, `routes/admin.ts` (`GET /api/admin/control`) | `pages/Admin.tsx`, `components/admin/*` |
+| Recording errors, downtime and restarts; the heartbeat | `monitor/events.ts`, `monitor/heartbeat.ts`, `models/SystemEvent.ts`, `models/SystemState.ts`, `models/DailyReport.ts` | — |
 | Security: CSRF, rate limits, encrypted tokens | `auth/middleware.ts`, `auth/rateLimits.ts`, `auth/tokenCrypto.ts` | — |
 | Privacy and terms text | — | `pages/Legal.tsx` |
 | **GitHub data** | | |
@@ -162,6 +168,8 @@ Backend = `server/src`, frontend = `client/src`.
 | Explore: search, filters, sorting, cards | `routes/search.ts`, `routes/issues.ts`, `feed/*`, `suggest/fit.ts` | `pages/Explore.tsx`, `components/FeedFilters.tsx`, `components/IssueCard.tsx`, `hooks/useViewParams.ts` |
 | Saved and recent filters | `routes/presets.ts` | `components/SavedFilters.tsx` |
 | Dashboard suggestions, starter path | `suggest/suggestions.ts`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/SuggestionCard.tsx` |
+| How well an issue fits a player (languages, plus optional frameworks/tools and kinds of work) | `suggest/fit.ts`, `suggest/interests.ts` | `components/settings/StackSection.tsx` |
+| Language and tool logos (Devicon, MIT, stored locally) | — | `public/tech/*.svg`, `components/settings/TechLogo.tsx` |
 | Claims and the Tracker | `tracker/claims.ts`, `routes/claims.ts` | `pages/Tracker.tsx` |
 | PR sync, commit claims, resume export (self-merged PRs and commits in your own repos score 0) | `tracker/prSync.ts`, `tracker/commitClaim.ts`, `tracker/export.ts`, `routes/prs.ts` | `components/PullRequests.tsx` |
 | GSoC meter, heatmap, streaks | `tracker/progress.ts` | `components/ProgressWidgets.tsx` |

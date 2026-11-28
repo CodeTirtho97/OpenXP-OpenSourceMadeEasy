@@ -13,6 +13,9 @@ const userSchema = new Schema(
     planExpiresAt: { type: Date },
     preferredLangs: { type: [String], default: [] },
     weeklyGoal: { type: Number, default: 1, min: 0 },
+    // Settings → Your stack: optional frameworks/tools and kinds of work (suggest/interests.ts)
+    preferredTech: { type: [String], default: [] },
+    preferredWork: { type: [String], default: [] },
     presets: { type: [new Schema({ name: String, query: String }, { _id: false })], default: [] },
     totalPoints: { type: Number, default: 0 },
     level: { type: Number, default: 1 },

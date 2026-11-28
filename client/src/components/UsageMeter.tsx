@@ -16,7 +16,7 @@ export default function UsageMeter({ compact = false }: { compact?: boolean }) {
 
   const left = Math.max(0, limit - data.usage.freshFetches)
   return (
-    <span className="inline-flex items-center gap-2 font-mono text-xs text-muted" title="Fresh GitHub searches reset at 00:00 UTC">
+    <span className="inline-flex items-center gap-2 font-mono text-xs text-muted">
       {!compact && (
         <span className="flex items-center gap-[3px]" aria-hidden>
           <Radar className={`mr-1 h-3.5 w-3.5 ${left === 0 ? 'text-danger' : 'text-accent'}`} />

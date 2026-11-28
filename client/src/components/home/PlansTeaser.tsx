@@ -1,3 +1,4 @@
+import { retryUnlessClientError } from '../../api/client'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ArrowRight, Crown, Scale, Sparkles } from 'lucide-react'
@@ -8,7 +9,7 @@ const show = (n: number | null | undefined) => (n === null ? '∞' : n === 0 ? '
 
 /** Free vs Pro in three numbers, with a link to the full comparison. */
 export default function PlansTeaser() {
-  const { data } = useQuery({ queryKey: ['plans-config'], queryFn: fetchPlans, staleTime: Infinity, retry: false })
+  const { data } = useQuery({ queryKey: ['plans-config'], queryFn: fetchPlans, staleTime: Infinity, retry: retryUnlessClientError })
   const free = data?.free
   const pro = data?.pro
   const rows: [string, number | null | undefined, number | null | undefined][] = [

@@ -18,6 +18,10 @@ export interface Me {
   isAdmin: boolean
   planExpiresAt: string | null
   preferredLangs: string[]
+  /** Frameworks and tools (server ids, e.g. react, Dockerfile) */
+  preferredTech?: string[]
+  /** Kinds of work: docs | bugs | features | tests | cleanup */
+  preferredWork?: string[]
   weeklyGoal: number
   totalPoints: number
   level: number
@@ -57,5 +61,10 @@ export interface AdminUser {
   totalPoints: number
   createdAt: string
   lastLoginAt: string | null
+  lastPrSyncAt: string | null
+  /** False when the player's GitHub access was revoked or expired (they must sign in again) */
+  githubAccessOk: boolean
+  merges: number
+  openClaims: number
   usageToday: { freshFetches: number; prSyncs: number; gsocRefreshes: number }
 }

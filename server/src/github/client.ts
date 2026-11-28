@@ -127,6 +127,9 @@ export function createGitHubClient(opts: ClientOptions) {
 
     getRepo: (owner: string, repo: string) => guard(() => octokit.rest.repos.get({ owner, repo })).then((r) => r.data),
 
+    /** This token's remaining API budget (core, search, GraphQL). Asking doesn't count against the limit. */
+    getRateLimit: () => guard(() => octokit.rest.rateLimit.get()).then((r) => r.data.resources),
+
     getIssue: (owner: string, repo: string, issue_number: number) =>
       guard(() => octokit.rest.issues.get({ owner, repo, issue_number })).then((r) => r.data),
   };

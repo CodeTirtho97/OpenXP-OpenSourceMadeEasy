@@ -1,39 +1,48 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { ApiError } from '../api/client'
+import { CircleAlert, Eraser, HeartPulse, Languages, Layers, Star, type LucideProps } from 'lucide-react'
+import { updateMe } from '../api/account'
+import { fetchClaims } from '../api/claims'
+import { ApiError, retryUnlessClientError } from '../api/client'
 import { fetchFeed } from '../api/feed'
 import { fetchSearchStatus, startSearch } from '../api/search'
-import FeedFilters from '../components/FeedFilters'
+import ActiveFilters from '../components/explore/ActiveFilters'
+import { NotFetchedYet, StartHere } from '../components/explore/ExploreEmpty'
+import ExploreHero from '../components/explore/ExploreHero'
+import FiltersDrawer from '../components/explore/FiltersDrawer'
+import ResultsBar from '../components/explore/ResultsBar'
+import Pagination from '../components/explore/Pagination'
+import MissionSearch, { type SearchCost } from '../components/explore/MissionSearch'
+import SearchProgress from '../components/explore/SearchProgress'
 import IssueCard from '../components/IssueCard'
-import SavedFilters from '../components/SavedFilters'
 import UpgradePrompt from '../components/UpgradePrompt'
-import UsageMeter from '../components/UsageMeter'
+import Skeleton from '../components/dashboard/Skeleton'
 import { useMe, usePlan } from '../hooks/useMe'
+import { useRecordRecentFilters } from '../hooks/useRecentFilters'
 import { useViewParams, VIEW_KEYS } from '../hooks/useViewParams'
 import type { WidenSuggestion } from '../types/feed'
 import type { SearchFilters, SearchStatus } from '../types/search'
+import { cx } from '../utils/cx'
+import { filterChips } from '../utils/filterLabels'
 
-const POPULAR = ['JavaScript', 'TypeScript', 'Python', 'Java', 'Go', 'Rust', 'C++', 'C#', 'Ruby', 'PHP', 'Kotlin']
-const STAR_PRESETS = [10, 100, 1000, 5000]
-const STEP_TEXT: Record<string, string> = {
-  queued: 'Waiting for a free slot…',
-  repos: 'Finding active repositories…',
-  issues: 'Collecting open, unassigned issues…',
-  details: 'Checking repo health and maintainer reply times…',
-  competition: 'Checking who else wants to work on them…',
-  classify: 'Sorting issues by level and difficulty…',
+/** Issues per page. */
+const PAGE_SIZE = 30
+const WIDEN: Record<WidenSuggestion, { text: string; icon: ComponentType<LucideProps> }> = {
+  clearFilters: { text: 'Clear the filters', icon: Eraser },
+  showEasier: { text: 'Include easier levels (50% XP)', icon: Layers },
+  showLowHealth: { text: 'Include low-health repos', icon: HeartPulse },
+  minStars: { text: 'Search smaller repos too', icon: Star },
+  languages: { text: 'Add another language to the search', icon: Languages },
 }
-const WIDEN_TEXT: Record<WidenSuggestion, string> = {
-  clearFilters: 'Clear the filters',
-  showEasier: 'Include easier levels (50% XP)',
-  showLowHealth: 'Include low-health repos',
-  minStars: 'Search smaller repos too',
-  languages: 'Add another language to the search',
-}
-const field = 'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900'
 
-const splitList = (v: string | null) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : [])
+const splitList = (v: string | null) =>
+  v
+    ? v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : []
 const isRunning = (s?: SearchStatus) => s?.status === 'PENDING' || s?.status === 'RUNNING'
 
 /** The search's own filters (languages, minStars, topics) live in the URL; setting them keeps view filters. */
@@ -54,27 +63,50 @@ function useSearchFilters(): [SearchFilters | null, (f: SearchFilters) => void] 
   return [filters, set]
 }
 
+/** A notice in the page's tones: warn (amber) or danger (red). */
+function Notice({ tone, alert = false, children }: { tone: 'warn' | 'danger'; alert?: boolean; children: ReactNode }) {
+  return (
+    <p
+      role={alert ? 'alert' : undefined}
+      className={cx('flex animate-fade-up items-start gap-3 rounded-2xl border p-4 text-sm', tone === 'warn' ? 'border-warn/40 bg-warn-soft/60' : 'border-danger/40 bg-danger-soft/60')}
+    >
+      <CircleAlert aria-hidden className={cx('mt-0.5 h-4 w-4 shrink-0', tone === 'warn' ? 'text-warn' : 'text-danger')} />
+      <span>{children}</span>
+    </p>
+  )
+}
+
+/**
+ * Explore: search GitHub for open issues by language, then narrow them with view filters (only our database is re-queried).
+ * Hero (level + plan loadout) → search console → live fetch progress → filters | results.
+ */
 export default function Explore() {
   const { me } = useMe()
   const { data: plan } = usePlan()
   const queryClient = useQueryClient()
   const [filters, setFilters] = useSearchFilters()
   const view = useViewParams()
+  useRecordRecentFilters(view.viewQuery)
   const maxLangs = plan?.limits.maxLanguagesPerSearch ?? null
   const formRef = useRef<HTMLFormElement>(null)
+  const resultsRef = useRef<HTMLElement>(null)
+  const [drawer, setDrawer] = useState(false)
+  const closeDrawer = useCallback(() => setDrawer(false), [])
 
   // Search form (starts from the URL, else the user's preferred languages)
   const [languages, setLanguages] = useState<string[]>(filters?.languages ?? (me?.preferredLangs ?? []).slice(0, maxLangs ?? 2))
   const [minStars, setMinStars] = useState(filters?.minStars ?? 100)
-  const [topics, setTopics] = useState((filters?.topics ?? []).join(', '))
+  const [topics, setTopics] = useState<string[]>(filters?.topics ?? [])
 
-  // The profile may still be loading on first render: prefill the user's languages once it arrives
-  const prefilled = useRef(Boolean(filters))
+  // Until the player picks languages here (or opens a search link), the form follows their Settings languages:
+  // filled in once the profile loads, and updated when they change them in Settings (this tab or another)
+  const touched = useRef(Boolean(filters))
+  const mine = useMemo(() => me?.preferredLangs ?? [], [me?.preferredLangs])
   useEffect(() => {
-    if (prefilled.current || !me) return
-    prefilled.current = true
-    setLanguages((current) => (current.length ? current : me.preferredLangs.slice(0, maxLangs ?? 2)))
-  }, [me, maxLangs])
+    if (touched.current || !me) return
+    setLanguages(mine.slice(0, maxLangs ?? 2))
+  }, [me, mine, maxLangs])
+  const saveMine = useMutation({ mutationFn: (add: string[]) => updateMe({ preferredLangs: [...mine, ...add] }), onSuccess: (user) => queryClient.setQueryData(['me'], { user }) })
 
   const status = useQuery({
     queryKey: ['search-status', filters],
@@ -82,6 +114,12 @@ export default function Explore() {
     enabled: Boolean(filters),
     refetchInterval: (q) => (isRunning(q.state.data) ? 2000 : false),
   })
+
+  // What running the current selection would cost: a status lookup is free and never starts a fetch
+  const picked = useMemo<SearchFilters>(() => ({ languages, minStars, topics }), [languages, minStars, topics])
+  const pickedStatus = useQuery({ queryKey: ['search-status', picked], queryFn: () => fetchSearchStatus(picked), enabled: languages.length > 0, staleTime: 30_000, retry: retryUnlessClientError })
+  const limit = plan?.limits.freshFetchesPerDay ?? null
+  const cost: SearchCost = { free: pickedStatus.data?.free, limit, left: limit === null || !plan ? null : Math.max(0, limit - plan.usage.freshFetches) }
 
   const run = useMutation({
     mutationFn: ({ f, force }: { f: SearchFilters; force: boolean }) => startSearch(f, force),
@@ -96,13 +134,22 @@ export default function Explore() {
   const searchKey = s?.searchKey
 
   // The feed: changing a view filter only re-queries our database, never GitHub
+  const feedParams = useMemo(() => {
+    const q = new URLSearchParams(view.apiParams)
+    q.set('size', String(PAGE_SIZE))
+    return q
+  }, [view.apiParams])
   const feed = useQuery({
-    queryKey: ['feed', searchKey, view.apiParams.toString()],
-    queryFn: () => fetchFeed(searchKey!, view.apiParams),
+    queryKey: ['feed', searchKey, feedParams.toString()],
+    queryFn: () => fetchFeed(searchKey!, feedParams),
     enabled: Boolean(searchKey && s?.hasResults),
     placeholderData: keepPreviousData,
     refetchInterval: isRunning(s) ? 4000 : false, // early results refine while a fetch runs
   })
+
+  // Claim slots: when they're all in use, cards say so instead of failing on click
+  const claims = useQuery({ queryKey: ['claims'], queryFn: fetchClaims, staleTime: 30_000, retry: retryUnlessClientError })
+  const claimsFull = claims.data && claims.data.limit !== null && claims.data.active >= claims.data.limit ? claims.data.limit : null
 
   const finished = s?.status === 'DONE' ? s.fetchedAt : null
   useEffect(() => {
@@ -114,12 +161,7 @@ export default function Explore() {
 
   function submit(e?: FormEvent, override?: Partial<SearchFilters>) {
     e?.preventDefault()
-    const f: SearchFilters = {
-      languages,
-      minStars,
-      topics: topics.split(',').map((t) => t.trim()).filter(Boolean),
-      ...override,
-    }
+    const f: SearchFilters = { languages, minStars, topics, ...override }
     setFilters(f)
     run.mutate({ f, force: false })
   }
@@ -135,164 +177,129 @@ export default function Explore() {
     } else formRef.current?.scrollIntoView?.({ behavior: 'smooth' })
   }
 
-  const toggleLang = (lang: string) =>
+  function goToPage(p: number) {
+    view.setPage(p)
+    resultsRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  }
+
+  const toggleLang = (lang: string) => {
+    touched.current = true
     setLanguages((l) => (l.includes(lang) ? l.filter((x) => x !== lang) : maxLangs !== null && l.length >= maxLangs ? l : [...l, lang]))
-  const choices = [...new Set([...(me?.preferredLangs ?? []), ...POPULAR, ...languages])]
+  }
   const data = feed.data
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.size)) : 1
+  // A list is showing but the scan settings above no longer match it
+  const sameSet = (x: string[], y: string[]) => x.length === y.length && x.every((v) => y.some((w) => w.toLowerCase() === v.toLowerCase()))
+  const changed = Boolean(filters && s?.hasResults && (!sameSet(languages, filters.languages) || minStars !== filters.minStars || !sameSet(topics, filters.topics)))
+  const activeCount = filterChips(view.viewQuery).length
+  const refreshing = feed.isFetching && feed.isPlaceholderData
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">Explore</h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300">Open, unassigned issues at your level. Results are shared, so popular searches are instant.</p>
+    <div className="space-y-8">
+      {me && (
+        <div className="pb-[clamp(1rem,4vw,3rem)]">
+          <ExploreHero me={me} />
         </div>
-        <UsageMeter />
-      </header>
+      )}
 
-      <form ref={formRef} onSubmit={submit} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" aria-label="Search GitHub">
-        <fieldset>
-          <legend className="text-sm font-medium">
-            Languages{maxLangs !== null && <span className="font-normal text-slate-500"> (up to {maxLangs} on your plan)</span>}
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {choices.map((lang) => {
-              const selected = languages.includes(lang)
-              const blocked = !selected && maxLangs !== null && languages.length >= maxLangs
-              return (
-                <button
-                  key={lang}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={blocked}
-                  onClick={() => toggleLang(lang)}
-                  className={`rounded-full border px-3 py-1 text-sm disabled:opacity-40 ${
-                    selected ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {lang}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-
-        <div className="flex flex-wrap items-end gap-4">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Minimum stars
-            <input className={`${field} w-28`} type="number" min={0} value={minStars} onChange={(e) => setMinStars(Math.max(0, Number(e.target.value) || 0))} />
-          </label>
-          <div className="flex gap-1 pb-1">
-            {STAR_PRESETS.map((n) => (
-              <button key={n} type="button" onClick={() => setMinStars(n)} className="rounded-full border border-slate-300 px-2.5 py-0.5 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800">
-                {n.toLocaleString()}+
-              </button>
-            ))}
-          </div>
-          <label className="flex grow flex-col gap-1 text-sm font-medium">
-            Topics (optional, comma-separated)
-            <input className={field} placeholder="e.g. web, cli" value={topics} onChange={(e) => setTopics(e.target.value)} />
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={languages.length === 0 || run.isPending} className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
-            Search
-          </button>
-          {filters && s?.hasResults && !isRunning(s) && (
-            <button
-              type="button"
-              onClick={() => run.mutate({ f: filters, force: true })}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
-              title="Fetch fresh results from GitHub now (uses one of today's fresh searches)"
-            >
-              Refresh now
-            </button>
-          )}
-          <span className="text-xs text-slate-500">A new search uses one fresh search unless someone fetched it in the last few hours.</span>
-        </div>
-      </form>
+      <MissionSearch
+        changed={changed}
+        cost={cost}
+        formRef={formRef}
+        plan={plan?.plan}
+        mine={mine}
+        onSaveMine={(add) => saveMine.mutate(add)}
+        savingMine={saveMine.isPending}
+        languages={languages}
+        onToggleLang={toggleLang}
+        maxLangs={maxLangs}
+        minStars={minStars}
+        setMinStars={setMinStars}
+        topics={topics}
+        setTopics={setTopics}
+        onSubmit={submit}
+        pending={run.isPending}
+        onRefresh={filters && s?.hasResults && !isRunning(s) ? () => run.mutate({ f: filters, force: true }) : undefined}
+      />
 
       <UpgradePrompt error={run.error} />
       {run.error && !(run.error instanceof ApiError && ['QUOTA_EXCEEDED', 'PLAN_LIMIT'].includes(run.error.code)) && (
-        <p role="alert" className="text-sm text-rose-600">
+        <Notice tone="danger" alert>
           {(run.error as Error).message}
-        </p>
+        </Notice>
       )}
-
-      {s && isRunning(s) && (
-        <div role="status" className="flex items-center gap-3 rounded-lg bg-indigo-50 p-3 text-sm text-indigo-900 dark:bg-indigo-900/30 dark:text-indigo-200">
-          <span className="h-3 w-3 animate-pulse rounded-full bg-indigo-500" aria-hidden />
-          <span>
-            Fetching fresh results from GitHub. {STEP_TEXT[s.step ?? 'queued'] ?? ''} This can take a minute.
-            {s.hasResults && ' Showing what we have so far; details fill in as they arrive.'}
-          </span>
-        </div>
-      )}
+      {s && isRunning(s) && <SearchProgress status={s} />}
       {s?.status === 'FAILED' && (
-        <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-900/30 dark:text-rose-200">
+        <Notice tone="danger" alert>
           {s.error ?? 'The fetch failed.'} {s.hasResults && 'Showing the previous results.'}
-        </p>
+        </Notice>
       )}
-      {run.data?.stale && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
-          You're out of fresh searches for today, so these are the latest shared results (from {new Date(run.data.fetchedAt!).toLocaleString()}).
-        </p>
-      )}
+      {run.data?.stale && <Notice tone="warn">You're out of fresh searches for today, so these are the latest shared results (from {new Date(run.data.fetchedAt!).toLocaleString()}).</Notice>}
 
-      {!filters && <p className="text-slate-600 dark:text-slate-300">Pick a language or two and press Search.</p>}
-      {filters && s?.status === 'NONE' && !run.isPending && <p className="text-slate-600 dark:text-slate-300">No results for this search yet. Press Search to fetch them.</p>}
+      {!filters && <StartHere />}
+      {filters && s?.status === 'NONE' && !run.isPending && <NotFetchedYet onSearch={() => submit()} disabled={languages.length === 0} />}
 
       {filters && s?.hasResults && (
-        <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
-          <FeedFilters view={view} facets={data?.facets} userLevel={data?.userLevel ?? me?.level ?? 1} />
+        <section ref={resultsRef} aria-label="Results" className="!mt-[clamp(3rem,6vw,5rem)] scroll-mt-24 space-y-5">
+          {data && (data.total > 0 || activeCount > 0) && (
+            <ResultsBar view={view} total={data.total} userLevel={data.userLevel} fetchedAt={s.fetchedAt} truncated={data.truncated} activeCount={activeCount} onAllFilters={() => setDrawer(true)} />
+          )}
 
-          <section aria-label="Results" className="min-w-0 space-y-3">
-            <SavedFilters view={view} />
-            {data && (
-              <p className="text-sm text-slate-500">
-                {data.total} issue{data.total === 1 ? '' : 's'} for you at L{data.userLevel}
-                {data.truncated && ' (showing the 500 newest matches)'}
-                {s.fetchedAt && ` · updated ${new Date(s.fetchedAt).toLocaleString()}`}
-              </p>
-            )}
+          <ActiveFilters view={view} />
 
-            {data && data.widenSuggestions.length > 0 && (
-              <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200" data-testid="widen">
-                <p>Only a few issues match. Try:</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {data.widenSuggestions.map((w) => (
-                    <button key={w} type="button" onClick={() => widen(w)} className="rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs hover:bg-amber-100 dark:bg-transparent">
-                      {WIDEN_TEXT[w]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+          {data && data.widenSuggestions.length > 0 && (
+            // One slim line, at most two suggestions (the server lists the most helpful first)
+            <div className="flex animate-fade-up flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-warn/40 bg-warn-soft/30 px-4 py-2.5 text-xs" data-testid="widen">
+              <span className="font-semibold">Only a few issues match. Try:</span>
+              {data.widenSuggestions.slice(0, 2).map((w) => {
+                const { text, icon: Icon } = WIDEN[w]
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => widen(w)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-warn/50 bg-surface px-2.5 py-0.5 font-semibold transition-colors hover:border-warn hover:text-warn"
+                  >
+                    <Icon aria-hidden className="h-3 w-3" />
+                    {text}
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
-            <ul className="space-y-3">
-              {data?.issues.map((issue) => (
-                <IssueCard key={issue.id} issue={issue} />
+          {!data && feed.isPending && (
+            <ul className="space-y-4" aria-label="Loading issues…">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} as="li" className="h-64" />
               ))}
             </ul>
+          )}
 
-            {pages > 1 && (
-              <nav className="flex items-center justify-center gap-3 text-sm" aria-label="Pages">
-                <button type="button" disabled={view.page <= 1} onClick={() => view.setPage(view.page - 1)} className="rounded-md border px-3 py-1 disabled:opacity-40">
-                  Previous
-                </button>
-                <span>
-                  Page {view.page} of {pages}
-                </span>
-                <button type="button" disabled={view.page >= pages} onClick={() => view.setPage(view.page + 1)} className="rounded-md border px-3 py-1 disabled:opacity-40">
-                  Next
-                </button>
-              </nav>
-            )}
-          </section>
-        </div>
+          {data && data.issues.length === 0 && data.widenSuggestions.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-sm text-muted">
+              {activeCount > 0 ? (
+                <>
+                  No issues match these filters.{' '}
+                  <button type="button" onClick={view.clearView} className="font-semibold text-accent hover:underline">
+                    Clear filters
+                  </button>
+                </>
+              ) : (
+                'No open issues at your level in this search yet. Try other languages or a smaller repo size.'
+              )}
+            </div>
+          )}
+
+          <ul className={cx('stagger space-y-3 transition-opacity', refreshing && 'opacity-60')} aria-busy={refreshing}>
+            {data?.issues.map((issue, i) => (
+              <IssueCard key={issue.id} issue={issue} index={Math.min(i, 8)} claimsFull={claimsFull} />
+            ))}
+          </ul>
+
+          {data && data.total > 0 && <Pagination page={view.page} size={data.size} total={data.total} onPage={goToPage} />}
+        </section>
       )}
+      {drawer && <FiltersDrawer view={view} facets={data?.facets} userLevel={data?.userLevel ?? me?.level ?? 1} total={data?.total ?? null} onClose={closeDrawer} />}
     </div>
   )
 }

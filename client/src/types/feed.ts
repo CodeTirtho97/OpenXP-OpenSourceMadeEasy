@@ -52,6 +52,8 @@ export interface FeedIssue {
     aiPolicy: 'NONE' | 'MENTIONED' | 'UNKNOWN'
     isPractice: boolean
     contributingUrl: string | null
+    /** Facts about the repo for the card's Details (null when the repo record isn't available) */
+    about?: { description: string | null; contributorsCount: number | null; openIssuesCount: number | null; topics: string[]; homepage: string | null; createdAtGh: string | null } | null
   }
 }
 

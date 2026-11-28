@@ -15,6 +15,25 @@ export const CLAIM_COLUMNS: { state: ClaimState; title: string; hint: string }[]
 /** States you move by hand; the others follow your pull request automatically. */
 export const MANUAL_STATES: ClaimState[] = ['WATCHING', 'COMMENTED', 'ASSIGNED']
 
+/** Proof of each step, read from GitHub (server tracker/claimCheck.ts). */
+export interface ClaimEvidence {
+  asked: { at: string; url: string } | null
+  goAhead: { kind: 'assigned'; at: string | null } | { kind: 'reply'; at: string; url: string; by: string } | null
+  pr: {
+    repo: string
+    number: number
+    url: string
+    state: 'OPEN' | 'CLOSED' | 'MERGED'
+    review: 'APPROVED' | 'CHANGES_REQUESTED' | 'WAITING' | null
+    checks: 'passing' | 'failing' | 'running' | null
+    additions: number
+    deletions: number
+    files: number
+  } | null
+  issueOpen: boolean
+  checkedAt: string
+}
+
 export interface Claim {
   id: string
   issueId: string
@@ -23,8 +42,20 @@ export interface Claim {
   issue: { title: string; url: string; repoFullName: string; number: number; stars?: number }
   expectedPoints: number
   multiplier: number
-  live: { state: 'open' | 'closed'; isAssigned: boolean; linkedPrAttempts: number; claimComments: number; lastCheckedAt: string | null; health: number | null } | null
-  history: { state: ClaimState; at: string }[]
+  live: {
+    state: 'open' | 'closed'
+    isAssigned: boolean
+    linkedPrAttempts: number
+    claimComments: number
+    lastCheckedAt: string | null
+    health: number | null
+    /** How long this repo's maintainers usually take to reply, in hours */
+    replyHours?: number | null
+  } | null
+  /** by: 'claim' (the Claim button), 'you' (by hand), 'check' (GitHub evidence), 'sync' (PR sync) */
+  history: { state: ClaimState; at: string; by?: 'claim' | 'you' | 'check' | 'sync' }[]
+  /** What GitHub shows for each step; null until the first check */
+  evidence?: ClaimEvidence | null
   pr: {
     url: string
     number: number
@@ -35,6 +66,8 @@ export interface Claim {
     pointsBreakdown: import('./scoring').PointsBreakdown | null
     awarded: boolean
     verified: boolean
+    /** The PR says "Fixes #N", so the issue closes when it merges */
+    closesIssue?: boolean
   } | null
   createdAt: string
   updatedAt: string

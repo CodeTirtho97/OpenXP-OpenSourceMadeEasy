@@ -98,7 +98,7 @@ function LegalPage({
               {other.label}
               <ArrowRight aria-hidden className="h-3.5 w-3.5" />
             </Link>{' '}
-            · {other.text}
+            | {other.text}
           </p>
         </article>
       </div>

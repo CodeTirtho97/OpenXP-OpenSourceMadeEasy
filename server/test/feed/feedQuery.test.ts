@@ -90,6 +90,14 @@ describe('buildFeedFilter', () => {
     expect(JSON.stringify(clauses)).not.toContain('repo.health');
   });
 
+  it('a kind-of-work filter matches by label, and docs also by docs-only issues', () => {
+    expect(and({ work: 'bugs,docs' })).toContainEqual({
+      $or: [{ labels: { $in: ['bug'] } }, { labels: { $in: ['docs', 'typo'] } }, { isDocsOnly: true }],
+    });
+    expect(() => parse({ work: 'gardening' })).toThrow();
+    expect(hasViewFilters(parse({ work: 'tests' }))).toBe(true);
+  });
+
   it('knows when optional filters are active', () => {
     expect(hasViewFilters(parse({}))).toBe(false);
     expect(hasViewFilters(parse({ sort: 'stars', showEasier: 'true' }))).toBe(false); // sort/toggles aren't narrowing filters

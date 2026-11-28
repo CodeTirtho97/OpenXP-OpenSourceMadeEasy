@@ -1,7 +1,9 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { CLAIM_STATES } from '../models/Claim.js';
+import { checkClaims } from '../tracker/claimCheck.js';
 import { ClaimError, createClaim, findOwnClaim, listClaims, moveClaim } from '../tracker/claims.js';
+import { githubFailure, type PrsDeps } from './prs.js';
 
 const createSchema = z.object({ issueId: z.string().min(1), state: z.enum(['WATCHING', 'COMMENTED']).default('COMMENTED') });
 const patchSchema = z.object({ state: z.enum(CLAIM_STATES) });
@@ -53,3 +55,21 @@ claimsRouter.delete('/:id', async (req, res) => {
   await claim.deleteOne();
   res.json({ ok: true });
 });
+
+/**
+ * POST /api/claims/check: looks on GitHub for proof of each step of your open claims (your comment, the go-ahead,
+ * your PR) and moves them along. Read-only. Claims checked in the last 15 minutes are skipped unless { force: true }.
+ */
+export function claimCheckRouter(deps: PrsDeps): Router {
+  const router = Router();
+  router.post('/check', async (req, res) => {
+    const force = req.body?.force === true;
+    try {
+      const gh = await deps.clientFor(req.user!._id);
+      res.json(await checkClaims(req.user!, req.plan!, gh, { force }));
+    } catch (err) {
+      await githubFailure(res, err, deps, req.user!._id);
+    }
+  });
+  return router;
+}

@@ -231,7 +231,7 @@ export default function LoopRing() {
                   {shown}
                 </p>
                 <p className="mt-1 text-[11px] text-muted">
-                  L1 Rookie · <span className="font-mono">{Math.max(0, GOAL - shown)} XP to go</span>
+                  L1 Rookie | <span className="font-mono">{Math.max(0, GOAL - shown)} XP to go</span>
                 </p>
               </>
             )}

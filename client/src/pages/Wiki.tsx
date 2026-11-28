@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   BookOpen,
   Compass,
-  GraduationCap,
   Hammer,
   LayoutDashboard,
   MessageSquareText,
@@ -24,9 +23,9 @@ import GitHubMark from '../components/ui/GitHubMark'
 import Reveal from '../components/ui/Reveal'
 import ResourceCard from '../components/wiki/ResourceCard'
 import SiteLogo from '../components/wiki/SiteLogo'
+import WikiHeroArt from '../components/wiki/WikiHeroArt'
 import WriteItRight from '../components/wiki/WriteItRight'
 import { useMe } from '../hooks/useMe'
-import { useScrollSpy } from '../hooks/useScrollSpy'
 import type { LearningResource } from '../types/resources'
 import { cx } from '../utils/cx'
 
@@ -63,17 +62,12 @@ function ChapterSection({ n, c, lead, children }: { n: number; c: Chapter; lead:
   return (
     <Reveal as="section" className="scroll-mt-28">
       <div id={c.id} aria-labelledby={`${c.id}-title`}>
-        <div className="mb-6 flex items-start gap-4">
-          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent">
-            <c.icon className="h-6 w-6" />
-          </span>
-          <div>
-            <p className="font-mono text-[11px] tracking-[0.14em] text-accent uppercase">Chapter {n}</p>
-            <h2 id={`${c.id}-title`} className="text-2xl font-bold tracking-tight">
-              {c.title}
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm text-muted">{lead}</p>
-          </div>
+        <div className="mb-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">// chapter 0{n}</p>
+          <h2 id={`${c.id}-title`} className="mt-2 text-3xl font-bold tracking-tight">
+            {c.title}
+          </h2>
+          <p className="mt-2 max-w-2xl text-muted">{lead}</p>
         </div>
         {children}
       </div>
@@ -98,7 +92,10 @@ function Toolkit({ items }: { items: LearningResource[] }) {
               type="button"
               aria-pressed={on}
               onClick={() => setTag(f.tag)}
-              className={cx('inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors', on ? 'border-accent bg-accent text-accent-fg' : 'border-line text-muted hover:border-line-strong hover:text-fg')}
+              className={cx(
+                'inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors',
+                on ? 'border-accent bg-accent text-accent-fg' : 'border-line text-muted hover:border-line-strong hover:text-fg',
+              )}
             >
               {f.label}
               <span className={cx('rounded-full px-1.5 font-mono text-[10px]', on ? 'bg-accent-fg/20' : 'bg-surface-2')}>{count}</span>
@@ -121,55 +118,25 @@ function Toolkit({ items }: { items: LearningResource[] }) {
 export default function Wiki() {
   const { me } = useMe()
   const { data, isPending, error } = useQuery({ queryKey: ['resources'], queryFn: fetchResources, staleTime: Infinity })
-  const active = useScrollSpy(CHAPTERS.map((c) => c.id))
   const by = (...tags: string[]) => (data?.learning ?? []).filter((r) => tags.includes(r.tag))
   const [understand, toolkit, practise, communicate] = CHAPTERS
 
   return (
     <div className="space-y-20">
-      {/* Hero: the headline, and a contents panel to jump in */}
-      <header className="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-10 sm:px-10">
-        <div aria-hidden className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle at 90% 10%, var(--accent-soft), transparent 45%), radial-gradient(circle at 0% 100%, var(--level-soft), transparent 40%)' }} />
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
-          <div>
-            <p className="flex items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
-              <GraduationCap aria-hidden className="h-4 w-4 text-accent" /> // wiki
-            </p>
-            <h1 className="mt-3 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              Everything you need to know to become a <span className="text-accent">master at open-source contribution</span>.
-            </h1>
-            <p className="mt-4 max-w-xl text-lg text-muted">The best free guides, picked and kept short. Just enough to make your first pull request, and to keep going after it.</p>
-          </div>
-
-          <nav aria-label="Contents" className="rounded-2xl border border-line bg-bg/60 p-2 backdrop-blur">
-            <p className="px-3 pt-2 pb-1 font-mono text-[10px] tracking-[0.14em] text-muted uppercase">Contents</p>
-            <ol>
-              {CHAPTERS.map((c, i) => {
-                const on = active === c.id
-                const reads = by(...c.tags).length
-                return (
-                  <li key={c.id} className="animate-fade-up" style={{ animationDelay: `${i * 80}ms` } as CSSProperties}>
-                    <a
-                      href={`#${c.id}`}
-                      aria-current={on ? 'location' : undefined}
-                      className={cx('group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors', on ? 'bg-accent-soft' : 'hover:bg-surface-2')}
-                    >
-                      <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors', on ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-muted group-hover:text-accent')}>
-                        <c.icon aria-hidden className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{c.title}</span>
-                        <span className="block truncate text-xs text-muted">{c.short}</span>
-                      </span>
-                      {data && reads > 0 && <span className="shrink-0 font-mono text-[10px] text-muted">{reads} reads</span>}
-                      <ArrowRight aria-hidden className="h-4 w-4 shrink-0 -translate-x-1 text-accent opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-                    </a>
-                  </li>
-                )
-              })}
-            </ol>
-          </nav>
+      {/* Hero: the headline, and knowledge flowing into a brain */}
+      <header className="grid items-center gap-x-10 gap-y-12 lg:grid-cols-[1.25fr_1fr]">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">// wiki | from zero to merged</p>
+          <h1 className="mt-3 text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+            Everything you need to know to become a <span className="text-accent">master at open-source contribution</span>.
+          </h1>
+          <p className="mt-4 max-w-xl text-lg text-muted">The best free guides, picked and kept short. Just enough to make your first pull request, and to keep going after it.</p>
         </div>
+
+        <div className="flex animate-fade-up justify-center" style={{ animationDelay: '150ms' }}>
+          <WikiHeroArt />
+        </div>
+
       </header>
 
       {isPending && <p className="font-mono text-sm text-muted">Loading the Wiki…</p>}
@@ -240,23 +207,21 @@ export default function Wiki() {
           </ChapterSection>
 
           {/* Programs */}
-          <Reveal as="section" className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
+          <Reveal as="section">
             <div aria-labelledby="programs-title">
-              <p className="flex items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-muted uppercase">
-                <Trophy aria-hidden className="h-4 w-4 text-xp" /> // what's next
-              </p>
-              <h2 id="programs-title" className="mt-1 text-2xl font-bold tracking-tight">
-                Programs to aim for
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">// what's next</p>
+              <h2 id="programs-title" className="mt-2 text-3xl font-bold tracking-tight">
+                Programs to <span className="text-xp">aim for</span>
               </h2>
-              <p className="mt-1 text-sm text-muted">Mentored programs, some of them paid. Dates change every year, so always check the official site.</p>
-              <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              <p className="mt-2 max-w-2xl text-muted">Mentored programs, some of them paid. Dates change every year, so always check the official site.</p>
+              <ul className="mt-8 grid gap-4 md:grid-cols-3">
                 {data.programs.map((p) => (
                   <li key={p.name}>
                     <a
                       href={p.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group flex h-full flex-col rounded-2xl border border-line bg-bg/40 p-5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-xp/60 hover:shadow-xl hover:shadow-black/20"
+                      className="group flex h-full flex-col rounded-2xl border border-line bg-surface p-5 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-1 hover:border-xp/60 hover:shadow-xl hover:shadow-black/20"
                     >
                       <span className="flex items-start justify-between gap-3">
                         <SiteLogo url={p.url} fallback={Trophy} size="lg" />

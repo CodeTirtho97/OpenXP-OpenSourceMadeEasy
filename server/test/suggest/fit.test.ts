@@ -18,7 +18,7 @@ describe('fitScore (plan §11.4)', () => {
 
   it('weights language .30, health .25, level .20, competition .15, reply .10', () => {
     const r = fitScore(issue({ level: 4, commentsCount: 5 }, { primaryLanguage: 'Go', topLanguages: ['Go', 'Java'], health: 60, medianReplyHours: 168 }), { userLevel: 3, prefs: ['Java'] });
-    expect(r.parts).toEqual({ language: 0.5, health: 0.6, levelMatch: 0.5, competition: 0.5, reply: 0.5 });
+    expect(r.parts).toEqual({ language: 0.5, health: 0.6, levelMatch: 0.5, competition: 0.5, reply: 0.5, interest: 0 });
     expect(r.fit).toBeCloseTo(0.3 * 0.5 + 0.25 * 0.6 + 0.2 * 0.5 + 0.15 * 0.5 + 0.1 * 0.5, 3);
   });
 
@@ -40,6 +40,21 @@ describe('fitScore (plan §11.4)', () => {
       'maintainers reply in ~2 hours',
     ]);
   });
+
+  it('adds a bonus and a reason for a matching framework/tool and kind of work', () => {
+    const base = issue({ labels: ['bug'], level: 4 }, { primaryLanguage: 'Go', topLanguages: [], health: 40, medianReplyHours: null, detectedTech: ['react', 'node'] })
+    const plain = fitScore(base, { userLevel: 3, prefs: [] })
+    const tuned = fitScore(base, { userLevel: 3, prefs: [], tech: ['react'], work: ['bugs'] })
+    expect(tuned.parts.interest).toBeCloseTo(0.18, 5)
+    expect(tuned.fit).toBeCloseTo(plain.fit + 0.18, 3)
+    expect(tuned.whyChips.slice(0, 2)).toEqual(['uses React', 'a bug fix'])
+  })
+
+  it('counts docs-only issues as docs work, and ignores interests that do not match', () => {
+    const docs = issue({ labels: [], isDocsOnly: true }, { detectedTech: [] })
+    expect(fitScore(docs, { userLevel: 3, prefs: [], work: ['docs'] }).whyChips).toContain('docs work')
+    expect(fitScore(docs, { userLevel: 3, prefs: [], tech: ['django'], work: ['tests'] }).parts.interest).toBe(0)
+  })
 });
 
 describe('effectivePoints', () => {

@@ -23,7 +23,10 @@ const claimSchema = new Schema(
       type: new Schema({ title: String, url: String, repoFullName: String, number: Number, nodeId: String, stars: Number }, { _id: false }),
       required: true,
     },
-    history: { type: [new Schema({ state: String, at: Date }, { _id: false })], default: [] },
+    // by: who moved it there: 'claim' (the Claim button), 'you' (by hand), 'check' (GitHub evidence), 'sync' (PR sync)
+    history: { type: [new Schema({ state: String, at: Date, by: String }, { _id: false })], default: [] },
+    // What GitHub shows for each step (tracker/claimCheck.ts): your comment, the go-ahead, your PR. Null until checked.
+    evidence: { type: Schema.Types.Mixed, default: null },
   },
   { timestamps: true },
 );

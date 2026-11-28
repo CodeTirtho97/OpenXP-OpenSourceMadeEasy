@@ -98,6 +98,37 @@ export function repoDetailsQuery(repos: { owner: string; name: string }[]): stri
   return `query {\n${parts.join('\n')}\nrateLimit { cost remaining resetAt }\n}`;
 }
 
+/**
+ * Evidence for the Tracker's steps, for several claimed issues by node id: who commented (and when, with links),
+ * who is assigned, and every PR that references the issue (with its review decision, size and CI state).
+ */
+export const CLAIM_CHECK_QUERY = `
+query($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on Issue {
+      id
+      state
+      assignees(first: 10) { nodes { login } }
+      comments(last: 60) { nodes { author { login } authorAssociation createdAt url } }
+      timelineItems(itemTypes: [ASSIGNED_EVENT, CROSS_REFERENCED_EVENT, CONNECTED_EVENT], last: 40) {
+        nodes {
+          __typename
+          ... on AssignedEvent { createdAt assignee { ... on User { login } } }
+          ... on CrossReferencedEvent { source { ...ClaimPr } }
+          ... on ConnectedEvent { subject { ...ClaimPr } }
+        }
+      }
+    }
+  }
+  rateLimit { cost remaining resetAt }
+}
+fragment ClaimPr on PullRequest {
+  number url state createdAt reviewDecision additions deletions changedFiles
+  author { login }
+  repository { nameWithOwner }
+  commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+}`;
+
 /** Competition signals for issues, by node id (claim comments and PRs that mention the issue). */
 export const ISSUE_COMPETITION_QUERY = `
 query($ids: [ID!]!) {

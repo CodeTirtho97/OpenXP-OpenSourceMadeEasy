@@ -1,17 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Check, Swords } from 'lucide-react'
+import { ArrowRight, Check, Swords, X } from 'lucide-react'
 import { updateMe } from '../api/account'
 import type { Me } from '../types/user'
-import ProgressBar from './ui/ProgressBar'
+import { cx } from '../utils/cx'
 
 const STEPS = [
-  { key: 'languages', title: 'Pick your languages', to: '/settings' },
-  { key: 'searched', title: 'Run your first search', to: '/explore' },
-  { key: 'claimed', title: 'Claim or save a starter issue', to: '/explore' },
+  { key: 'languages', title: 'Pick your languages', to: '/settings', hint: 'So matches fit your stack' },
+  { key: 'searched', title: 'Run your first search', to: '/explore', hint: 'Live issues sorted by level' },
+  { key: 'claimed', title: 'Claim or save a starter issue', to: '/explore', hint: 'Locks in its XP for you' },
 ] as const
 
-/** First-run checklist (plan §13.7), styled as the first quest. Shown until done or dismissed. */
+/**
+ * First-run checklist (plan §13.7), styled as the tutorial quest: three nodes on a track that fills as steps are done.
+ * Steps tick off live as they're completed on other pages. Shown until done or dismissed.
+ */
 export default function Welcome({ me }: { me: Me }) {
   const queryClient = useQueryClient()
   const dismiss = useMutation({ mutationFn: () => updateMe({ onboardingDismissed: true }), onSuccess: (user) => queryClient.setQueryData(['me'], { user }) })
@@ -21,52 +24,71 @@ export default function Welcome({ me }: { me: Me }) {
   const doneCount = STEPS.filter((s) => o[s.key]).length
 
   return (
-    <section aria-labelledby="welcome-title" className="relative overflow-hidden rounded-2xl border border-accent/40 bg-accent-soft p-5">
-      <div className="flex items-start justify-between gap-3">
+    <section aria-labelledby="welcome-title" className="relative overflow-hidden rounded-3xl border border-accent/40 bg-accent-soft p-6 sm:p-7">
+      <div aria-hidden className="absolute -top-24 -right-20 h-64 w-64 rounded-full bg-accent/15 blur-3xl" />
+      <div className="relative flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-accent-fg shadow-[0_3px_0_0_color-mix(in_oklab,var(--accent)_55%,black)]">
             <Swords aria-hidden className="h-5 w-5" />
           </span>
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">Quest 0 · Tutorial</p>
-            <h2 id="welcome-title" className="text-lg font-bold">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">
+              Quest 0 | Tutorial | {doneCount}/{STEPS.length} done
+            </p>
+            <h2 id="welcome-title" className="text-xl font-bold tracking-tight">
               Welcome to OpenXP! Three steps to get going
             </h2>
           </div>
         </div>
-        <button type="button" onClick={() => dismiss.mutate()} className="rounded-md px-2 py-1 text-sm text-muted hover:bg-surface hover:text-fg">
+        <button type="button" onClick={() => dismiss.mutate()} disabled={dismiss.isPending} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm text-muted hover:bg-surface hover:text-fg">
+          <X aria-hidden className="h-3.5 w-3.5" />
           Hide
         </button>
       </div>
-      <ol className="mt-4 grid gap-2 sm:grid-cols-3">
+
+      <ol className="relative mt-6 grid gap-3 md:grid-cols-3">
+        {/* The track behind the steps, filled up to the next one */}
+        <span aria-hidden className="absolute top-1/2 right-[16%] left-[16%] hidden h-0.5 -translate-y-1/2 bg-line-strong/60 md:block" />
+        <span aria-hidden className="absolute top-1/2 left-[16%] hidden h-0.5 origin-left -translate-y-1/2 animate-bar-fill bg-success transition-[width] duration-700 md:block" style={{ width: `${(Math.min(doneCount, STEPS.length - 1) / (STEPS.length - 1)) * 68}%` }} />
         {STEPS.map((s, i) => {
           const done = o[s.key]
           const isNext = next?.key === s.key
           return (
-            <li key={s.key} className={`flex items-center gap-2.5 rounded-xl border bg-surface p-3 text-sm ${isNext ? 'border-accent shadow-[0_0_0_3px_var(--accent-soft)]' : 'border-line'}`}>
-              <span aria-hidden className={`grid h-6 w-6 shrink-0 place-items-center rounded-md font-mono text-xs font-bold ${done ? 'animate-pop bg-success text-white' : isNext ? 'bg-accent text-accent-fg' : 'border border-line-strong text-muted'}`}>
-                {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
-              </span>
-              {done ? (
-                <span className="text-muted line-through">{s.title}</span>
-              ) : (
-                <Link to={s.to} className={`hover:text-accent hover:underline ${isNext ? 'font-semibold' : ''}`}>
-                  {s.title}
-                </Link>
+            <li
+              key={s.key}
+              className={cx(
+                'group relative flex items-center gap-3 rounded-2xl border bg-surface p-3.5 text-sm transition-all duration-200',
+                isNext ? 'border-accent shadow-[0_0_0_4px_var(--accent-soft)] hover:-translate-y-0.5' : 'border-line',
               )}
-              <span className="sr-only">{done ? '(done)' : '(to do)'}</span>
+            >
+              <span className="relative grid h-8 w-8 shrink-0 place-items-center">
+                {isNext && <span aria-hidden className="absolute inset-0 animate-pulse-ring rounded-lg bg-accent/40" />}
+                <span
+                  aria-hidden
+                  className={cx(
+                    'relative grid h-8 w-8 place-items-center rounded-lg font-mono text-xs font-bold',
+                    done ? 'animate-pop bg-success text-bg' : isNext ? 'bg-accent text-accent-fg' : 'border border-line-strong text-muted',
+                  )}
+                >
+                  {done ? <Check className="h-4 w-4" strokeWidth={3} /> : i + 1}
+                </span>
+              </span>
+              <span className="min-w-0 flex-1">
+                {done ? (
+                  <span className="text-muted line-through">{s.title}</span>
+                ) : (
+                  <Link to={s.to} className={cx('hover:text-accent hover:underline', isNext && 'font-semibold')}>
+                    {s.title}
+                  </Link>
+                )}
+                <span className="block text-xs text-muted">{s.hint}</span>
+                <span className="sr-only">{done ? '(done)' : '(to do)'}</span>
+              </span>
+              {isNext && <ArrowRight aria-hidden className="h-4 w-4 shrink-0 animate-nudge text-accent" />}
             </li>
           )
         })}
       </ol>
-      <div className="mt-4 flex items-center gap-3">
-        <div className="flex-1">
-          <ProgressBar value={doneCount} max={STEPS.length} label="Tutorial progress" size="sm" />
-        </div>
-        <span className="font-mono text-xs text-muted">
-          {doneCount}/{STEPS.length}
-        </span>
-      </div>
     </section>
   )
 }

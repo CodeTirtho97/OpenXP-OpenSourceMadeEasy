@@ -7,9 +7,13 @@
     <meta name="theme-color" content="#07090d" />
     <title>OpenXP | Open Source. Made Fun.</title>
     <script>
-      // Apply the saved theme before first paint (default: dark). Kept in sync by src/hooks/useTheme.ts
+      // Apply the saved theme and motion choice before first paint (default: dark). Kept in sync by
+      // src/hooks/useTheme.ts ("dark" | "light" | "system") and src/hooks/useCalm.ts
       try {
-        if (localStorage.getItem('openxp-theme') === 'light') document.documentElement.classList.remove('dark')
+        var t = localStorage.getItem('openxp-theme')
+        var light = t === 'light' || (t === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches)
+        if (light) document.documentElement.classList.remove('dark')
+        if (localStorage.getItem('openxp-motion') === 'calm') document.documentElement.classList.add('calm')
       } catch (e) {}
     </script>
   </head>

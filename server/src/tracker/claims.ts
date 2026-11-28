@@ -64,7 +64,7 @@ export async function createClaim(user: ClaimUser, plan: PlanName, issueId: stri
       state,
       locked: lockForClaim({ level: issue.level, tier: issue.tier, basePoints: issue.basePoints }, user.level),
       issueRef: { title: issue.title, url: issue.url, repoFullName: issue.repo?.fullName, number: issue.number, nodeId: issue.nodeId, stars: issue.repo?.stars },
-      history: [{ state, at: now }],
+      history: [{ state, at: now, by: 'claim' }],
     });
   } catch (err) {
     if (isDuplicateKey(err)) {
@@ -81,17 +81,24 @@ export async function findOwnClaim(userId: Types.ObjectId, claimId: string) {
   return Claim.findOne({ _id: claimId, userId });
 }
 
-/** Manual moves between WATCHING, COMMENTED and ASSIGNED (PR states come from PR sync). */
+/**
+ * Manual moves between WATCHING, COMMENTED and ASSIGNED (PR states come from PR sync and the GitHub check).
+ * Moving to the state it's already in confirms that step by hand (e.g. "I asked on Discord"): it's recorded, not skipped.
+ */
 export async function moveClaim(user: ClaimUser, plan: PlanName, claimId: string, to: ClaimState) {
   const claim = await findOwnClaim(user._id, claimId);
   if (!claim) throw new ClaimError(404, 'NOT_FOUND', 'Claim not found.');
   if (!MANUAL_STATES.includes(to)) throw new ClaimError(400, 'INVALID_STATE', 'Only Watching, Commented and Assigned can be set by hand; PR states update automatically.');
   if (!MANUAL_STATES.includes(claim.state as ClaimState))
     throw new ClaimError(409, 'STATE_LOCKED', 'This claim has a pull request; its state updates automatically.');
-  if (claim.state === to) return claim;
+  if (claim.state === to) {
+    claim.history.push({ state: to, at: new Date(), by: 'you' });
+    await claim.save();
+    return claim;
+  }
   if (ACTIVE_STATES.includes(to) && !ACTIVE_STATES.includes(claim.state as ClaimState)) await assertActiveRoom(user, plan, claim._id);
   claim.state = to;
-  claim.history.push({ state: to, at: new Date() });
+  claim.history.push({ state: to, at: new Date(), by: 'you' });
   await claim.save();
   return claim;
 }
@@ -100,11 +107,11 @@ export async function moveClaim(user: ClaimUser, plan: PlanName, claimId: string
 export async function listClaims(user: ClaimUser, plan: PlanName) {
   const claims = await Claim.find({ userId: user._id }).sort({ updatedAt: -1 }).lean();
   const issues = await Issue.find({ _id: { $in: claims.map((c) => c.issueId) } })
-    .select('state isAssigned linkedPrAttempts claimComments lastCheckedAt repo.stars repo.health')
+    .select('state isAssigned linkedPrAttempts claimComments lastCheckedAt repo.stars repo.health repo.medianReplyHours')
     .lean();
   const byId = new Map(issues.map((i) => [String(i._id), i]));
   const prs = await PullRequest.find({ userId: user._id, claimId: { $in: claims.map((c) => c._id) } })
-    .select('claimId url number title state reviewState pointsAwarded pointsBreakdown awardedAt mergedAt commitSha verified')
+    .select('claimId url number title state reviewState pointsAwarded pointsBreakdown awardedAt mergedAt commitSha verified closesRefs')
     .lean();
   const prByClaim = new Map(prs.map((p) => [String(p.claimId), p]));
   const limit = limitsFor(plan).maxActiveClaims;
@@ -123,13 +130,34 @@ export async function listClaims(user: ClaimUser, plan: PlanName) {
         expectedPoints: Math.round(c.locked.basePoints! * multiplier * (below ? scoringConfig.belowLevelFactor : 1)),
         multiplier,
         live: live
-          ? { state: live.state, isAssigned: live.isAssigned, linkedPrAttempts: live.linkedPrAttempts, claimComments: live.claimComments, lastCheckedAt: live.lastCheckedAt ?? null, health: live.repo?.health ?? null }
+          ? {
+              state: live.state,
+              isAssigned: live.isAssigned,
+              linkedPrAttempts: live.linkedPrAttempts,
+              claimComments: live.claimComments,
+              lastCheckedAt: live.lastCheckedAt ?? null,
+              health: live.repo?.health ?? null,
+              replyHours: live.repo?.medianReplyHours ?? null,
+            }
           : null,
         history: c.history,
+        evidence: c.evidence ?? null,
         pr: (() => {
           const p = prByClaim.get(String(c._id));
           return p
-            ? { url: p.url, number: p.number, title: p.title, state: p.state, reviewState: p.reviewState ?? null, pointsAwarded: p.pointsAwarded, pointsBreakdown: p.pointsBreakdown ?? null, awarded: Boolean(p.awardedAt), verified: p.verified !== false }
+            ? {
+                url: p.url,
+                number: p.number,
+                title: p.title,
+                state: p.state,
+                reviewState: p.reviewState ?? null,
+                pointsAwarded: p.pointsAwarded,
+                pointsBreakdown: p.pointsBreakdown ?? null,
+                awarded: Boolean(p.awardedAt),
+                verified: p.verified !== false,
+                // Says "Fixes #N" (or similar), so the issue closes when it merges
+                closesIssue: (p.closesRefs ?? []).some((r) => (r.repo ?? '').toLowerCase() === (c.issueRef.repoFullName ?? '').toLowerCase() && r.number === c.issueRef.number),
+              }
             : null;
         })(),
         createdAt: c.createdAt,

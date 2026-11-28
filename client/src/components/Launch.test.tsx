@@ -5,6 +5,7 @@ import ErrorBoundary from './ErrorBoundary'
 import Layout from './Layout'
 import Welcome from './Welcome'
 import { Privacy, Terms } from '../pages/Legal'
+import NotFound from '../pages/NotFound'
 import { meFixture, mockApi, renderWithProviders, signedOut } from '../test-utils'
 
 afterEach(() => {
@@ -80,7 +81,24 @@ test('the footer links to privacy and terms', async () => {
   expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms')
 })
 
-test('a crashing page shows a friendly message instead of a blank screen', () => {
+test('the 404 page hides the navigation and footer links, keeping only the logo and theme toggle', async () => {
+  mockApi(signedOut)
+  renderWithProviders(
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>,
+    { route: '/nowhere' },
+  )
+  expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Legal' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+  expect(screen.getAllByRole('link')).toHaveLength(1) // the logo, back home
+})
+
+test('a crashing page shows the crash screen with a Reload button', () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const Boom = () => {
     throw new Error('boom')
@@ -90,6 +108,7 @@ test('a crashing page shows a friendly message instead of a blank screen', () =>
       <Boom />
     </ErrorBoundary>,
   )
-  expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong')
+  expect(screen.getByRole('heading', { name: 'Crash landing' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'A rocket crash-landed in a crater, smoking' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
 })

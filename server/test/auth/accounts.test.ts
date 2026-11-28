@@ -337,6 +337,8 @@ describe('onboarding status', () => {
     expect((await a.get('/api/me')).body.onboarding).toMatchObject({ languages: true, searched: true, claimed: false, done: false });
     const dismissed = await a.patch('/api/me').set('Origin', ORIGIN).send({ onboardingDismissed: true });
     expect(dismissed.body.onboarding.dismissed).toBe(true);
-    expect((await a.patch('/api/me').set('Origin', ORIGIN).send({ onboardingDismissed: false })).status).toBe(400);
+    // Settings → "Show the tutorial again" brings it back; anything but true/false is rejected
+    expect((await a.patch('/api/me').set('Origin', ORIGIN).send({ onboardingDismissed: false })).body.onboarding.dismissed).toBe(false);
+    expect((await a.patch('/api/me').set('Origin', ORIGIN).send({ onboardingDismissed: 'yes' })).status).toBe(400);
   });
 });

@@ -7,12 +7,14 @@ import { useSearchParams } from 'react-router'
  */
 const URL_TO_API: Record<string, string> = {
   sort: 'sort',
+  dir: 'dir',
   page: 'page',
   tiers: 'tiers',
   levels: 'levels',
   labels: 'labels',
   licenses: 'licenses',
   tech: 'tech',
+  work: 'work',
   aiPolicy: 'aiPolicy',
   minPoints: 'minPoints',
   starsMin: 'minStars',
@@ -66,6 +68,8 @@ export function useViewParams() {
     get: (key: string) => params.get(key),
     getList: (key: string) => (params.get(key) ?? '').split(',').filter(Boolean),
     set: (key: string, value: string | null) => update((p) => (value === null || value === '' ? p.delete(key) : p.set(key, value))),
+    /** Several keys in one URL update (separate set() calls in a row would overwrite each other) */
+    setMany: (values: Record<string, string | null>) => update((p) => Object.entries(values).forEach(([key, value]) => (value === null || value === '' ? p.delete(key) : p.set(key, value)))),
     toggleInList: (key: string, value: string) =>
       update((p) => {
         const list = (p.get(key) ?? '').split(',').filter(Boolean)

@@ -83,7 +83,7 @@ export default function PriceTag({ config }: { config: LevelsResponse }) {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <span className="inline-flex animate-pop items-center gap-1.5 rounded-lg bg-level-soft px-2 py-1 text-xs font-semibold text-level" style={{ animationDelay: '200ms' }}>
                   <LevelBadge level={p.level} size="sm" />
-                  Level {p.level} · {lvl.name}
+                  Level {p.level} | {lvl.name}
                 </span>
                 <span className="inline-flex animate-pop" style={{ animationDelay: '400ms' }}>
                   <TierBadge tier={p.tier} />

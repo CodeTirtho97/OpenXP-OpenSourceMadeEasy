@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import { classifierConfig, starterRepos as defaultStarterRepos, type Tier } from '../config/index.js';
-import { decorateRow, FEED_PROJECTION, toFeedIssue, type Row } from '../feed/feed.js';
+import { decorateRow, FEED_PROJECTION, prefsOf, toFeedIssue, type Row } from '../feed/feed.js';
 import { Issue } from '../models/Issue.js';
 import { PullRequest } from '../models/PullRequest.js';
 import { Repo } from '../models/Repo.js';
@@ -17,6 +17,8 @@ export interface SuggestionUser {
   totalPoints: number;
   weeklyGoal: number;
   preferredLangs: string[];
+  preferredTech?: string[];
+  preferredWork?: string[];
 }
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -46,7 +48,7 @@ export function weekStart(now: Date): Date {
 
 async function scored(filter: Record<string, unknown>, user: SuggestionUser): Promise<Row[]> {
   const rows = await Issue.find(filter).sort({ createdAtGh: -1 }).limit(CANDIDATE_CAP).select(FEED_PROJECTION).lean<Row[]>();
-  return rows.map((r) => decorateRow(r, user.level, user.preferredLangs)).sort((a, b) => b.fit - a.fit);
+  return rows.map((r) => decorateRow(r, user.level, prefsOf(user))).sort((a, b) => b.fit - a.fit);
 }
 
 /** Best `n` by fit, at most one per repo (so the picks are varied). */

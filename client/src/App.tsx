@@ -1,11 +1,12 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { MutationCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import Admin from './pages/Admin'
 import Dashboard from './pages/Dashboard'
 import Explore from './pages/Explore'
-import Home from './pages/Home'
+import HomeGate from './components/HomeGate'
 import HowItWorks from './pages/HowItWorks'
 import Wiki from './pages/Wiki'
 import Login from './pages/Login'
@@ -13,16 +14,34 @@ import Settings from './pages/Settings'
 import Tracker from './pages/Tracker'
 import { Privacy, Terms } from './pages/Legal'
 import Plans from './pages/Plans'
+import NotFound from './pages/NotFound'
+import { announceChange, listenForChanges, refreshOverview } from './utils/liveSync'
 
-const queryClient = new QueryClient()
+// Any change the user makes (claim, sync, settings, search…) refreshes the overview data, here and in other open tabs
+const queryClient: QueryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onSuccess: () => {
+      refreshOverview(queryClient)
+      announceChange()
+    },
+  }),
+})
+
+/** Refreshes this tab when another tab changes the user's data. */
+function LiveSync() {
+  const client = useQueryClient()
+  useEffect(() => listenForChanges(client), [client])
+  return null
+}
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <LiveSync />
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route index element={<HomeGate />} />
             <Route path="how-it-works" element={<HowItWorks />} />
             <Route path="wiki" element={<Wiki />} />
             <Route path="learn" element={<Navigate to="/wiki" replace />} />
@@ -39,17 +58,7 @@ export default function App() {
             <Route element={<RequireAuth adminOnly />}>
               <Route path="admin" element={<Admin />} />
             </Route>
-            <Route
-              path="*"
-              element={
-                <div className="py-16 text-center">
-                  <p className="font-mono text-6xl font-bold text-accent">404</p>
-                  <p className="mt-2 font-mono text-xs uppercase tracking-[0.14em] text-muted">level not found</p>
-                  <h1 className="mt-4 text-2xl font-bold">Page not found</h1>
-                  <p className="mt-2 text-muted">That page doesn't exist. Try the menu above.</p>
-                </div>
-              }
-            />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>

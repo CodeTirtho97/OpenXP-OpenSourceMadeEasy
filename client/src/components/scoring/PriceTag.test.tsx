@@ -4,9 +4,9 @@ import PriceTag from './PriceTag'
 import { levelsFixture } from '../../test-fixtures'
 
 test.each([
-  ['L1 Easy', 'PR to a practice repo', 'Level 1 · Rookie', '10'],
-  ['L2 Medium', 'Add a unit test', 'Level 2 · Explorer', '40'],
-  ['L3 Hard', 'Fix an unlabelled bug', 'Level 3 · Fixer', '120'],
+  ['L1 Easy', 'PR to a practice repo', 'Level 1 | Rookie', '10'],
+  ['L2 Medium', 'Add a unit test', 'Level 2 | Explorer', '40'],
+  ['L3 Hard', 'Fix an unlabelled bug', 'Level 3 | Fixer', '120'],
 ])('%s: the issue, its tags and its base XP come from the config', (tab, title, level, xp) => {
   render(<PriceTag config={levelsFixture} />)
   fireEvent.click(screen.getByRole('tab', { name: tab }))

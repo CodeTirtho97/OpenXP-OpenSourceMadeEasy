@@ -3,6 +3,7 @@ import { cacheConfig as defaultCacheConfig, type CacheConfig, type PlanName } fr
 import { FetchCache } from '../models/FetchCache.js';
 import { claimedIssueStates } from '../tracker/claims.js';
 import { Issue } from '../models/Issue.js';
+import { Repo } from '../models/Repo.js';
 import { limitsFor } from '../plans/plans.js';
 import { minPointsFor } from '../scoring/levels.js';
 import { competitionScore, effectivePoints, fitScore } from '../suggest/fit.js';
@@ -21,24 +22,36 @@ export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint
 export type WidenSuggestion = 'minStars' | 'languages' | 'showEasier' | 'showLowHealth' | 'clearFilters';
 
 /** Compares two optional numbers: ascending (1) or descending (-1), with missing values always last. */
-function byNumber(a: number | null | undefined, b: number | null | undefined, dir: 1 | -1): number {
-  if (a == null && b == null) return 0;
-  if (a == null) return 1;
-  if (b == null) return -1;
-  return dir * (a - b);
-}
-const time = (d: Date | string | null | undefined) => (d ? new Date(d).getTime() : 0);
+const time = (d: Date | string | null | undefined) => (d ? new Date(d).getTime() : null);
 
-const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
-  recommended: (a, b) => b.fit - a.fit,
-  points: (a, b) => b.effectivePoints - a.effectivePoints,
-  newest: (a, b) => time(b.createdAtGh) - time(a.createdAtGh),
-  active: (a, b) => time(b.repo?.pushedAt) - time(a.repo?.pushedAt),
-  reply: (a, b) => byNumber(a.repo?.medianReplyHours, b.repo?.medianReplyHours, 1),
-  mergeRate: (a, b) => byNumber(a.repo?.mergeRate, b.repo?.mergeRate, -1),
-  competition: (a, b) => a.competition - b.competition,
-  stars: (a, b) => (b.repo?.stars ?? 0) - (a.repo?.stars ?? 0),
+/** What each sort compares. */
+const SORT_BY: Record<SortKey, { value: (r: Row) => number | null | undefined }> = {
+  recommended: { value: (r) => r.fit },
+  points: { value: (r) => r.effectivePoints },
+  newest: { value: (r) => time(r.createdAtGh) },
+  active: { value: (r) => time(r.repo?.pushedAt) },
+  reply: { value: (r) => r.repo?.medianReplyHours },
+  mergeRate: { value: (r) => r.repo?.mergeRate },
+  competition: { value: (r) => r.competition },
+  stars: { value: (r) => r.repo?.stars ?? 0 },
 };
+
+/**
+ * Sorts by the chosen value in the chosen direction: ascending unless told otherwise, except "recommended", which is
+ * always best match first. Unknown values always go last.
+ */
+export function sorterFor(sort: SortKey, dir?: 'asc' | 'desc') {
+  const { value } = SORT_BY[sort];
+  const sign = (sort === 'recommended' ? 'desc' : (dir ?? 'asc')) === 'asc' ? 1 : -1;
+  return (a: Row, b: Row): number => {
+    const x = value(a);
+    const y = value(b);
+    if (x == null && y == null) return 0;
+    if (x == null) return 1;
+    if (y == null) return -1;
+    return sign * (x - y);
+  };
+}
 
 function countValues(rows: Row[], get: (r: Row) => (string | null | undefined)[]): { value: string; count: number }[] {
   const counts = new Map<string, number>();
@@ -53,7 +66,12 @@ export interface FeedUser {
   _id: Types.ObjectId;
   level: number;
   preferredLangs: string[];
+  preferredTech?: string[];
+  preferredWork?: string[];
 }
+
+/** A player's preferences, ready for decorateRow */
+export const prefsOf = (u: { preferredLangs: string[]; preferredTech?: string[]; preferredWork?: string[] }): Prefs => ({ langs: u.preferredLangs, tech: u.preferredTech, work: u.preferredWork });
 
 export async function getFeed(
   p: FeedParams,
@@ -83,14 +101,30 @@ export async function getFeed(
   ]);
 
   const scored = candidates
-    .map((r) => decorateRow(r, userLevel, user.preferredLangs, p.showEasier))
+    .map((r) => decorateRow(r, userLevel, prefsOf(user), p.showEasier))
     .filter((r) => p.minPoints === undefined || r.effectivePoints >= p.minPoints);
 
-  const sorter = SORTERS[p.sort];
-  scored.sort((a, b) => sorter(a, b) || time(b.createdAtGh) - time(a.createdAtGh));
+  const sorter = sorterFor(p.sort, p.dir);
+  const newestFirst = sorterFor('newest', 'desc');
+  scored.sort((a, b) => sorter(a, b) || newestFirst(a, b));
 
   const total = scored.length;
   const pageRows = scored.slice((p.page - 1) * p.size, p.page * p.size);
+  // The repo facts the card's Details show, for the repos on this page
+  const pageRepoIds = [...new Set(pageRows.map((r) => String(r.repoId)).filter(Boolean))];
+  const about = new Map(
+    (await Repo.find({ _id: { $in: pageRepoIds } }).select('description contributorsCount openIssuesCount topics homepage createdAtGh').lean<Row[]>()).map((r) => [
+      String(r._id),
+      {
+        description: r.description ?? null,
+        contributorsCount: r.contributorsCount ?? null,
+        openIssuesCount: r.openIssuesCount ?? null,
+        topics: r.topics ?? [],
+        homepage: r.homepage || null,
+        createdAtGh: r.createdAtGh ?? null,
+      },
+    ]),
+  );
 
   const widenSuggestions: WidenSuggestion[] = [];
   if (total < cfg.minResultsBeforeWidening) {
@@ -103,7 +137,14 @@ export async function getFeed(
   }
 
   return {
-    issues: pageRows.map((r) => ({ ...toFeedIssue(r), claimState: claimed.get(String(r._id)) ?? null })),
+    issues: pageRows.map((r) => {
+      const issue = toFeedIssue(r);
+      return {
+        ...issue,
+        repo: { ...issue.repo, about: about.get(String(r.repoId)) ?? null },
+        claimState: claimed.get(String(r._id)) ?? null,
+      };
+    }),
     total,
     page: p.page,
     size: p.size,
@@ -120,10 +161,13 @@ export async function getFeed(
 }
 
 /** Adds effective points, fit score, reasons and lock state to a lean issue row (shared with suggestions). */
-export function decorateRow(r: Row, userLevel: number, prefs: string[], showEasier = false): Row {
+/** What the player prefers: languages, plus optional frameworks/tools and kinds of work (Settings → Your stack). */
+export type Prefs = { langs: string[]; tech?: string[]; work?: string[] };
+
+export function decorateRow(r: Row, userLevel: number, prefs: Prefs, showEasier = false): Row {
   const { nextEasy, nextEasyLocked } = allowedLevels(userLevel, showEasier);
   const pts = effectivePoints(r as never, userLevel);
-  const fit = fitScore(r as never, { userLevel, prefs });
+  const fit = fitScore(r as never, { userLevel, prefs: prefs.langs, tech: prefs.tech, work: prefs.work });
   const locked = nextEasyLocked && r.level === nextEasy;
   return {
     ...r,

@@ -42,7 +42,7 @@ function QuoteRotator() {
         <blockquote className="text-2xl leading-snug font-bold sm:text-3xl">“{q.text}”</blockquote>
         <figcaption className="mt-5 font-mono text-sm">
           <span className="text-accent">{q.who}</span>
-          <span className="text-muted"> · {q.role}</span>
+          <span className="text-muted"> | {q.role}</span>
         </figcaption>
       </div>
       <div className="relative mt-8 flex gap-1.5">

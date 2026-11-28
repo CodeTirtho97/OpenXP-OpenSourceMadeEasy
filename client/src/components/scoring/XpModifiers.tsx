@@ -106,7 +106,7 @@ export default function XpModifiers({ config }: { config: LevelsResponse }) {
               <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span className="rounded bg-level-soft px-1.5 font-mono font-bold text-level">L{BASE.issueLevel}</span>
                 <TierBadge tier={BASE.tier} />
-                <span>{BASE.stars.toLocaleString()}★ repo · you're Level {BASE.userLevel}</span>
+                <span>{BASE.stars.toLocaleString()}★ repo | you're Level {BASE.userLevel}</span>
               </p>
             </div>
             <AutoplayStatus running={cycle.running} />

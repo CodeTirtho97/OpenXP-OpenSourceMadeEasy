@@ -324,7 +324,6 @@ export default function LevelPath({ config }: { config: LevelsResponse['levels']
                       onClick={() => pick(i)}
                       aria-pressed={on}
                       aria-label={`${lv.name}, level ${lv.level}`}
-                      title={`L${lv.level} ${lv.name}`}
                       className={cx('relative grid h-11 w-10 place-items-center transition-transform duration-300', on ? 'scale-125' : 'hover:scale-110')}
                       style={{ color: tone(i) }}
                     >

@@ -25,3 +25,12 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
   if (!res.ok) throw new ApiError(res.status, body as Record<string, unknown>)
   return body as T
 }
+
+/**
+ * react-query `retry` for reads that should survive the API restarting (e.g. `npm run dev`, where the client can be
+ * up a few seconds before the server): retries network errors and 5xx a few times, never a real 4xx answer.
+ */
+export function retryUnlessClientError(failureCount: number, error: unknown) {
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false
+  return failureCount < 5
+}

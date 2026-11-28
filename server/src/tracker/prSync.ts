@@ -128,7 +128,12 @@ async function doSync(user: SyncUser, gh: GitHubClient, opts: { now?: Date; star
         if (pull.user?.login?.toLowerCase() !== user.login.toLowerCase()) continue; // only the user's own PRs
         const state = pull.merged_at ? 'MERGED' : pull.state === 'closed' ? 'CLOSED' : 'OPEN';
         const refs = referencedIssues(pull.body, pull.base.repo.full_name);
-        const claim = claims.find((c) => refs.some((r) => sameRepo(r.repo, c.issueRef.repoFullName ?? '') && r.number === c.issueRef.number));
+        // Linked by "Fixes #N" in the PR, or found by the GitHub check (the PR mentions the issue anywhere)
+        const claim = claims.find(
+          (c) =>
+            refs.some((r) => sameRepo(r.repo, c.issueRef.repoFullName ?? '') && r.number === c.issueRef.number) ||
+            (c.evidence?.pr && sameRepo(c.evidence.pr.repo, pull.base.repo.full_name) && c.evidence.pr.number === number),
+        );
         const existing = await PullRequest.findOne({ userId: user._id, repoFullName: pull.base.repo.full_name, number }).select('awardedAt isDocsOnly resumeBullet').lean();
 
         const set: Record<string, unknown> = {
@@ -161,7 +166,7 @@ async function doSync(user: SyncUser, gh: GitHubClient, opts: { now?: Date; star
           const to: ClaimState = state === 'MERGED' ? 'MERGED' : state === 'CLOSED' ? 'CLOSED' : set.reviewState === 'CHANGES_REQUESTED' ? 'CHANGES_REQUESTED' : 'PR_OPEN';
           if (claim.state !== to) {
             claim.state = to;
-            claim.history.push({ state: to, at: now });
+            claim.history.push({ state: to, at: now, by: 'sync' });
             await claim.save();
             claimsUpdated++;
           }

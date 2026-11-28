@@ -28,18 +28,19 @@ const visit = () => {
   return renderWithProviders(<Wiki />)
 }
 
-test('the headline, and a contents panel that jumps to each chapter with its number of reads', async () => {
-  visit()
+test('the headline, then the four chapters, each with an anchor other pages can link to', async () => {
+  const { container } = visit()
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Everything you need to know to become a master at open-source contribution.')
-  const contents = screen.getByRole('navigation', { name: 'Contents' })
+  expect(screen.queryByRole('navigation', { name: 'Contents' })).not.toBeInTheDocument()
   for (const [title, id] of [
     ['Understand open source', 'understand'],
     ['Build your toolkit', 'toolkit'],
     ['Practise and find issues', 'practise'],
     ['Communicate', 'communicate'],
-  ])
-    expect(within(contents).getByRole('link', { name: new RegExp(title) })).toHaveAttribute('href', `#${id}`)
-  expect(await within(contents).findByRole('link', { name: /Build your toolkit.*3 reads/ })).toBeInTheDocument()
+  ]) {
+    expect(await screen.findByRole('heading', { level: 2, name: title })).toBeInTheDocument()
+    expect(container.querySelector('#' + id)).not.toBeNull()
+  }
   expect(screen.queryByText(/STEP 1/)).not.toBeInTheDocument()
 })
 

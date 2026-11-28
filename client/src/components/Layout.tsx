@@ -6,21 +6,38 @@ import { BookOpen, Compass, Crown, Gauge, House, LayoutDashboard, Menu, SquareKa
 import { logout } from '../api/account'
 import { useMe } from '../hooks/useMe'
 import { cx } from '../utils/cx'
+import { announceChange } from '../utils/liveSync'
 import AccountMenu from './AccountMenu'
 import ErrorBoundary from './ErrorBoundary'
 import Footer from './Footer'
+import { BareLayoutContext } from './bareLayout'
 import Logo from './ui/Logo'
 import ThemeToggle from './ui/ThemeToggle'
+import Tooltip from './ui/Tooltip'
 import GitHubMark from './ui/GitHubMark'
 import { buttonClass } from './ui/buttonClass'
 
-type Item = { to: string; label: string; icon: ComponentType<LucideProps>; end?: boolean }
+/** `tip`: the few words its tooltip says about the page */
+type Item = { to: string; label: string; tip: string; icon: ComponentType<LucideProps>; end?: boolean }
 
+// The page you're on: accent border, tint and text, with a glowing bar underneath. Others light up softly on hover.
 const navLink = ({ isActive }: { isActive: boolean }) =>
   cx(
-    'group flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-all',
-    isActive ? 'bg-bg text-fg shadow-sm ring-1 ring-line' : 'text-muted hover:text-fg',
+    'group relative flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-all duration-200',
+    isActive
+      ? 'border-accent/60 bg-accent-soft font-semibold text-accent shadow-[0_0_18px_-8px_var(--accent)] after:absolute after:-bottom-[7px] after:left-1/2 after:h-0.5 after:w-6 after:-translate-x-1/2 after:rounded-full after:bg-accent after:shadow-[0_0_8px_var(--accent)] max-md:after:hidden'
+      : 'border-transparent text-muted hover:border-line hover:bg-surface-2/60 hover:text-fg',
   )
+
+/** A nav tooltip: the page's name (shown here because tablets only show the icon) and what it's for. */
+function NavTip({ label, tip }: { label: string; tip: string }) {
+  return (
+    <>
+      <span className="block font-semibold">{label}</span>
+      <span className="block text-muted">{tip}</span>
+    </>
+  )
+}
 
 export default function Layout() {
   const { me } = useMe()
@@ -28,26 +45,29 @@ export default function Layout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  // The error and 404 screens hide the navigation (see bareLayout.ts)
+  const [bare, setBare] = useState(false)
 
   async function signOut() {
     await logout().catch(() => undefined)
     queryClient.clear()
+    announceChange() // other open tabs notice the sign-out too
     navigate('/')
   }
 
   const items: Item[] = me
     ? [
-        { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-        { to: '/explore', label: 'Explore', icon: Compass },
-        { to: '/tracker', label: 'Tracker', icon: SquareKanban },
-        { to: '/how-it-works', label: 'Scoring', icon: Gauge },
-        { to: '/wiki', label: 'Wiki', icon: BookOpen },
+        { to: '/dashboard', label: 'Dashboard', tip: 'Your progress at a glance', icon: LayoutDashboard },
+        { to: '/explore', label: 'Explore', tip: 'Find issues at your level', icon: Compass },
+        { to: '/tracker', label: 'Tracker', tip: 'Your claims and pull requests', icon: SquareKanban },
+        { to: '/how-it-works', label: 'Scoring', tip: 'How XP and levels work', icon: Gauge },
+        { to: '/wiki', label: 'Wiki', tip: 'Guides from zero to merged', icon: BookOpen },
       ]
     : [
-        { to: '/', label: 'Home', icon: House, end: true },
-        { to: '/how-it-works', label: 'Scoring', icon: Gauge },
-        { to: '/wiki', label: 'Wiki', icon: BookOpen },
-        { to: '/plans', label: 'Plans', icon: Crown },
+        { to: '/', label: 'Home', tip: 'What OpenXP is about', icon: House, end: true },
+        { to: '/how-it-works', label: 'Scoring', tip: 'How XP and levels work', icon: Gauge },
+        { to: '/wiki', label: 'Wiki', tip: 'Guides from zero to merged', icon: BookOpen },
+        { to: '/plans', label: 'Plans', tip: 'Free and Pro compared', icon: Crown },
       ]
   // A new page opens at its top (the old scroll position would otherwise carry over)
   const lastPath = useRef(pathname)
@@ -76,25 +96,29 @@ export default function Layout() {
           </NavLink>
 
           {/* One pill of links: centred on desktop, a dropdown on phones */}
-          <nav
-            aria-label="Main"
-            className={cx(
-              'md:static md:mx-auto md:flex md:flex-row md:items-center md:gap-0.5 md:rounded-xl md:border md:border-line md:bg-surface/70 md:p-1 md:shadow-none',
-              menuOpen ? 'absolute inset-x-0 top-full flex flex-col gap-1 border-b border-line bg-surface p-3 shadow-xl' : 'hidden',
-            )}
-          >
-            {items.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end} className={navLink} title={item.label} onClick={() => close(item.to)}>
-                <item.icon aria-hidden className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-                {/* Icon-only on tablets, labelled on phones (menu) and desktops */}
-                <span className="md:sr-only lg:not-sr-only">{item.label}</span>
-              </NavLink>
-            ))}
-          </nav>
+          {!bare && (
+            <nav
+              aria-label="Main"
+              className={cx(
+                'md:static md:mx-auto md:flex md:flex-row md:items-center md:gap-0.5 md:rounded-xl md:border md:border-line md:bg-surface/70 md:p-1 md:shadow-none',
+                menuOpen ? 'absolute inset-x-0 top-full flex flex-col gap-1 border-b border-line bg-surface p-3 shadow-xl' : 'hidden',
+              )}
+            >
+              {items.map((item) => (
+                <Tooltip key={item.to} className="max-md:flex" content={<NavTip label={item.label} tip={item.tip} />}>
+                  <NavLink to={item.to} end={item.end} className={(s) => cx(navLink(s), 'max-md:w-full')} onClick={() => close(item.to)}>
+                    <item.icon aria-hidden className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                    {/* Icon-only on tablets, labelled on phones (menu) and desktops */}
+                    <span className="md:sr-only lg:not-sr-only">{item.label}</span>
+                  </NavLink>
+                </Tooltip>
+              ))}
+            </nav>
+          )}
 
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className={cx('ml-auto flex items-center gap-2', !bare && 'md:ml-0')}>
             <ThemeToggle />
-            {me ? (
+            {bare ? null : me ? (
               <AccountMenu me={me} onSignOut={signOut} />
             ) : (
               <NavLink to="/login" className={buttonClass('primary', 'sm', 'py-1.5')}>
@@ -102,26 +126,30 @@ export default function Layout() {
                 Sign in
               </NavLink>
             )}
-            <button
-              type="button"
-              className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted md:hidden"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              {menuOpen ? <X aria-hidden className="h-4 w-4" /> : <Menu aria-hidden className="h-4 w-4" />}
-            </button>
+            {!bare && (
+              <button
+                type="button"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted md:hidden"
+                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                {menuOpen ? <X aria-hidden className="h-4 w-4" /> : <Menu aria-hidden className="h-4 w-4" />}
+              </button>
+            )}
           </div>
         </div>
       </header>
 
       <main key={pathname} className="mx-auto w-full max-w-6xl flex-1 animate-fade-up px-4 py-10">
-        <ErrorBoundary>
-          <Outlet />
-        </ErrorBoundary>
+        <BareLayoutContext.Provider value={setBare}>
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
+        </BareLayoutContext.Provider>
       </main>
 
-      <Footer signedIn={Boolean(me)} />
+      <Footer signedIn={Boolean(me)} bare={bare} />
     </div>
   )
 }

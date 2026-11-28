@@ -68,7 +68,7 @@ async function idle(service: SearchService) {
 }
 
 /** The feed is level-gated; these make it return every stored issue (L7 user + all view filters off). */
-const SHOW_ALL = 'showEasier=true&showLowHealth=true&unassignedNoPr=false&sort=newest&size=50';
+const SHOW_ALL = 'showEasier=true&showLowHealth=true&unassignedNoPr=false&sort=newest&dir=desc&size=50'; // newest first (ascending is the default)
 const seeEverything = () => User.updateOne({ githubId: 101 }, { $set: { level: 7 } });
 
 const usage = async (githubId = 101) => (await usageToday((await User.findOne({ githubId }))!._id)).freshFetches;
@@ -147,6 +147,17 @@ describe('POST /api/search', () => {
     expect(again.body).toMatchObject({ status: 'DONE', hasResults: true });
     expect(gh.total()).toBe(calls);
     expect(await usage(202)).toBe(0);
+  });
+
+  it('the status says when running a search would be free (fresh cache) or cost one', async () => {
+    const { agent } = await setup();
+    const q = '/api/search/status?languages=Java&minStars=100';
+    expect((await agent.get(q)).body).toMatchObject({ status: 'NONE', free: false });
+    const first = await search(agent, { languages: ['Java'], minStars: 100 });
+    await waitFor(agent, first.body.searchKey);
+    expect((await agent.get(q)).body).toMatchObject({ status: 'DONE', free: true });
+    await FetchCache.updateOne({ searchKey: first.body.searchKey }, { $set: { fetchedAt: new Date(Date.now() - 24 * 3600_000) } }); // older than the TTL
+    expect((await agent.get(q)).body).toMatchObject({ status: 'DONE', free: false });
   });
 
   it('force: true refetches and costs one search', async () => {

@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { FetchCache } from '../../src/models/FetchCache.js';
 import { Issue } from '../../src/models/Issue.js';
+import { Repo } from '../../src/models/Repo.js';
 import { User } from '../../src/models/User.js';
 import { ORIGIN, onUnhandled, signIn, startDb, testApp } from '../helpers.js';
 
@@ -131,6 +132,15 @@ describe('level gating', () => {
     expect(githubCalls).toBe(0);
   });
 
+  it('each issue carries what the card shows about its repo (description, contributors, open issues, topics)', async () => {
+    await Repo.create({ _id: repoId, nodeId: 'R_1', fullName: 'acme/app', fullNameLower: 'acme/app', owner: 'acme', description: 'A tiny app', contributorsCount: 42, openIssuesCount: 7, topics: ['cli'] });
+    await Issue.insertMany([seedIssue({ level: 2, tier: 'EASY' })]);
+    const body = await feed();
+    const issue = body.issues.find((i: { level: number }) => i.level === 2);
+    expect(issue.repo.about).toMatchObject({ description: 'A tiny app', contributorsCount: 42, openIssuesCount: 7, topics: ['cli'] });
+    await Repo.deleteMany({});
+  });
+
   it('Level-1 users get Level 2 EASY issues unlocked', async () => {
     await Issue.insertMany([seedIssue({ level: 2, tier: 'EASY' })]);
     const body = await feed();
@@ -219,15 +229,32 @@ describe('sorting', () => {
   // A: Java, 200★, busy, slow; B: Go (preferred), 9k★, fresh, fast; C: Rust, 2k★, unknown reply/merge
   it.each([
     ['recommended', ['B', 'C', 'A']],
-    ['points', ['B', 'C', 'A']], // 120, then 80 vs 80: tie broken by newest (C before A)
-    ['newest', ['B', 'C', 'A']],
-    ['active', ['B', 'C', 'A']],
+    ['points', ['C', 'A', 'B']], // ascending: 80 vs 80 first (tie broken by newest: C before A), then 120
+    ['newest', ['A', 'C', 'B']], // ascending: oldest first
+    ['active', ['A', 'C', 'B']],
     ['reply', ['B', 'A', 'C']], // unknown reply time last
-    ['mergeRate', ['B', 'A', 'C']], // unknown merge rate last
+    ['mergeRate', ['A', 'B', 'C']], // unknown merge rate last
     ['competition', ['B', 'C', 'A']],
-    ['stars', ['B', 'C', 'A']],
+    ['stars', ['A', 'C', 'B']],
   ])('%s', async (sort, expected) => {
     expect(await first(sort)).toEqual(expected);
+  });
+
+  // Ascending is the default; dir=desc flips it; unknown values stay last either way; recommended ignores dir
+  it.each([
+    ['stars', 'asc', ['A', 'C', 'B']],
+    ['stars', 'desc', ['B', 'C', 'A']],
+    ['newest', 'asc', ['A', 'C', 'B']],
+    ['reply', 'desc', ['A', 'B', 'C']], // slowest replies first, unknown still last
+    ['mergeRate', 'asc', ['A', 'B', 'C']],
+    ['competition', 'desc', ['A', 'C', 'B']],
+    ['recommended', 'asc', ['B', 'C', 'A']],
+  ])('%s %s', async (sort, dir, expected) => {
+    expect(titles(await feed(`sort=${sort}&dir=${dir}`))).toEqual(expected);
+  });
+
+  it('rejects an unknown direction', async () => {
+    expect((await agent.get(`/api/issues?searchKey=${encodeURIComponent(KEY)}&sort=stars&dir=sideways`)).status).toBe(400);
   });
 
   it('each issue carries its fit score and reasons', async () => {

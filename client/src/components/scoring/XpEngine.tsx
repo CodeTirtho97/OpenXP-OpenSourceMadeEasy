@@ -76,7 +76,6 @@ export default function XpEngine({ config, form, onChange }: { config: LevelsRes
                   type="button"
                   aria-pressed={form.issueLevel === l.level}
                   aria-label={`Issue level ${l.level} ${l.name}`}
-                  title={`L${l.level} ${l.name}`}
                   onClick={() => set('issueLevel', l.level)}
                   className={cx(
                     'h-9 w-9 rounded-lg border font-mono text-sm font-bold transition-all',
@@ -125,7 +124,7 @@ export default function XpEngine({ config, form, onChange }: { config: LevelsRes
                 <div className="mt-1 flex gap-1" aria-hidden>
                   {bands.map((m, i) => (
                     <span key={i} className={cx('flex-1 rounded-md py-1 text-center font-mono text-[10px] transition-colors', i === band ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-muted')}>
-                      {m.maxStarsExclusive === null ? `${bands[i - 1].maxStarsExclusive!.toLocaleString()}+` : `<${m.maxStarsExclusive.toLocaleString()}`} · ×{m.multiplier}
+                      {m.maxStarsExclusive === null ? `${bands[i - 1].maxStarsExclusive!.toLocaleString()}+` : `<${m.maxStarsExclusive.toLocaleString()}`} | ×{m.multiplier}
                     </span>
                   ))}
                 </div>

@@ -114,7 +114,7 @@ export default function ClassifierSection({ config, embedded = false }: { config
             <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">From GitHub</p>
             <p className="mt-2 font-semibold">{ex.title}</p>
             <p className="font-mono text-xs text-muted">
-              {ex.repo} · {ex.req.stars.toLocaleString()}★ · {ex.req.contributorsCount} contributors
+              {ex.repo} | {ex.req.stars.toLocaleString()}★ | {ex.req.contributorsCount} contributors
             </p>
             <p className="mt-3 flex flex-wrap gap-1">
               {ex.req.labels.map((l) => (
@@ -127,7 +127,7 @@ export default function ClassifierSection({ config, embedded = false }: { config
               <li>{ex.req.body.length.toLocaleString()} characters</li>
               <li>
                 {paths} file path{paths === 1 ? '' : 's'}
-                {/\bat\s+[^\n(]+\([^)\n]*:\d+/.test(ex.req.body) && ' · stack trace'}
+                {/\bat\s+[^\n(]+\([^)\n]*:\d+/.test(ex.req.body) && ' | stack trace'}
               </li>
               <li>{keywords.length ? `keywords: ${keywords.join(', ')}` : 'no hard keywords'}</li>
               <li>{ex.req.commentsCount} comments</li>

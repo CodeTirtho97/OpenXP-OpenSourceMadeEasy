@@ -29,6 +29,9 @@ const ALIASES: Record<string, string> = {
   'bugzilla.mozilla.org': 'mozilla.org',
 }
 
+// Icons drawn in white (made for dark backgrounds): shown on a dark tile so they don't vanish on white
+const DARK_TILE = new Set(['opensource.guide'])
+
 /** The site's display domain, e.g. "docs.github.com". */
 export const domainOf = (url: string) => new URL(url).hostname.replace(/^www\./, '')
 
@@ -37,4 +40,10 @@ export function logoFor(url: string): string | null {
   const d = domainOf(url)
   const file = FILES[ALIASES[d] ?? d]
   return file ? `/logos/${file}` : null
+}
+
+/** True when the site's icon is white and needs a dark tile behind it. */
+export function needsDarkTile(url: string): boolean {
+  const d = domainOf(url)
+  return DARK_TILE.has(ALIASES[d] ?? d)
 }

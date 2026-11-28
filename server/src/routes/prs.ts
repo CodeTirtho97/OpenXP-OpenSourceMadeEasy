@@ -20,7 +20,7 @@ export interface PrsDeps {
 }
 
 /** Maps GitHub failures to clear API errors (and ends the session's GitHub access on a revoked token). */
-async function githubFailure(res: Response, err: unknown, deps: PrsDeps, userId: Types.ObjectId) {
+export async function githubFailure(res: Response, err: unknown, deps: PrsDeps, userId: Types.ObjectId) {
   if (err instanceof TokenRevokedError || isGitHubAuthError(err)) {
     await deps.markTokenRevoked(userId).catch(() => undefined);
     return res.status(401).json({ code: 'TOKEN_REVOKED', error: 'Your GitHub access was revoked or expired. Please sign in again.' });

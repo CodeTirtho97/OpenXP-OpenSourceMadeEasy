@@ -137,7 +137,7 @@ export default function HeroPlayerCard() {
             </span>
             <span className="leading-tight">
               <span className="block text-xs font-semibold">
-                PR #{last.pr} merged · <span className="font-mono text-muted">{last.repo}</span>
+                PR #{last.pr} merged | <span className="font-mono text-muted">{last.repo}</span>
               </span>
               <span className="font-mono text-[10px] text-muted">{last.tier} task</span>
             </span>
@@ -239,7 +239,7 @@ export default function HeroPlayerCard() {
               {BADGES.map((b) => {
                 const on = b.earned(done.length, lvl.level)
                 return (
-                  <span key={b.label} className="flex flex-col items-center gap-1" title={b.label}>
+                  <span key={b.label} className="flex flex-col items-center gap-1">
                     <span
                       key={String(on)}
                       className={cx('grid h-10 w-10 place-items-center rounded-xl border transition-colors', on ? 'animate-pop border-accent/50 bg-accent-soft text-accent' : 'border-dashed border-line-strong text-line-strong')}

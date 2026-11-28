@@ -1,3 +1,4 @@
+import { retryUnlessClientError } from '../../api/client'
 import { useAutoCycle } from '../../hooks/useAutoCycle'
 import AutoplayStatus from '../ui/AutoplayStatus'
 import { useQuery } from '@tanstack/react-query'
@@ -23,7 +24,7 @@ const INTERVAL = 3200
 
 /** A staircase of levels. It steps through them on its own; pointing at a step shows what it takes and what each difficulty pays there. */
 export default function LevelLadder() {
-  const { data } = useQuery({ queryKey: ['levels'], queryFn: fetchLevels, retry: false, staleTime: Infinity })
+  const { data } = useQuery({ queryKey: ['levels'], queryFn: fetchLevels, retry: retryUnlessClientError, staleTime: Infinity })
   const levels = data?.levels?.levels?.length ? data.levels.levels : FALLBACK
   const cycle = useAutoCycle<HTMLDivElement>(levels.length, INTERVAL)
   const current = levels[cycle.index] ?? levels[0]

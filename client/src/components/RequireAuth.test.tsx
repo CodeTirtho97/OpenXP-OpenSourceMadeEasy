@@ -42,6 +42,14 @@ test('renders the page for signed-in users', async () => {
   expect(await screen.findByText('secret stuff')).toBeInTheDocument()
 })
 
+test('shows the outage screen instead of the page when the database is down', async () => {
+  mockApi({ '/api/me': { status: 503, body: { code: 'DB_UNAVAILABLE' } } })
+  renderGuarded()
+  expect(await screen.findByRole('heading', { name: 'Save vault offline' })).toBeInTheDocument()
+  expect(screen.queryByText('secret stuff')).not.toBeInTheDocument()
+  expect(screen.queryByText(/login page/)).not.toBeInTheDocument()
+})
+
 test('admin-only pages refuse non-admins and allow admins', async () => {
   mockApi(signedIn())
   const { unmount } = renderGuarded(true)

@@ -1,5 +1,6 @@
 import { scoringConfig } from '../config/index.js';
 import { repoMultiplier } from '../scoring/points.js';
+import { TECH_NAME, WORK_MATCH, type TechId, type WorkId } from './interests.js';
 
 /** The issue fields the fit score and points need (a lean feed row). */
 export interface FitIssue {
@@ -8,6 +9,8 @@ export interface FitIssue {
   commentsCount: number;
   claimComments: number;
   linkedPrAttempts: number;
+  labels?: string[] | null;
+  isDocsOnly?: boolean | null;
   repo?: {
     primaryLanguage?: string | null;
     topLanguages?: string[] | null;
@@ -15,16 +18,19 @@ export interface FitIssue {
     medianReplyHours?: number | null;
     stars?: number | null;
     hasContributing?: boolean | null;
+    detectedTech?: string[] | null;
   } | null;
 }
 
 export interface FitResult {
   fit: number;
-  parts: { language: number; health: number; levelMatch: number; competition: number; reply: number };
+  parts: { language: number; health: number; levelMatch: number; competition: number; reply: number; interest: number };
   whyChips: string[];
 }
 
 const W = { language: 0.3, health: 0.25, levelMatch: 0.2, competition: 0.15, reply: 0.1 };
+/** A bonus on top, for matching the player's frameworks/tools and kinds of work (0 when they picked none) */
+const INTEREST = { tech: 0.1, work: 0.08 };
 const REPLY_WINDOW_HOURS = 14 * 24;
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -41,7 +47,7 @@ export function humanizeHours(h: number): string {
 }
 
 /** How well an issue suits this user, 0–1 (plan §11.4), with up to 3 short reasons. */
-export function fitScore(issue: FitIssue, ctx: { userLevel: number; prefs: string[] }): FitResult {
+export function fitScore(issue: FitIssue, ctx: { userLevel: number; prefs: string[]; tech?: string[]; work?: string[] }): FitResult {
   const prefs = ctx.prefs.map((p) => p.toLowerCase());
   const primary = issue.repo?.primaryLanguage ?? '';
   const secondary = (issue.repo?.topLanguages ?? []).find((l) => prefs.includes(l.toLowerCase()));
@@ -52,13 +58,23 @@ export function fitScore(issue: FitIssue, ctx: { userLevel: number; prefs: strin
   const competition = 1 - Math.min(1, competitionScore(issue) / 10);
   const replyHours = issue.repo?.medianReplyHours;
   const reply = replyHours == null ? 0.3 : clamp01(1 - replyHours / REPLY_WINDOW_HOURS);
-  const parts = { language, health, levelMatch, competition, reply };
-  const fit = W.language * language + W.health * health + W.levelMatch * levelMatch + W.competition * competition + W.reply * reply;
+  // Interests: one framework/tool match and one kind-of-work match count (each at most once)
+  const techHit = (ctx.tech ?? []).find((t) => (issue.repo?.detectedTech ?? []).includes(t)) as TechId | undefined;
+  const labels = issue.labels ?? [];
+  const workHit = (ctx.work ?? []).find((w) => {
+    const m = WORK_MATCH[w as WorkId];
+    return m && (m.labels.some((l) => labels.includes(l)) || (m.docsOnly && issue.isDocsOnly));
+  }) as WorkId | undefined;
+  const interest = (techHit ? INTEREST.tech : 0) + (workHit ? INTEREST.work : 0);
+  const parts = { language, health, levelMatch, competition, reply, interest };
+  const fit = W.language * language + W.health * health + W.levelMatch * levelMatch + W.competition * competition + W.reply * reply + interest;
 
   // Reasons, strongest first (weight × value), only when they're genuinely good
   const reasons: { text: string; score: number }[] = [];
   if (language === 1) reasons.push({ text: `${primary} match`, score: W.language });
   else if (secondary) reasons.push({ text: `uses ${secondary}`, score: W.language * 0.5 });
+  if (techHit) reasons.push({ text: `uses ${TECH_NAME[techHit] ?? techHit}`, score: INTEREST.tech + 0.15 });
+  if (workHit) reasons.push({ text: WORK_MATCH[workHit].reason, score: INTEREST.work + 0.12 });
   if (levelMatch === 1) reasons.push({ text: 'right at your level', score: W.levelMatch });
   if (competition === 1) reasons.push({ text: 'no competition', score: W.competition });
   else if (competition >= 0.7) reasons.push({ text: 'little competition', score: W.competition * competition });

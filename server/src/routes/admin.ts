@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import type { Types } from 'mongoose';
 import type { AppConfig } from '../appConfig.js';
+import type { GitHubClient } from '../github/client.js';
+import { Claim } from '../models/Claim.js';
+import { PullRequest } from '../models/PullRequest.js';
 import { UsageCounter } from '../models/UsageCounter.js';
+import { controlData } from '../monitor/control.js';
 import { User } from '../models/User.js';
 import { effectivePlan } from '../plans/plans.js';
 import { utcDay } from '../plans/quota.js';
@@ -14,13 +19,41 @@ const grantSchema = z
   })
   .strict();
 
-export function adminRouter(cfg: AppConfig): Router {
+/** What the control center needs from the running app. */
+export interface AdminDeps {
+  version: string;
+  startedAt: number;
+  /** The in-process search job runner */
+  jobs: () => { active: number; queued: number } | null;
+  clientFor: (userId: Types.ObjectId | string) => Promise<GitHubClient>;
+}
+
+const OPEN_CLAIM_STATES = ['WATCHING', 'COMMENTED', 'ASSIGNED', 'PR_OPEN', 'CHANGES_REQUESTED'];
+
+export function adminRouter(cfg: AppConfig, deps: AdminDeps): Router {
   const router = Router();
+
+  /** The control center: system checks, today so far, the daily log, incidents and player totals. Read-only. ?fresh=1 rebuilds it. */
+  router.get('/control', async (req, res) => {
+    const fresh = req.query.fresh === '1';
+    const data = await controlData(
+      { config: cfg, version: deps.version, startedAt: deps.startedAt, jobs: deps.jobs(), github: () => deps.clientFor(req.user!._id) },
+      fresh,
+    );
+    res.json(data);
+  });
 
   router.get('/users', async (_req, res) => {
     const users = await User.find().sort({ createdAt: -1 }).limit(500).lean();
     const usage = await UsageCounter.find({ day: utcDay(), userId: { $in: users.map((u) => u._id) } }).lean();
     const usageById = new Map(usage.map((u) => [String(u.userId), u.counters]));
+    const ids = users.map((u) => u._id);
+    const [merged, open] = await Promise.all([
+      PullRequest.aggregate<{ _id: Types.ObjectId; n: number }>([{ $match: { userId: { $in: ids }, state: 'MERGED' } }, { $group: { _id: '$userId', n: { $sum: 1 } } }]),
+      Claim.aggregate<{ _id: Types.ObjectId; n: number }>([{ $match: { userId: { $in: ids }, state: { $in: OPEN_CLAIM_STATES } } }, { $group: { _id: '$userId', n: { $sum: 1 } } }]),
+    ]);
+    const mergedById = new Map(merged.map((m) => [String(m._id), m.n]));
+    const openById = new Map(open.map((m) => [String(m._id), m.n]));
     res.json({
       users: users.map((u) => ({
         githubId: u.githubId,
@@ -33,6 +66,10 @@ export function adminRouter(cfg: AppConfig): Router {
         totalPoints: u.totalPoints,
         createdAt: u.createdAt,
         lastLoginAt: u.lastLoginAt ?? null,
+        lastPrSyncAt: u.lastPrSyncAt ?? null,
+        githubAccessOk: !u.tokenInvalid,
+        merges: mergedById.get(String(u._id)) ?? 0,
+        openClaims: openById.get(String(u._id)) ?? 0,
         usageToday: {
           freshFetches: usageById.get(String(u._id))?.freshFetches ?? 0,
           prSyncs: usageById.get(String(u._id))?.prSyncs ?? 0,

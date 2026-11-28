@@ -34,6 +34,8 @@ export interface SearchStatus {
   /** True when results from an earlier fetch exist (shown while a refresh runs). */
   hasResults: boolean;
   counts?: { repos?: number | null; issues?: number | null; searchCalls?: number | null } | null;
+  /** True when running this search now costs no quota: its results are still fresh, or a fetch is already running (you join it). */
+  free: boolean;
 }
 
 export interface SearchResult extends SearchStatus {
@@ -76,14 +78,16 @@ export function createSearchService(deps: SearchServiceDeps) {
   const liveCutoff = () => new Date(now().getTime() - cfg.runningTimeoutMinutes * 60_000);
 
   function toStatus(searchKey: string, doc: InstanceType<typeof FetchCache> | null): SearchStatus {
-    if (!doc) return { searchKey, status: 'NONE', fetchedAt: null, error: null, hasResults: false };
+    if (!doc) return { searchKey, status: 'NONE', fetchedAt: null, error: null, hasResults: false, free: false };
     let status = doc.status as SearchStatus['status'];
     let error = doc.error ?? null;
     if ((status === 'PENDING' || status === 'RUNNING') && doc.updatedAt < liveCutoff()) {
       status = 'FAILED'; // heartbeat stopped: the job died
       error = 'This fetch stopped unexpectedly. Please search again.';
     }
-    return { searchKey, status, step: doc.step ?? undefined, fetchedAt: doc.fetchedAt ?? null, error, hasResults: Boolean(doc.fetchedAt || doc.partialAt), counts: doc.counts };
+    const fresh = status === 'DONE' && Boolean(doc.fetchedAt) && now().getTime() - doc.fetchedAt!.getTime() < cfg.issueTtlHours * 3_600_000;
+    const free = fresh || status === 'PENDING' || status === 'RUNNING';
+    return { searchKey, status, step: doc.step ?? undefined, fetchedAt: doc.fetchedAt ?? null, error, hasResults: Boolean(doc.fetchedAt || doc.partialAt), counts: doc.counts, free };
   }
 
   async function status(filtersOrKey: FetchFilters | string): Promise<SearchStatus> {

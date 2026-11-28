@@ -51,6 +51,10 @@ export const adminUserFixture = (over: Partial<AdminUser> = {}): AdminUser => ({
   totalPoints: 40,
   createdAt: '2026-11-01T00:00:00Z',
   lastLoginAt: null,
+  lastPrSyncAt: null,
+  githubAccessOk: true,
+  merges: 0,
+  openClaims: 0,
   usageToday: { freshFetches: 2, prSyncs: 0, gsocRefreshes: 0 },
   ...over,
 })
@@ -140,6 +144,7 @@ export const feedIssue = (n: number, over: Partial<FeedIssue> = {}, repo: Partia
     aiPolicy: 'NONE',
     isPractice: false,
     contributingUrl: 'https://github.com/acme/app/blob/main/CONTRIBUTING.md',
+    about: { description: 'A small app for testing', contributorsCount: 42, openIssuesCount: 7, topics: ['cli'], homepage: 'https://acme.dev', createdAtGh: '2019-05-01T00:00:00Z' },
     ...repo,
   },
 })

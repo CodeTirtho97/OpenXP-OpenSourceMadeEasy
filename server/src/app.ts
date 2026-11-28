@@ -17,7 +17,7 @@ import { issuesRouter } from './routes/issues.js';
 import { searchRouter } from './routes/search.js';
 import { presetsRouter } from './routes/presets.js';
 import { suggestionsRouter } from './routes/suggestions.js';
-import { claimsRouter } from './routes/claims.js';
+import { claimCheckRouter, claimsRouter } from './routes/claims.js';
 import { repoDocsRouter, resourcesRouter } from './routes/resources.js';
 import { prsRouter } from './routes/prs.js';
 import { syncPullRequests } from './tracker/prSync.js';
@@ -30,9 +30,10 @@ import { pointsRouter, publicPlans } from './routes/points.js';
 import './types/augment.js';
 import { jsonLogger, requestLog, type Logger } from './middleware/requestLog.js';
 import { createRequire } from 'node:module';
+import { recordEvent, shortStack } from './monitor/events.js';
 
-const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
-const startedAt = Date.now();
+export const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+export const startedAt = Date.now();
 
 export interface AppOptions {
   config: AppConfig;
@@ -87,7 +88,10 @@ export function createApp(opts: AppOptions): express.Express {
     if (!user || (user.lastPrSyncAt && Date.now() - user.lastPrSyncAt.getTime() < AUTO_SYNC_HOURS * 3600_000)) return;
     syncPullRequests(user, await github.clientFor(user._id))
       .then((s) => s.merged.length && log(`[sync ${user.login}] ${s.merged.length} new merge(s)`))
-      .catch((err) => log(`[sync ${user.login}] failed: ${(err as Error).message}`));
+      .catch((err) => {
+        log(`[sync ${user.login}] failed: ${(err as Error).message}`);
+        recordEvent({ kind: 'error', message: `Sign-in PR sync failed: ${(err as Error).message}`, source: `pr-sync (${user.login})`, detail: shortStack(err) });
+      });
   };
 
   app.use('/api/auth', authRateLimit(), authRouter(config, { onSignIn }));
@@ -105,11 +109,16 @@ export function createApp(opts: AppOptions): express.Express {
     signedIn.map((mw) => (req, res, next) => (prefixes.some((p) => req.path === p || req.path.startsWith(`${p}/`) || req.path.startsWith(`${p}.`)) ? mw(req, res, next) : next()));
   app.use('/api/me', ...signedIn, meRouter(config, store));
   app.use('/api/plan', ...signedIn, planRouter);
-  app.use('/api/admin', ...signedIn, requireAdmin, adminRouter(config));
+  app.use(
+    '/api/admin',
+    ...signedIn,
+    requireAdmin,
+    adminRouter(config, { version, startedAt, jobs: () => ({ active: searchService.runner.active, queued: searchService.runner.queued }), clientFor: github.clientFor }),
+  );
   app.use('/api/search', ...signedIn, searchRouter(searchService));
   app.use('/api/presets', ...signedIn, presetsRouter);
   app.use('/api/suggestions', ...signedIn, suggestionsRouter);
-  app.use('/api/claims', ...signedIn, claimsRouter);
+  app.use('/api/claims', ...signedIn, claimCheckRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked }), claimsRouter);
   app.use('/api/repos', ...signedIn, repoDocsRouter);
   app.use('/api', ...signedInRoutes(['/prs', '/export', '/gsoc-meter', '/progress']), prsRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked }));
   app.use('/api/issues', ...signedIn, issuesRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, cfg }));
@@ -139,6 +148,7 @@ export function createApp(opts: AppOptions): express.Express {
       error: err.message,
       stack: err.stack?.split('\n').slice(0, 4).join(' | '),
     });
+    recordEvent({ kind: 'error', message: err.message || 'Unknown error', source: `${req.method} ${req.originalUrl.split('?')[0]}`, detail: shortStack(err) });
     res.status(500).json({ code: 'SERVER_ERROR', error: 'Something went wrong.', requestId: res.locals.requestId });
   });
   return app;
