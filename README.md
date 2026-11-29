@@ -1,191 +1,421 @@
+<div align="center">
+
 # OpenXP
 
 **Open Source. Made Fun.**
 
-OpenXP helps beginners go from their first pull request to regular open-source contributions. It finds
-open, unassigned issues that fit your level, shows how healthy and contested each repo is, and turns merged
-pull requests into XP and levels (Rookie → Expert). Sign in with GitHub; Free / Pro / Admin plans.
+A guided path from your first pull request to regular open-source contributions.
 
-OpenXP is **read-only toward GitHub**: it never comments, opens PRs, stars or assigns anything for you.
+[![CI](https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520.19-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 
-> Screenshots: to be added once the frontend redesign is done.
+<img src="docs/screenshots/hero.gif" alt="OpenXP in action" width="900" />
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Configuration](#configuration)
+- [Available Scripts](#available-scripts)
+- [Testing](#testing)
+- [Scoring Model](#scoring-model)
+- [Plans](#plans)
+- [Deployment](#deployment)
+- [Operations](#operations)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Overview
+
+OpenXP helps newcomers find open, unassigned GitHub issues that match their skill level, judge whether a
+repository is healthy and actively maintained, and track their work through to a merged pull request. Every
+merged contribution earns experience points (XP), moving the contributor through seven levels, from
+**Rookie** to **Expert**.
+
+Users sign in with GitHub. OpenXP is **strictly read-only toward GitHub**: it never comments, opens pull
+requests, stars repositories or assigns issues on a user's behalf.
+
+---
 
 ## Features
 
-- **Explore:** search GitHub by language, stars and topic. Each issue gets a level (L1–L7), a difficulty
-  (Easy/Medium/Hard), XP, repo health (activity, maintainer reply time, merge rate, community files) and
-  competition (people asking to work on it, open PRs). Filters, 8 sort orders, saved presets.
-- **Dashboard:** level and progress, weekly goal, starter path for beginners, "Next up" after a merge,
-  Top 3 picks, a contribution heatmap and the GSoC beginner meter.
-- **Tracker:** claim or save issues and follow them from first comment to merged PR. PR sync detects your
-  merges and awards XP automatically (once, never twice).
-- **Wiki** (`/wiki`, formerly Learn): four chapters (understand open source; a Git, GitHub and command-line toolkit; practise and find issues; communicate), resource cards with official site icons, a "write it right" guide to the three key messages with copyable templates, programs (GSoC, GSSoC, C4GT), and a per-repo docs panel.
-- **Resume export:** your merged PRs as ready-made resume lines, in Markdown or LaTeX, free for everyone.
+| Area | What it does |
+|---|---|
+| **Explore** | Searches GitHub by language, stars and topic. Every issue is rated with a level (L1–L7), a difficulty (Easy / Medium / Hard) and an XP value, alongside repository health (activity, maintainer response time, merge rate, community files) and competition (contributors asking for the issue, open PRs). Includes filters, eight sort orders and saved presets. |
+| **Dashboard** | Current level and progress, weekly goal, a starter path for beginners, a "Next up" suggestion after each merge, top picks, a contribution heatmap and a GSoC readiness meter. |
+| **Tracker** | Claim or save issues and follow them from first comment to merged PR. PR sync detects merges and awards XP automatically, exactly once. |
+| **Wiki** | Four chapters covering open-source fundamentals; a Git, GitHub and command-line toolkit; practice and issue discovery; and communication. Includes copyable message templates, contribution programs (GSoC, GSSoC, C4GT) and a per-repository documentation panel. |
+| **Resume export** | Turns merged PRs into ready-made resume lines in Markdown or LaTeX, free on every plan. |
+| **Admin control center** | System health checks, daily metrics, a year-long daily log, incident history, storage management and plan management. |
+| **Accessibility & theming** | Dark, light and system themes, plus a "calmer animations" mode. |
+
+---
+
+## Screenshots
+
+
+### Explore: find issues that match your level
+
+<img src="docs/screenshots/explore.png" alt="Explore page with rated issues and repository health" width="900" />
+
+### Dashboard: track your progress
+
+<img src="docs/screenshots/dashboard.png" alt="Dashboard with level progress and suggestions" width="900" />
+
+### Tracker: from claim to merged PR
+
+<img src="docs/screenshots/tracker.png" alt="Tracker with claimed issues and merged pull requests" width="900" />
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React 19, React Router 7, TanStack Query 5, Tailwind CSS 4, Vite 8, Lucide icons |
+| **Backend** | Node.js, Express 5, Mongoose 9, Octokit (GitHub REST + GraphQL), Zod |
+| **Database** | MongoDB (Atlas in production) with `connect-mongo` session storage |
+| **Security** | GitHub OAuth, Helmet, CSRF origin checks, `express-rate-limit`, encrypted OAuth tokens at rest |
+| **Testing** | Vitest, Supertest, React Testing Library, MSW, `mongodb-memory-server` |
+| **Tooling** | TypeScript, oxlint, GitHub Actions, Render Blueprint |
+
+---
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  B[Browser<br/>React + Vite] -- /api, cookies --> S[Express server<br/>Node 20]
+  B[Browser<br/>React + Vite] -- /api, cookies --> S[Express server<br/>Node.js]
   S -- Mongoose --> M[(MongoDB Atlas)]
-  S -- each user's OAuth token --> G[GitHub REST + GraphQL]
+  S -- per-user OAuth token --> G[GitHub REST + GraphQL]
   S -. serves client/dist in production .-> B
 ```
 
-- **One Node service** serves the API and the built React app (one URL, no CORS).
-- **Shared cache:** repos and issues fetched for one user are reused by everyone for 6 hours; changing
-  filters never calls GitHub.
-- **Per-user data:** claims, PRs, XP, settings and daily usage are always scoped to the signed-in user.
-- **Fetch jobs** run inside the server process (at most 3 at once), show early results after ~20 s and
-  finish in about a minute. Interrupted jobs are marked failed on restart.
-- **Config, not code:** every tunable number lives in `server/src/config/*.json` and is validated at startup.
+- **Single service.** One Node process serves both the API and the built React app, so there is one origin and no CORS.
+- **Shared cache.** Repositories and issues fetched for one user are reused by everyone for six hours; changing filters never calls GitHub.
+- **Per-user isolation.** Claims, PRs, XP, settings and daily usage are always scoped to the signed-in user.
+- **In-process fetch jobs.** Up to three run concurrently, surface early results after about 20 seconds and complete in roughly a minute. Jobs interrupted by a restart are marked as failed.
+- **Configuration over code.** Every tunable value lives in `server/src/config/*.json` and is validated at startup.
 
-## How scoring works
+---
 
-Only **merged** PRs earn XP. A PR is worth its task's base points (by level and difficulty) × a repo-size
-multiplier (×0.5 under 100★, ×1.5 from 5,000★), halved for tasks below your level, plus bonuses (first PR in a
-new organisation, second merged PR in the same repo). Caps stop farming: docs-only PRs stop scoring above
-Level 2, easy tasks are capped per repo, and the practice repo scores once. The level and points of a task are
-locked when you claim it. See `/how-it-works` in the app (with a calculator) and `OPENXP_PLAN.md` §10.
+## Project Structure
 
-## Run locally
+```text
+.
+├── client/                      # React single-page application (Vite)
+│   ├── public/                  # Static assets: favicon, resource logos, tech logos
+│   └── src/
+│       ├── api/                 # Typed API client and endpoint wrappers
+│       ├── components/          # UI grouped by feature
+│       │   ├── admin/           #   Control center, daily log, players, save vault
+│       │   ├── auth/            #   Route guards
+│       │   ├── dashboard/       #   Welcome, suggestions, progress widgets
+│       │   ├── errors/          #   Error boundary
+│       │   ├── explore/         #   Filters, issue cards, saved filters
+│       │   ├── home/            #   Landing page sections
+│       │   ├── layout/          #   Header, navigation, account menu, footer
+│       │   ├── plans/           #   Plan badge, usage meter, upgrade prompts
+│       │   ├── scoring/         #   "How points work" sections
+│       │   ├── settings/        #   One component per settings section
+│       │   ├── tracker/         #   Trophy shelf and tracker widgets
+│       │   ├── ui/              #   Shared primitives (buttons, cards, badges, modals)
+│       │   └── wiki/            #   Wiki chapters and resource cards
+│       ├── hooks/               # useMe, useTheme, useCalm, useViewParams, ...
+│       ├── pages/               # One file per route
+│       ├── types/               # Shared TypeScript types
+│       ├── utils/               # Helpers
+│       ├── App.tsx              # Route table
+│       └── index.css            # Design tokens, themes and animations
+│
+├── server/                      # Express API (TypeScript, ES modules)
+│   ├── scripts/                 # Manual tools: classifier calibration, link checker
+│   ├── src/
+│   │   ├── auth/                # OAuth, sessions, CSRF, rate limits, token encryption
+│   │   ├── classify/            # Issue level, difficulty and repository health
+│   │   ├── config/              # Tunable JSON configuration (validated at startup)
+│   │   ├── feed/                # Feed querying, filtering and sorting
+│   │   ├── fetch/               # Fetch job pipeline, search cache, job queue
+│   │   ├── github/              # GitHub clients, queries and data mappers
+│   │   ├── middleware/          # Request logging and request IDs
+│   │   ├── models/              # Mongoose models
+│   │   ├── monitor/             # Health checks, heartbeat, incidents, daily reports
+│   │   ├── plans/               # Plan limits and daily quotas
+│   │   ├── resources/           # Wiki resources and documentation links
+│   │   ├── routes/              # HTTP route handlers
+│   │   ├── scoring/             # XP calculation, levels, awarding
+│   │   ├── suggest/             # Suggestions and contributor–issue fit
+│   │   ├── tracker/             # Claims, PR sync, progress, resume export
+│   │   ├── app.ts               # Express app and middleware order
+│   │   ├── env.ts               # Environment validation
+│   │   └── index.ts             # Server entry point
+│   └── test/                    # Vitest suites and fixtures (fake GitHub, seed data)
+│
+├── scripts/                     # Repository scripts: database backup, dev port wait
+├── .github/workflows/ci.yml     # Lint, test and build on every push and pull request
+├── render.yaml                  # Render Blueprint for one-click deployment
+├── .env.example                 # Environment variable template
+└── package.json                 # Root scripts orchestrating client and server
+```
 
-1. Create a GitHub OAuth App at https://github.com/settings/developers
-   (homepage `http://localhost:5173`, callback `http://localhost:5173/api/auth/callback`).
-2. `cp .env.example .env` and fill in every value (comments go on their own line). Generate the two secrets with
-   `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Your numeric GitHub ID in
-   `ADMIN_GITHUB_IDS` makes you Admin.
-3. `npm run install:all`
-4. `npm run dev` → app on http://localhost:5173 (API on :4000, proxied by Vite).
+<details>
+<summary><strong>Where to make common changes</strong></summary>
 
-## Test
+<br />
 
-- `npm test` runs everything (server: Vitest + Supertest + an in-memory MongoDB + a fake GitHub (MSW);
-  client: Vitest + React Testing Library). CI runs tests and builds on every push.
-- Manual checks (not in CI): `npm --prefix server run check-links` (every external link in the config) and
-  `npm --prefix server run calibrate` (the classifier on ~200 real issues; needs `GITHUB_TOKEN`).
+Backend paths are relative to `server/src`; frontend paths are relative to `client/src`.
 
-## Deploy
+| To change… | Backend | Frontend |
+|---|---|---|
+| Server startup and environment | `index.ts`, `env.ts`, `appConfig.ts` | — |
+| Database connection and size report | `db.ts`, `dbStats.ts` | — |
+| Routes, middleware order, error handling | `app.ts`, `routes/*` | — |
+| Page frame, navigation, error page | — | `components/layout/*`, `components/errors/ErrorBoundary.tsx`, `App.tsx` |
+| Design tokens, themes, animations | — | `index.css`, `hooks/useTheme.ts`, `hooks/useCalm.ts` |
+| Sign-in and sessions | `auth/oauth.ts`, `auth/session.ts`, `auth/middleware.ts` | `pages/Login.tsx`, `hooks/useMe.ts`, `components/auth/RequireAuth.tsx` |
+| Profile, settings, data export, account deletion | `routes/me.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/settings/*` |
+| Plan limits and quotas | `config/plans.json`, `plans/*`, `routes/plan.ts` | `components/plans/*`, `pages/Plans.tsx` |
+| Admin control center and storage | `monitor/*`, `routes/admin.ts` | `pages/Admin.tsx`, `components/admin/*` |
+| GitHub API access and mapping | `github/*` | — |
+| Fetch pipeline and caching | `fetch/*`, `config/cache.json`, `config/github.json` | — |
+| Issue classification | `classify/*`, `config/classifier.json`, `config/label-dictionary.json` | — |
+| XP and levels | `scoring/*`, `config/scoring.json`, `config/levels.json` | `pages/HowItWorks.tsx`, `components/scoring/*` |
+| Explore feed and saved filters | `routes/search.ts`, `routes/issues.ts`, `routes/presets.ts`, `feed/*` | `pages/Explore.tsx`, `components/explore/*` |
+| Suggestions and starter path | `suggest/*`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/dashboard/*` |
+| Claims, PR sync, resume export | `tracker/*`, `routes/claims.ts`, `routes/prs.ts` | `pages/Tracker.tsx`, `components/tracker/*` |
+| Wiki content | `routes/resources.ts`, `resources/*`, `config/{learning-resources,programs,templates,tech-docs}.json` | `pages/Wiki.tsx`, `components/wiki/*` |
+| Privacy policy and terms | — | `pages/Legal.tsx` |
 
-OpenXP is one Node service plus MongoDB Atlas. Any Node host works; [Render](https://render.com) is the
-easiest because `render.yaml` describes the service.
+</details>
 
-1. **Atlas:** use your cluster (or create a separate one for production). In *Network Access*, allow your
-   host's outbound IPs, or `0.0.0.0/0` if the host has no fixed IPs (then only the strong DB password protects
-   it). Create a database user just for OpenXP.
-2. **GitHub OAuth App for production** (a second app; don't reuse the dev one): homepage
-   `https://<your-domain>`, callback `https://<your-domain>/api/auth/callback`.
-3. **Create the service:** on Render, *New → Blueprint* and pick this repo (it reads `render.yaml`). On other
-   hosts: build command `npm run ci:all && npm run build`, start command `npm start`, health check `/api/health`,
-   Node 20.12 or newer.
-4. **Environment variables** (production values, never the dev ones):
+---
 
-   | Variable | Value |
+## Getting Started
+
+### Prerequisites
+
+- **Node.js** 20.19 or newer (22 recommended)
+- **MongoDB**: a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster or a local `mongod`
+- A **GitHub OAuth App**
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy.git
+cd OpenXP-OpenSourceMadeEasy
+```
+
+### 2. Create a GitHub OAuth App
+
+Create one at [github.com/settings/developers](https://github.com/settings/developers) with:
+
+| Field | Value |
+|---|---|
+| Homepage URL | `http://localhost:5173` |
+| Authorization callback URL | `http://localhost:5173/api/auth/callback` |
+
+### 3. Configure the environment
+
+```bash
+cp .env.example .env
+```
+
+Fill in every value (see [Configuration](#configuration)). Generate each secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+### 4. Install and run
+
+```bash
+npm run install:all
+npm run dev
+```
+
+The app runs at **http://localhost:5173**; the API runs on port 4000 and is proxied by Vite.
+
+---
+
+## Configuration
+
+All variables are documented in [`.env.example`](.env.example).
+
+| Variable | Required | Description |
+|---|:---:|---|
+| `NODE_ENV` | ✓ | `development` locally; `production` enables Secure cookies, `trust proxy`, security headers and request logs |
+| `PORT` | | API port (default `4000`) |
+| `MONGODB_URI` | ✓ | MongoDB connection string |
+| `SESSION_SECRET` | ✓ | 32+ random characters used to sign session cookies |
+| `TOKEN_ENCRYPTION_KEY` | ✓ | 32 random bytes (base64) used to encrypt stored GitHub tokens; changing it signs everyone out |
+| `GITHUB_CLIENT_ID` | ✓ | OAuth App client ID |
+| `GITHUB_CLIENT_SECRET` | ✓ | OAuth App client secret |
+| `GITHUB_CALLBACK_URL` | ✓ | OAuth callback URL; must match the OAuth App exactly |
+| `APP_ORIGIN` | ✓ | Public origin of the app, used for CSRF checks (no trailing slash) |
+| `ADMIN_GITHUB_IDS` | ✓ | Comma-separated numeric GitHub user IDs granted Admin access |
+| `PRO_REQUEST_EMAIL` | | Address shown on the Plans page for Pro requests |
+| `GITHUB_TOKEN` | | Read-only personal access token, needed only for `npm run calibrate` |
+
+Application behaviour, including cache lifetimes, classifier rules, XP tables, levels and plan limits, is
+tuned through the JSON files in [`server/src/config`](server/src/config).
+
+---
+
+## Available Scripts
+
+Run from the repository root:
+
+| Command | Description |
+|---|---|
+| `npm run install:all` | Install root, server and client dependencies |
+| `npm run dev` | Start the API and the Vite dev server together |
+| `npm run build` | Build the server and the client for production |
+| `npm start` | Start the production server (serves the built client) |
+| `npm test` | Run the server and client test suites |
+| `npm run ci:all` | Clean install of all dependencies (used in CI and deployment) |
+| `npm --prefix client run lint` | Lint the client with oxlint |
+| `npm --prefix server run check-links` | Verify every external link in the configuration |
+| `npm --prefix server run calibrate` | Evaluate the classifier against ~200 real issues (requires `GITHUB_TOKEN`) |
+
+---
+
+## Testing
+
+```bash
+npm test
+```
+
+- **Server:** Vitest and Supertest against an in-memory MongoDB, with GitHub mocked through MSW.
+- **Client:** Vitest and React Testing Library.
+- **CI:** GitHub Actions lints, tests and builds both packages on every push and pull request.
+
+---
+
+## Scoring Model
+
+Only **merged** pull requests earn XP.
+
+```text
+XP = base points (level × difficulty) × repository-size multiplier × below-level adjustment + bonuses
+```
+
+| Rule | Detail |
+|---|---|
+| Base points | Set per level and difficulty in [`levels.json`](server/src/config/levels.json) |
+| Repository size | ×0.5 under 100 stars, ×1.5 from 5,000 stars |
+| Below your level | Points are halved for tasks below your current level |
+| Bonuses | First PR in a new organisation; second merged PR in the same repository |
+| Anti-farming caps | Docs-only PRs stop scoring above Level 2; easy tasks are capped per repository; the practice repository scores once; self-merged PRs score zero |
+| Locking | A task's level and points are locked when you claim it |
+
+**Levels:** Rookie → Explorer → Fixer → Builder → Specialist → Architect → Expert
+
+An interactive calculator is available on the in-app **How Points Work** page (`/how-it-works`).
+
+---
+
+## Plans
+
+| Limit | Free | Pro | Admin |
+|---|:---:|:---:|:---:|
+| Fresh searches per day | 10 | 100 | Unlimited |
+| Languages per search | 2 | 10 | Unlimited |
+| Active claims | 5 | Unlimited | Unlimited |
+| Saved filter presets | — | 20 | Unlimited |
+| PR syncs per day | 3 | 50 | Unlimited |
+| Resume export (Markdown, LaTeX) | ✓ | ✓ | ✓ |
+
+Limits are defined in [`plans.json`](server/src/config/plans.json). Pro is granted by an Admin from the
+control center; there is no billing yet.
+
+---
+
+## Deployment
+
+OpenXP deploys as a single Node.js service backed by MongoDB Atlas. Any Node host works;
+[Render](https://render.com) is the simplest, because [`render.yaml`](render.yaml) describes the service.
+
+1. **Database.** Create an Atlas cluster and a dedicated database user. Under *Network Access*, allow the
+   host's outbound IPs, or `0.0.0.0/0` if the host has no fixed IPs (the database password is then the only
+   protection, so make it strong).
+2. **OAuth App.** Create a separate production OAuth App with homepage `https://<your-domain>` and callback
+   `https://<your-domain>/api/auth/callback`.
+3. **Service.** On Render, choose *New → Blueprint* and select this repository. On other hosts use:
+
+   | Setting | Value |
    |---|---|
-   | `NODE_ENV` | `production` (turns on Secure cookies, `trust proxy`, security headers, request logs) |
-   | `MONGODB_URI` | the Atlas connection string |
-   | `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY` | new random values (losing the encryption key signs everyone out) |
-   | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | from the production OAuth app |
-   | `GITHUB_CALLBACK_URL` | `https://<your-domain>/api/auth/callback` |
-   | `APP_ORIGIN` | `https://<your-domain>` (exactly, no trailing slash) |
-   | `ADMIN_GITHUB_IDS` | your numeric GitHub ID |
+   | Build command | `npm run ci:all && npm run build` |
+   | Start command | `npm start` |
+   | Health check | `/api/health` |
+   | Node.js | 20.19 or newer |
 
-5. **Check:** open `https://<your-domain>/api/health` (`"db":"up"`), sign in with your account (you should be
-   Admin), then with a second GitHub account (Free).
+4. **Environment.** Set every variable from [Configuration](#configuration) with production values:
+   `NODE_ENV=production`, new secrets and the production OAuth credentials.
+5. **Verify.** `GET https://<your-domain>/api/health` should return `"db":"up"`. Sign in with your Admin
+   account, then with a second GitHub account to confirm the Free plan.
 
-**Hosting notes:** fetch jobs run inside the server, so prefer a plan that doesn't sleep (a sleeping instance
-also makes the first request slow). Run one instance: per-user locks and the job queue are in-process
-(see `OPENXP_PLAN.md` §15 for scaling past one instance).
+> [!IMPORTANT]
+> Fetch jobs, per-user locks and the job queue run in-process. Run **a single instance** on a plan that does
+> not sleep.
 
 ### Production checklist
 
-- [ ] Production OAuth app and all env vars set; `NODE_ENV=production`
-- [ ] `/api/health` returns `"db":"up"`; an uptime monitor (e.g. UptimeRobot) pings it every 5 minutes
-- [ ] Backups scheduled (below), because the Atlas free tier has none
-- [ ] Sign-in tested as Admin and as a second Free account; account deletion tested on the second account
-- [ ] `/privacy` and `/terms` reviewed (contact details added if you have them)
+- [ ] Production OAuth App configured and all environment variables set, with `NODE_ENV=production`
+- [ ] `/api/health` returns `"db":"up"` and an uptime monitor checks it every 5 minutes
+- [ ] Daily backups scheduled (the Atlas free tier has none)
+- [ ] Sign-in verified as Admin and as a Free user; account deletion verified on the Free account
+- [ ] `/privacy` and `/terms` reviewed and contact details added
+
+---
 
 ## Operations
 
-- **Logs:** in production every API request is one JSON line (`method`, `path`, `status`, `ms`, `user`, `id`),
-  never query strings or tokens. Every response has an `X-Request-Id`; errors return it too, so a user can quote it.
-- **Health:** `GET /api/health` → `{ ok, db, version, uptimeSeconds }`.
-- **Database size:** logged at startup against the 512 MB free tier, with a warning above 80%. Old unclaimed
-  issues are deleted after 45 days (`staleIssueDays` in `cache.json`); daily usage counters expire on their own.
-- **Backups:** `MONGODB_URI=... scripts/backup.sh` writes a compressed `mongodump` archive (needs the
-  [MongoDB Database Tools](https://www.mongodb.com/try/download/database-tools)). Run it daily from a cron job or a
-  scheduled CI workflow, or upgrade Atlas to a tier with automated backups. Restore with
-  `mongorestore --uri "$MONGODB_URI" --gzip --archive=<file>`.
-- **Granting Pro:** Admin page (`/admin`); there is no billing yet.
-- **Control center:** the Admin page (`/admin`) shows the health of each system, today's numbers, a daily log
-  (one summary per UTC day, written just after midnight, kept a year), and errors, downtime and restarts (kept 90 days).
-  It's read-only and checks only when opened or refreshed. Behind it: a 5-minute heartbeat (one tiny write); downtime
-  is found at the next start from the gap since the last heartbeat; at most 30 errors are stored per hour.
+| Concern | Details |
+|---|---|
+| **Logging** | In production, each API request is logged as one JSON line (`method`, `path`, `status`, `ms`, `user`, `id`). Query strings and tokens are never logged. Every response carries an `X-Request-Id`, which error responses include so users can quote it. |
+| **Health** | `GET /api/health` returns `{ ok, db, version, uptimeSeconds }`. |
+| **Database size** | Reported at startup against the 512 MB free tier, with a warning above 80%. Unclaimed issues older than 45 days are removed (`staleIssueDays` in `cache.json`); usage counters expire automatically. |
+| **Backups** | `MONGODB_URI=... scripts/backup.sh` writes a compressed `mongodump` archive (requires the [MongoDB Database Tools](https://www.mongodb.com/try/download/database-tools)). Schedule it daily. Restore with `mongorestore --uri "$MONGODB_URI" --gzip --archive=<file>`. |
+| **Control center** | The Admin page (`/admin`) shows system health, today's metrics, a daily log (one summary per UTC day, kept for a year) and errors, downtime and restarts (kept for 90 days). It is read-only and only checks when opened or refreshed. A 5-minute heartbeat detects downtime, and at most 30 errors are stored per hour. |
 
-## Code map (what to change where)
-
-Backend = `server/src`, frontend = `client/src`.
-
-| I want to change… | Backend | Frontend |
-|---|---|---|
-| **App frame** | | |
-| Server startup, env vars | `index.ts`, `env.ts`, `appConfig.ts` | — |
-| Database connection, size report | `db.ts`, `dbStats.ts` | — |
-| HTTP routes, middleware order, errors | `app.ts`, `routes/*` | — |
-| Request logs and request ids | `middleware/requestLog.ts` | — |
-| Page frame: header, navigation, footer, error page | — | `components/layout/Layout.tsx`, `components/layout/AccountMenu.tsx`, `components/layout/Footer.tsx`, `components/errors/ErrorBoundary.tsx`, routes in `App.tsx` |
-| Calling the API, error codes | — | `api/client.ts`, `api/*` |
-| Styling: colours, fonts, animations (both themes) | — | design tokens and keyframes in `index.css` |
-| Shared UI pieces (buttons, cards, badges, progress bars, toggles) | — | `components/ui/*` |
-| Theme (dark / light / match system) and "Calmer animations" | — | `hooks/useTheme.ts`, `hooks/useCalm.ts`, `components/ui/ThemeToggle.tsx`, start-up script in `index.html`, `.calm` rules in `index.css` |
-| Home (landing) page sections | — | `pages/Home.tsx`, `components/home/*` |
-| **Accounts and plans** | | |
-| Sign in with GitHub, sign out | `auth/oauth.ts`, `auth/session.ts` | `pages/Login.tsx`, sign-out in `components/layout/Layout.tsx` |
-| Who is signed in, page guards | `auth/middleware.ts` | `hooks/useMe.ts`, `components/auth/RequireAuth.tsx` |
-| Profile, settings, onboarding, delete account, data export, signing out other devices | `routes/me.ts` (`/export`, `/sessions`), `auth/session.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/settings/*` (one file per section; `autosave.tsx`, `HelpTip.tsx`), `components/dashboard/Welcome.tsx` |
-| Plan limits (Free / Pro / Admin), who is Admin | `config/plans.json`, `plans/plans.ts`, `ADMIN_GITHUB_IDS` | `components/plans/PlanBadge.tsx` |
-| Daily quotas and usage | `plans/quota.ts`, `models/UsageCounter.ts`, `routes/plan.ts` | `components/plans/UsageMeter.tsx`, `components/plans/UpgradePrompt.tsx` |
-| Granting Pro | `routes/admin.ts` | `pages/Admin.tsx`, `components/admin/Players.tsx` |
-| Admin control center: system checks, today so far, daily log, incidents | `monitor/checks.ts`, `monitor/control.ts`, `monitor/daily.ts`, `routes/admin.ts` (`GET /api/admin/control`) | `pages/Admin.tsx`, `components/admin/*` |
-| Admin Save vault: database usage, clearing the search cache, stored repos and issues (tracked ones kept) or the incident log | `monitor/storage.ts`, `routes/admin.ts` (`GET /api/admin/storage`, `POST /api/admin/storage/clear`) | `components/admin/SaveVault.tsx` |
-| Recording errors, downtime and restarts; the heartbeat | `monitor/events.ts`, `monitor/heartbeat.ts`, `models/SystemEvent.ts`, `models/SystemState.ts`, `models/DailyReport.ts` | — |
-| Security: CSRF, rate limits, encrypted tokens | `auth/middleware.ts`, `auth/rateLimits.ts`, `auth/tokenCrypto.ts` | — |
-| Privacy and terms text | — | `pages/Legal.tsx` |
-| **GitHub data** | | |
-| GitHub API calls, rate limits, per-user clients | `github/client.ts`, `github/clientFor.ts` | — |
-| Search/GraphQL query text | `github/queries.ts` | — |
-| Mapping GitHub data (bots, merge rate, reply time, tech, AI policy) | `github/mappers.ts` | — |
-| The fetch job (repos → issues → health → competition → classify) | `fetch/fetchJob.ts` | — |
-| Search caching, quotas, job queue | `fetch/searchService.ts`, `fetch/jobRunner.ts`, `models/FetchCache.ts` | — |
-| Fetch tuning, bot list, patterns | `config/cache.json`, `config/github.json` | — |
-| **Classification and scoring** | | |
-| Level and difficulty of an issue | `classify/*`, `config/classifier.json`, `config/label-dictionary.json` | — |
-| Repo health | `classify/health.ts` | — |
-| XP for a merged PR, levels | `scoring/points.ts`, `scoring/levels.ts`, `config/scoring.json`, `config/levels.json` | — |
-| Awarding XP once, re-scoring | `scoring/award.ts`, `scoring/history.ts` | — |
-| "How points work" page (game-loop ring, short version, "how do we know you did it" (award flow), price tag (base XP), power-ups and penalties ("what changes the number"), level path, field guides in a two-column modal (`components/ui/GuideModal.tsx`): how issues are rated, rulebook, XP engine) | `routes/points.ts` (`/config/levels`, `/points/preview`, `/classify/preview`) | `pages/HowItWorks.tsx`, `components/scoring/*` |
-| Plans page (Free vs Pro, "Request Pro" email form), plans teaser on Home | `routes/points.ts` (`publicPlans`), `config/plans.json`, `PRO_REQUEST_EMAIL` in `.env` | `pages/Plans.tsx`, `components/plans/*`, `components/home/PlansTeaser.tsx`, `components/plans/UpgradePrompt.tsx` |
-| **Features** | | |
-| Explore: search, filters, sorting, cards | `routes/search.ts`, `routes/issues.ts`, `feed/*`, `suggest/fit.ts` | `pages/Explore.tsx`, `components/explore/FeedFilters.tsx`, `components/explore/IssueCard.tsx`, `hooks/useViewParams.ts` |
-| Saved and recent filters | `routes/presets.ts` | `components/explore/SavedFilters.tsx` |
-| Dashboard suggestions, starter path | `suggest/suggestions.ts`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/dashboard/SuggestionCard.tsx` |
-| How well an issue fits a player (languages, plus optional frameworks/tools and kinds of work) | `suggest/fit.ts`, `suggest/interests.ts` | `components/settings/StackSection.tsx` |
-| Language and tool logos (Devicon, MIT, stored locally) | — | `public/tech/*.svg`, `components/settings/TechLogo.tsx` |
-| Claims and the Tracker | `tracker/claims.ts`, `routes/claims.ts` | `pages/Tracker.tsx` |
-| PR sync, commit claims, resume export (self-merged PRs and commits in your own repos score 0) | `tracker/prSync.ts`, `tracker/commitClaim.ts`, `tracker/export.ts`, `routes/prs.ts` | `pages/Tracker.tsx`, `components/tracker/TrophyShelf.tsx`, `components/dashboard/RecentMerges.tsx`, `api/prs.ts` |
-| GSoC meter, heatmap, streaks | `tracker/progress.ts` | `components/dashboard/ProgressWidgets.tsx` |
-| Wiki (resources with `blurb`/`kind`), docs panel | `routes/resources.ts`, `resources/docsLinks.ts`, `config/{learning-resources,programs,templates,tech-docs}.json` | `pages/Wiki.tsx`, `components/wiki/*`, `components/DocsPanel.tsx` |
-| **Build and deploy** | `.github/workflows/ci.yml`, `render.yaml`, `scripts/backup.sh` | `vite.config.ts` |
+---
 
 ## Troubleshooting
 
-- **"Database unavailable: Atlas refused the connection…"**: your IP address isn't on the Atlas allow-list
-  (home IPs change). Atlas → *Network Access* → *Add current IP address*. The server reconnects by itself.
-- **"Port 4000/5173 is in use"**: an earlier `npm run dev` is still running. Close it (or end the `node` process).
-- **Sign-in loops back to the login page in production:** check `NODE_ENV=production` (needed for Secure cookies
-  behind the host's proxy) and that `APP_ORIGIN` and `GITHUB_CALLBACK_URL` match your domain exactly.
-- **Everything returns 403 "Cross-site request blocked":** `APP_ORIGIN` doesn't match the address in the browser.
+| Symptom | Resolution |
+|---|---|
+| *"Database unavailable: Atlas refused the connection"* | Your IP isn't on the Atlas allow-list. Go to Atlas → *Network Access* → *Add current IP address*. The server reconnects automatically. |
+| *"Port 4000/5173 is in use"* | A previous `npm run dev` is still running. Stop it or end the `node` process. |
+| Sign-in redirects back to the login page in production | Make sure `NODE_ENV=production`, and that `APP_ORIGIN` and `GITHUB_CALLBACK_URL` match your domain exactly. |
+| Every request returns 403 *"Cross-site request blocked"* | `APP_ORIGIN` doesn't match the address in the browser. |
+
+---
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository and create a feature branch.
+2. Make your changes, adding tests where appropriate.
+3. Make sure `npm test` and `npm --prefix client run lint` pass.
+4. Open a pull request that describes the change and why it is needed.
+
+---
 
 ## License
 
-MIT
+Released under the [MIT License](LICENSE).

@@ -1,6 +1,23 @@
+# Dependencies & build output
 node_modules
 dist
+coverage/
+
+# Secrets (.env.example stays tracked)
 .env
+.env.*
+!.env.example
+
+# Logs & runtime data
 *.log
-.DS_Store
 backups/
+
+# Local planning notes
+OPENXP_PLAN.md
+
+# Editor / OS / tool files
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
