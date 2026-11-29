@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { cx } from '../../utils/cx'
 import AnimatedSvg from '../ui/AnimatedSvg'
 
@@ -221,15 +221,16 @@ export function TrophyCup({ className }: { className?: string }) {
 }
 
 /**
- * Racing, empty: the start lights count down over an empty grid slot. Three reds come on one by one, all go green,
- * then it starts over: the race is ready the moment you claim an issue.
+ * Racing, empty: the start lights count down over your slot on the grid. While the reds come on one by one, a ghost
+ * PR revs in the slot (a shiver, exhaust puffs); on green it shoots over the line and is gone, then the grid resets.
+ * The race is ready the moment you claim an issue.
  */
 export function EmptyStartArt() {
   const LOOP = '4s'
   // Each light: when it turns red (as a share of the loop); all three turn green at 0.6 and go dark at 0.9
   const reds = [0.1, 0.25, 0.4]
   return (
-    <AnimatedSvg viewBox="0 0 200 110" className="h-24 w-auto">
+    <AnimatedSvg viewBox="0 0 200 116" className="h-24 w-auto">
       {/* The gantry */}
       <rect x="52" y="8" width="96" height="32" rx="8" className="fill-surface-2 stroke-line-strong" strokeWidth="1.5" />
       <path d="M62 40v8M138 40v8" className="stroke-line-strong" strokeWidth="2" strokeLinecap="round" />
@@ -243,22 +244,74 @@ export function EmptyStartArt() {
           <circle cx={72 + i * 28} cy="24" r="7" className="fill-success" opacity="0">
             <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.6;0.9" calcMode="discrete" dur={LOOP} repeatCount="indefinite" />
           </circle>
+          {/* A soft glow round each green */}
+          <circle cx={72 + i * 28} cy="24" r="11" className="fill-success" opacity="0">
+            <animate attributeName="opacity" values="0;0.25;0" keyTimes="0;0.6;0.9" calcMode="discrete" dur={LOOP} repeatCount="indefinite" />
+          </circle>
         </g>
       ))}
-      {/* The start line and your empty slot on the grid */}
-      <Checks x={20} y={66} cols={20} rows={2} size={8} />
-      <rect x="74" y="82" width="52" height="22" rx="6" fill="none" className="stroke-accent" strokeWidth="1.5" strokeDasharray="4 4" />
-      <text x="100" y="97" textAnchor="middle" className="fill-accent font-mono" fontSize="9" fontWeight="700">
+      {/* The start line, and your slot on the grid */}
+      <Checks x={20} y={58} cols={20} rows={2} size={8} />
+      <rect x="78" y="84" width="44" height="26" rx="6" fill="none" className="stroke-accent" strokeWidth="1.5" strokeDasharray="4 4" />
+      <text x="128" y="101" className="fill-accent font-mono" fontSize="9" fontWeight="700">
         YOU
       </text>
+      {/* The ghost PR: revs during the reds, launches on green, fades out over the line, then returns */}
+      <g>
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values="0 0;0.7 0;-0.7 0;0.7 0;-0.7 0;0.7 0;0 0;0 -62;0 -62;0 0"
+          keyTimes="0;0.1;0.2;0.3;0.4;0.5;0.6;0.74;0.92;1"
+          dur={LOOP}
+          repeatCount="indefinite"
+        />
+        <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.66;0.74;0.94;1" dur={LOOP} repeatCount="indefinite" />
+        {/* Exhaust puffs, only while it revs */}
+        <g>
+          <animate attributeName="opacity" values="1;0;1" keyTimes="0;0.6;0.95" calcMode="discrete" dur={LOOP} repeatCount="indefinite" />
+          {[
+            [92, 0],
+            [108, 0.4],
+          ].map(([x, at]) => (
+            <circle key={x} cx={x} cy="108" r="1" className="fill-muted" opacity="0">
+              <animate attributeName="r" values="1;4.5" dur="0.8s" begin={`${at}s`} repeatCount="indefinite" />
+              <animate attributeName="cy" values="107;113" dur="0.8s" begin={`${at}s`} repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.6;0" dur="0.8s" begin={`${at}s`} repeatCount="indefinite" />
+            </circle>
+          ))}
+        </g>
+        {/* Speed lines, only as it launches */}
+        <path d="M88 108v6M100 109v7M112 108v6" className="stroke-accent" strokeWidth="1.5" strokeLinecap="round" opacity="0">
+          <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.6;0.74" calcMode="discrete" dur={LOOP} repeatCount="indefinite" />
+        </path>
+        <rect x="84" y="87" width="32" height="20" rx="7" className="fill-accent-soft stroke-accent" strokeWidth="1.5" />
+        <text x="100" y="100.5" textAnchor="middle" className="fill-accent font-mono" fontSize="9" fontWeight="700">
+          PR
+        </text>
+      </g>
     </AnimatedSvg>
   )
 }
 
-/** Finished, empty: a podium waiting for its first trophy, the outline of the cup twinkling on the top step. */
+/**
+ * Finished, empty: a podium waiting for its first trophy. A spotlight sweeps over it, the dashed outline of the cup
+ * floats on the top step, twinkles flicker and a little confetti drifts down, all for a win that hasn't happened yet.
+ */
 export function EmptyPodiumArt() {
+  const light = useId()
   return (
     <AnimatedSvg viewBox="0 0 200 110" className="h-24 w-auto">
+      <defs>
+        <linearGradient id={light} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--xp)" stopOpacity="0.28" />
+          <stop offset="1" stopColor="var(--xp)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {/* The spotlight, swinging slowly from its rig above */}
+      <path d="M100 -6 L72 106 H128 Z" fill={`url(#${light})`}>
+        <animateTransform attributeName="transform" type="rotate" values="-16 100 -6;16 100 -6;-16 100 -6" dur="6s" repeatCount="indefinite" />
+      </path>
       {/* Steps: 2 | 1 | 3 */}
       {[
         [40, 66, 2],
@@ -272,9 +325,10 @@ export function EmptyPodiumArt() {
           </text>
         </g>
       ))}
-      {/* The cup, not won yet: a dashed outline that breathes */}
-      <g transform="translate(86 6)">
+      {/* The cup, not won yet: a dashed outline that floats and breathes */}
+      <g transform="translate(86 10)">
         <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0;0 -4;0 0" dur="2.6s" repeatCount="indefinite" />
           <animate attributeName="opacity" values="0.45;1;0.45" dur="2.6s" repeatCount="indefinite" />
           <path d="M8 4h12v6a6 6 0 0 1-12 0z" fill="none" className="stroke-xp" strokeWidth="1.5" strokeDasharray="3 2" strokeLinejoin="round" />
           <path d="M8 6H4v2a4 4 0 0 0 4 4M20 6h4v2a4 4 0 0 1-4 4" fill="none" className="stroke-xp" strokeWidth="1.5" strokeDasharray="3 2" strokeLinecap="round" />
@@ -283,39 +337,69 @@ export function EmptyPodiumArt() {
       </g>
       {/* Twinkles */}
       {[
-        [76, 14, 0],
-        [124, 24, 1.3],
+        [76, 16, 0],
+        [124, 26, 1.3],
+        [62, 44, 2],
       ].map(([x, y, at]) => (
         <path key={x} d={`M${x} ${y - 5}l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2z`} className="fill-xp" opacity="0">
           <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.2;0.45" dur="2.6s" begin={`${at}s`} repeatCount="indefinite" />
         </path>
+      ))}
+      {/* Confetti, tumbling down past the podium and fading */}
+      {[
+        [70, 'fill-accent', 0],
+        [132, 'fill-level', 0.8],
+        [90, 'fill-success', 1.6],
+        [116, 'fill-xp', 2.4],
+      ].map(([x, tone, at]) => (
+        <rect key={x as number} x="-1.5" y="-2.5" width="3" height="5" rx="0.6" className={tone as string} opacity="0">
+          <animateMotion path={`M${x} -4 Q${(x as number) + 8} 18 ${x} 44`} rotate="auto" dur="3.2s" begin={`${at}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0;0.9;0.9;0" keyTimes="0;0.1;0.7;1" dur="3.2s" begin={`${at}s`} repeatCount="indefinite" />
+        </rect>
       ))}
     </AnimatedSvg>
   )
 }
 
 /**
- * Retired, empty: a branch that runs into a traffic cone, a small flag swaying on it. Retired races are the ones that
- * stopped there (closed without your merge); none have yet.
+ * Retired, empty: a branch that runs into a traffic cone. Its dashes march toward the cone, a commit rolls along it and
+ * stops there (the cone flashes and jolts), and a small flag sways on top. Retired races are the ones that stopped at
+ * the cone (closed without your merge); none have yet.
  */
 export function EmptyConeArt() {
+  const BRANCH = 'M30 92C30 70 44 60 64 60H116'
+  const LOOP = '3.2s'
   return (
     <AnimatedSvg viewBox="0 0 200 110" className="h-24 w-auto">
-      {/* main, and a branch that forks off and stops short */}
+      {/* main, and a branch that forks off and stops short, its dashes marching toward the cone */}
       <path d="M10 92H190" className="stroke-line-strong" strokeWidth="2.5" strokeLinecap="round" />
-      <path d="M30 92C30 70 44 60 64 60H118" fill="none" className="stroke-line-strong" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round" />
+      <path d={BRANCH} fill="none" className="stroke-line-strong" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round">
+        <animate attributeName="stroke-dashoffset" values="0;-18" dur="1.2s" repeatCount="indefinite" />
+      </path>
       {[64, 92].map((x) => (
         <circle key={x} cx={x} cy="60" r="5" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
       ))}
-      {/* The cone */}
-      <path d="M122 82 L134 38 L146 82 Z" className="fill-warn-soft stroke-warn" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M126.5 66h15M129.5 54h9" className="stroke-warn" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
-      <rect x="116" y="82" width="36" height="5" rx="2" className="fill-warn" opacity="0.8" />
-      {/* A small flag on top, swaying */}
+      {/* A commit rolling along the branch until the cone stops it */}
+      <circle r="4.5" className="fill-accent" opacity="0">
+        <animateMotion path={BRANCH} keyPoints="0;1;1" keyTimes="0;0.7;1" calcMode="linear" dur={LOOP} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.1;0.72;0.85" dur={LOOP} repeatCount="indefinite" />
+      </circle>
+      {/* The cone (and its flag) jolts when the commit hits it */}
       <g>
-        <animateTransform attributeName="transform" type="rotate" values="-6 134 38;6 134 38;-6 134 38" dur="2.8s" repeatCount="indefinite" />
-        <path d="M134 38V16" className="stroke-muted" strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M134 16h16l-4 5 4 5h-16z" className="fill-surface-2 stroke-muted" strokeWidth="1.2" strokeLinejoin="round" />
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;2 -1.5;0 0;0 0" keyTimes="0;0.69;0.73;0.8;1" dur={LOOP} repeatCount="indefinite" />
+        {/* The flash */}
+        <path d="M118 84 L134 32 L150 84 Z" className="fill-warn" opacity="0">
+          <animate attributeName="opacity" values="0;0;0.45;0;0" keyTimes="0;0.69;0.73;0.86;1" dur={LOOP} repeatCount="indefinite" />
+        </path>
+        <path d="M122 82 L134 38 L146 82 Z" className="fill-warn-soft stroke-warn" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M126.5 66h15M129.5 54h9" className="stroke-warn" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+        <rect x="116" y="82" width="36" height="5" rx="2" className="fill-warn" opacity="0.8" />
+        {/* A small flag on top, swaying */}
+        <g>
+          <animateTransform attributeName="transform" type="rotate" values="-6 134 38;6 134 38;-6 134 38" dur="2.8s" repeatCount="indefinite" />
+          <path d="M134 38V16" className="stroke-muted" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M134 16h16l-4 5 4 5h-16z" className="fill-surface-2 stroke-muted" strokeWidth="1.2" strokeLinejoin="round" />
+        </g>
       </g>
     </AnimatedSvg>
   )

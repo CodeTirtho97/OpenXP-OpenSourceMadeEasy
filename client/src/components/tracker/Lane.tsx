@@ -46,12 +46,13 @@ export function RemoveButton({ claim }: { claim: Claim }) {
 /** The issue line shared by lanes and retired rows: repo and number, then the title linking to GitHub. */
 export function IssueTitle({ claim }: { claim: Claim }) {
   return (
-    <div className="min-w-0">
-      <p className="font-mono text-[11px] text-muted">
+    // Takes the room its row has left and wraps inside it (two lines at most), so buttons beside it never get pushed down
+    <div className="min-w-0 flex-1">
+      <p className="truncate font-mono text-[11px] text-muted">
         {claim.issue.repoFullName} <span className="text-line-strong">|</span> #{claim.issue.number}
       </p>
-      <a href={claim.issue.url} target="_blank" rel="noreferrer" className="group/t mt-0.5 inline-flex items-start gap-1 font-semibold leading-snug hover:text-accent">
-        <span className="break-words">{claim.issue.title}</span>
+      <a href={claim.issue.url} target="_blank" rel="noreferrer" className="group/t mt-0.5 inline-flex max-w-full items-start gap-1 font-semibold leading-snug hover:text-accent">
+        <span className="line-clamp-2 wrap-anywhere">{claim.issue.title}</span>
         <ArrowUpRight aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted opacity-0 transition-all group-hover/t:translate-x-0.5 group-hover/t:-translate-y-0.5 group-hover/t:opacity-100" />
       </a>
     </div>
@@ -283,7 +284,8 @@ export default function Lane({ claim, n, avatarUrl, onCheck, checking = false }:
       </span>
 
       <div className="min-w-0 sm:border-l sm:border-line/70 sm:pl-5">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        {/* Title and buttons side by side from sm up (the buttons never wrap under a long title); stacked on phones */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <IssueTitle claim={claim} />
           <div className="flex shrink-0 items-center gap-1.5">
             <StatPlate claim={claim} xp={false} />
