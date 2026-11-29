@@ -55,7 +55,7 @@ const preview = (step: string, funnel: Partial<FeedPreview['funnel']> = {}): Fee
   minHealth: 30,
   samples: [{ id: 'r1', number: 9, title: 'Raw find nine', repo: 'acme/raw', language: 'Java', labels: ['bug'] }],
 })
-const DONE_PREVIEW = preview('done', { found: 40, healthy: 30, open: 20, atLevel: 2 })
+const DONE_PREVIEW = preview('done', { found: 40, open: 30, atLevel: 20, healthy: 2 })
 const withResults = {
   ...signedIn(),
   '/api/search/status*': { body: status() },
@@ -379,12 +379,12 @@ test('as checks finish the card moves on with the numbers; raw finds are only a 
   const api = mockApi({
     ...withResults,
     '/api/search/status*': { body: status({ status: 'RUNNING', step: 'competition', hasResults: true }) },
-    '/api/issues/preview*': { body: preview('competition', { found: 48, healthy: 30 }) },
+    '/api/issues/preview*': { body: preview('competition', { found: 48 }) },
   })
   renderExplore(SEARCHED)
   await screen.findByRole('status', { name: 'Scanning GitHub' })
-  await waitFor(() => expect(screen.getByTestId('step-heading')).toHaveTextContent('30 issues are in healthy repos'))
-  expect(screen.getByTestId('step-detail')).toHaveTextContent('18 dropped from repos scoring under 30. Now checking who is on the rest already')
+  await waitFor(() => expect(screen.getByTestId('step-heading')).toHaveTextContent('Health scored for 12 repos'))
+  expect(screen.getByTestId('step-detail')).toHaveTextContent('You pick how healthy a repo must be with the results. Now checking who is on these issues already')
   // The raw find: inert, no links or buttons
   const raw = screen.getByLabelText('A raw find, not checked yet')
   expect(raw).toHaveAttribute('inert')
@@ -404,15 +404,18 @@ test('how fast the scan was shows quietly next to "Updated"', async () => {
   expect(speed.parentElement!.querySelector('[role=tooltip]')).toHaveTextContent('212 issues across 38 repos found, health-checked and sorted for you in 24 seconds')
 })
 
-test('the repo-health floor can be set before searching and changed on the results', async () => {
+test('repo health is a filter on the results only (not in the search panel), and never a new scan', async () => {
   const api = mockApi({ ...withResults, '/api/issues*': { body: { ...feed, lowHealthHidden: 3 } } })
   renderExplore(SEARCHED)
   await screen.findByText('#1 Fix bug number 1')
   expect(screen.getByTestId('funnel-summary')).toHaveTextContent('40 scouted, 2 passed every check')
-  // In the search form
+  // Not part of the search panel any more: it only filters what the scan found
   const form = screen.getByRole('form', { name: 'Search GitHub' })
-  expect(within(form).getByRole('radio', { name: /Fair/ })).toHaveAttribute('aria-checked', 'true') // the default
-  fireEvent.click(within(form).getByRole('radio', { name: /Great/ }))
+  expect(within(form).queryByRole('radiogroup', { name: 'Repo health' })).not.toBeInTheDocument()
+  // In the results bar
+  const picker = screen.getByRole('radiogroup', { name: 'Repo health' })
+  expect(within(picker).getByRole('radio', { name: /Fair/ })).toHaveAttribute('aria-checked', 'true') // the default
+  fireEvent.click(within(picker).getByRole('radio', { name: /Great/ }))
   await waitFor(() => expect(feedCalls(api).some((u) => u.includes('minHealth=80'))).toBe(true))
   expect(posts(api)).toHaveLength(0) // a view filter: never a new scan
   // After results: show what the floor hides
@@ -456,7 +459,7 @@ test('the sort menu picks what to sort by (ascending first); one button flips AS
   await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent('dir=asc'))
 })
 
-test('each search question says what the current pick means, and health explains how it is scored', async () => {
+test('each search question says what the current pick means', async () => {
   mockApi({ ...signedIn(), '/api/config/levels': { body: levelsFixture } })
   renderExplore()
   await ready()
@@ -467,9 +470,15 @@ test('each search question says what the current pick means, and health explains
   expect(screen.getByTestId('says-size')).toHaveTextContent('Repos under 100★ pay ×0.5 XP.')
   fireEvent.click(screen.getByRole('button', { name: 'cli' }))
   expect(screen.getByTestId('says-topics')).toHaveTextContent('Only repos tagged cli.')
-  expect(screen.getByTestId('says-health')).toHaveTextContent('Hides stalled repos')
-  // Repo HP: pointing at a part says how it's scored
-  const bar = screen.getByRole('group', { name: 'How repo health is scored' })
+  expect(screen.queryByTestId('says-health')).not.toBeInTheDocument() // health lives with the results now
+})
+
+test('in All filters, repo health explains how it is scored (Repo HP)', async () => {
+  mockApi({ ...withResults, '/api/config/levels': { body: levelsFixture } })
+  renderExplore(SEARCHED)
+  const drawer = await openFilters()
+  await waitFor(() => expect(within(drawer).getByTestId('says-health')).toHaveTextContent('Hides stalled repos'))
+  const bar = within(drawer).getByRole('group', { name: 'How repo health is scored' })
   expect(within(bar).getAllByRole('button')).toHaveLength(4)
   fireEvent.mouseEnter(screen.getByRole('button', { name: 'Recent commits: 30% of the score' }))
   expect(screen.getByTestId('says-health')).toHaveTextContent('Recent commits | 30%: full marks for a commit in the last 30 days, half up to 90 days')
@@ -481,7 +490,7 @@ test('each search question says what the current pick means, and health explains
 test('an empty result says which check left nothing, shows the trail, and what to change in the search panel', async () => {
   mockApi({
     ...withResults,
-    '/api/issues/preview*': { body: preview('done', { found: 212, healthy: 171, open: 128, atLevel: 0 }) },
+    '/api/issues/preview*': { body: preview('done', { found: 212, open: 128, atLevel: 0, healthy: 0 }) },
     '/api/issues*': { body: feedResponse([], { widenSuggestions: ['minStars', 'showEasier', 'languages'] }) },
   })
   renderExplore(SEARCHED)
@@ -492,7 +501,7 @@ test('an empty result says which check left nothing, shows the trail, and what t
   expect(screen.getByTestId('trail-open')).toHaveTextContent('128 free')
   expect(screen.getByTestId('trail-atLevel')).toHaveTextContent('0 at L2')
   // Each block explains itself on hover or focus
-  expect(within(screen.getByTestId('trail-healthy')).getByRole('tooltip', { hidden: true })).toHaveTextContent('What’s left after hiding repos below your Repo health minimum.')
+  expect(within(screen.getByTestId('trail-healthy')).getByRole('tooltip', { hidden: true })).toHaveTextContent('What’s left after your Repo health filter, the one above the list.')
   expect(within(screen.getByTestId('trail-open')).getByRole('tooltip', { hidden: true })).toHaveTextContent('someone is assigned to or has a PR for')
   expect(within(screen.getByTestId('trail-atLevel')).getByRole('tooltip', { hidden: true })).toHaveTextContent('the issues that fit L2')
   const tips = screen.getByTestId('empty-tips')
@@ -514,10 +523,10 @@ test('with filters set, an empty list blames the filters and says the list updat
 })
 
 test('when every find was in a low-health repo, it points at the health setting', async () => {
-  mockApi({ ...withResults, '/api/issues/preview*': { body: preview('done', { found: 40, healthy: 0, open: 0, atLevel: 0 }) }, '/api/issues*': { body: feedResponse([]) } })
+  mockApi({ ...withResults, '/api/issues/preview*': { body: preview('done', { found: 40, open: 30, atLevel: 12, healthy: 0 }) }, '/api/issues*': { body: feedResponse([]) } })
   renderExplore(SEARCHED)
-  await waitFor(() => expect(screen.getByTestId('no-missions')).toHaveTextContent('Every find was in a struggling repo'))
-  expect(screen.getByTestId('empty-tips')).toHaveTextContent('04 Repo health: lower it, or pick Any')
+  await waitFor(() => expect(screen.getByTestId('no-missions')).toHaveTextContent('Every match is in a struggling repo'))
+  expect(screen.getByTestId('empty-tips')).toHaveTextContent('Repo health: lower it, or pick Any, in the filters above the list')
 })
 
 test('work chips show only the kinds this search has; "Other" sits apart', async () => {

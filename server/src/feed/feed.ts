@@ -256,20 +256,24 @@ const PREVIEW_SAMPLES = 6;
 
 export interface FeedPreview {
   step: string;
-  /** Issues left after each check, for this player; null until that check has run. */
   /** Repos the scan kept (null until the repo search is done) */
   repos: number | null;
   /** What the repo search saw: GitHub's match count (a floor) and repos read; and the activity window it asked for */
   scan: { reposOnGitHub: number | null; reposSeen: number | null; pushedWithinDays: number };
-  funnel: { found: number | null; healthy: number | null; open: number | null; atLevel: number | null };
+  /**
+   * Issues left after each step, for this player; null until that step has run. The scan narrows found → open (nobody
+   * on it) → atLevel; then healthy applies the player's Repo health filter, which is the list they see by default.
+   */
+  funnel: { found: number | null; open: number | null; atLevel: number | null; healthy: number | null };
   minHealth: number;
   /** A few raw finds, unchecked: shown only as a glimpse while the fetch runs. */
   samples: { id: string; number: number; title: string; repo: string; language: string | null; labels: string[] }[];
 }
 
 /**
- * What a running fetch has found so far, as a funnel: issues found, then still there after the health check, the
- * competition check and the level sort. Each count appears only once its step is finished, so it never shrinks.
+ * What a running fetch has found so far, as a funnel: issues found, then still free after the competition check, then
+ * at the player's level, and last within their Repo health filter (a filter on the results, applied once the scan is
+ * done). Each count appears only once its step is finished, so it never shrinks.
  */
 export async function getPreview(searchKey: string, user: { _id: Types.ObjectId; level: number }, opts: { minHealth?: number } = {}): Promise<FeedPreview> {
   const minHealth = healthFloor({ minHealth: opts.minHealth });
@@ -279,23 +283,23 @@ export async function getPreview(searchKey: string, user: { _id: Types.ObjectId;
   const repoIds = cache?.repoIds ?? [];
   const repos = cache && cache.status !== 'FAILED' && past('repos') ? repoIds.length : null;
   const scan = { reposOnGitHub: past('repos') ? (cache?.progress?.reposOnGitHub ?? null) : null, reposSeen: past('repos') ? (cache?.progress?.reposSeen ?? null) : null, pushedWithinDays: defaultCacheConfig.pushedWithinDays };
-  const none = { step, repos, scan, funnel: { found: null, healthy: null, open: null, atLevel: null }, minHealth, samples: [] };
+  const none = { step, repos, scan, funnel: { found: null, open: null, atLevel: null, healthy: null }, minHealth, samples: [] };
   if (!cache || cache.status === 'FAILED' || !past('issues') || repoIds.length === 0) return none;
 
   const claimedIds = [...(await claimedIssueStates(user._id)).keys()].map((id) => new Types.ObjectId(id));
   type Filter = Record<string, unknown>;
   const found: Filter = { repoId: { $in: repoIds }, state: 'open', _id: { $nin: claimedIds } };
-  const healthy: Filter = { $and: [found, ...(minHealth > 0 ? [healthClause(minHealth)] : [])] };
-  const open: Filter = { $and: [healthy, { isAssigned: false }, { linkedPrAttempts: 0 }] };
+  const open: Filter = { $and: [found, { isAssigned: false }, { linkedPrAttempts: 0 }] };
   const { $or: levels } = buildBaseFilter({ userLevel: user.level, repoIds, showEasier: false });
   const atLevel: Filter = { $and: [open, { $or: levels }] };
+  const healthy: Filter = { $and: [atLevel, ...(minHealth > 0 ? [healthClause(minHealth)] : [])] };
 
   const [counts, samples] = await Promise.all([
     Promise.all([
       Issue.countDocuments(found),
-      past('details') ? Issue.countDocuments(healthy) : null,
       past('competition') ? Issue.countDocuments(open) : null,
       step === 'done' ? Issue.countDocuments(atLevel) : null,
+      step === 'done' ? Issue.countDocuments(healthy) : null,
     ]),
     Issue.find(found).sort({ createdAtGh: -1 }).limit(PREVIEW_SAMPLES).select('number title labels repo.fullName repo.primaryLanguage').lean<Row[]>(),
   ]);
@@ -303,7 +307,7 @@ export async function getPreview(searchKey: string, user: { _id: Types.ObjectId;
     step,
     repos,
     scan,
-    funnel: { found: counts[0], healthy: counts[1], open: counts[2], atLevel: counts[3] },
+    funnel: { found: counts[0], open: counts[1], atLevel: counts[2], healthy: counts[3] },
     minHealth,
     samples: samples.map((r) => ({ id: String(r._id), number: r.number, title: r.title, repo: r.repo?.fullName ?? '', language: r.repo?.primaryLanguage ?? null, labels: (r.labels ?? []).slice(0, 3) })),
   };

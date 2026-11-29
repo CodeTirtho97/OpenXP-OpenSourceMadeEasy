@@ -85,10 +85,10 @@ export default function ResultsBar({
               </>
             )}
             {truncated && ' | showing the 500 newest'}
-            {funnel && funnel.found !== null && funnel.atLevel !== null && (
+            {funnel && funnel.found !== null && funnel.healthy !== null && (
               <span data-testid="funnel-summary">
                 {' | '}
-                {funnel.found} scouted, {funnel.atLevel} passed every check
+                {funnel.found} scouted, {funnel.healthy} passed every check
               </span>
             )}
           </p>

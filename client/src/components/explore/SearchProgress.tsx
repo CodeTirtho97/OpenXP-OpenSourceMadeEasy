@@ -161,42 +161,40 @@ function stepCard(at: number, { p, search, level, healthName }: CardContext): { 
                 Found <N>{fmt(f.found)}</N> open, unassigned issues
               </>
             ),
-            detail: `Across ${p?.repos != null ? fmt(p.repos) : 'the'} repos. Now scoring each repo's health out of 100: recent commits, reply speed, merged PRs and community files. Your minimum: ${healthName}${floor > 0 ? ` (${floor}+)` : ''}.`,
+            detail: `Across ${p?.repos != null ? fmt(p.repos) : 'the'} repos. Now scoring each repo's health out of 100: recent commits, reply speed, merged PRs and community files.`,
           }
         : { heading: 'Scoring repo health', detail: 'Recent commits, reply speed, merged PRs and community files, out of 100.' }
     case 'competition':
-      if (f?.healthy != null && f.found != null)
-        return floor > 0
-          ? {
-              heading: (
-                <>
-                  <N>{fmt(f.healthy)}</N> issues are in healthy repos
-                </>
-              ),
-              detail: `${f.found - f.healthy > 0 ? `${fmt(f.found - f.healthy)} dropped from repos scoring under ${floor}. ` : 'None dropped for health. '}Now checking who is on the rest already: assignees, open PRs and “I’ll take this” comments…`,
-            }
-          : { heading: 'Every repo kept', detail: 'Your health minimum is Any. Now checking who is on these already: assignees, open PRs and “I’ll take this” comments…' }
-      return { heading: 'Checking the competition', detail: 'Assignees, open PRs and “I’ll take this” comments…' }
+      return {
+        heading: p?.repos != null ? (
+          <>
+            Health scored for <N>{fmt(p.repos)}</N> repos
+          </>
+        ) : (
+          'Health scored for every repo'
+        ),
+        detail: 'You pick how healthy a repo must be with the results. Now checking who is on these issues already: assignees, open PRs and “I’ll take this” comments…',
+      }
     case 'classify':
-      return f?.open != null && f.healthy != null
+      return f?.open != null && f.found != null
         ? {
             heading: (
               <>
                 <N>{fmt(f.open)}</N> issues are still up for grabs
               </>
             ),
-            detail: `${f.healthy - f.open > 0 ? `${fmt(f.healthy - f.open)} already had someone on them. ` : 'Nobody is on any of them yet. '}Now sorting by level and difficulty to find what fits ${L}…`,
+            detail: `${f.found - f.open > 0 ? `${fmt(f.found - f.open)} already had someone on them. ` : 'Nobody is on any of them yet. '}Now sorting by level and difficulty to find what fits ${L}…`,
           }
         : { heading: `Sorting for ${L}`, detail: 'By level and difficulty…' }
     default:
-      return f?.atLevel != null && f.found != null
+      return f?.healthy != null && f.atLevel != null && f.found != null
         ? {
             heading: (
               <>
-                <N>{fmt(f.atLevel)}</N> mission{f.atLevel === 1 ? '' : 's'} fit {L}
+                <N>{fmt(f.healthy)}</N> mission{f.healthy === 1 ? '' : 's'} for you
               </>
             ),
-            detail: `Out of ${fmt(f.found)} issues found, these passed every check. Laying out your list…`,
+            detail: `Out of ${fmt(f.found)} issues found, ${fmt(f.atLevel)} are free and fit ${L}${floor > 0 ? `; ${fmt(f.healthy)} of those are in repos with health ${floor}+ (${healthName}, your filter)` : ''}. Laying out your list…`,
           }
         : { heading: 'Every check is done', detail: 'Laying out your list…' }
   }
@@ -269,9 +267,9 @@ export default function SearchProgress({
               Scan complete
             </span>
             <span className="text-muted">
-              {f?.found != null && f.atLevel != null ? (
+              {f?.found != null && f.healthy != null ? (
                 <>
-                  <strong className="font-semibold text-fg">{fmt(f.atLevel)}</strong> of {fmt(f.found)} finds passed every check
+                  <strong className="font-semibold text-fg">{fmt(f.healthy)}</strong> of {fmt(f.found)} finds passed every check
                 </>
               ) : (
                 'Everything below is checked'

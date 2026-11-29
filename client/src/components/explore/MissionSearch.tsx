@@ -1,15 +1,13 @@
 import { useState, type ComponentType, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { Check, Compass, Crown, Filter, Hash, HeartPulse, Plus, RefreshCw, ScanSearch, Settings2, Sparkles, Star, X, type LucideProps } from 'lucide-react'
+import { Check, Compass, Crown, Hash, Plus, RefreshCw, ScanSearch, Settings2, Sparkles, Star, X, type LucideProps } from 'lucide-react'
 import { retryUnlessClientError } from '../../api/client'
 import { fetchLevels, fetchPlans } from '../../api/scoring'
-import type { ClassifierSummary, ScoringConfig } from '../../types/scoring'
+import type { ScoringConfig } from '../../types/scoring'
 import type { PlanName } from '../../types/user'
 import { cx } from '../../utils/cx'
 import { languageChoices } from '../../utils/stack'
-import type { ViewParams } from '../../hooks/useViewParams'
-import { HEALTH_LEVELS, healthUpdate, minHealthOf } from '../../utils/filterLabels'
 import TechLogo from '../settings/TechLogo'
 import { buttonClass } from '../ui/buttonClass'
 import Segmented from '../ui/Segmented'
@@ -26,10 +24,10 @@ const TOPIC_IDEAS = ['web', 'cli', 'api', 'react', 'machine-learning', 'devtools
 export type SearchCost = { free: boolean | undefined; left: number | null; limit: number | null }
 
 /**
- * One line of the briefing. Left: number, name, the plain question it answers, and whether it shapes the scan (and so
- * its cost) or only filters what's found (free). Right: the control, then a readout of what the current pick means.
+ * One line of the briefing. Left: number, name and the plain question it answers. Right: the control, then a readout of
+ * what the current pick means. Every row shapes the scan of GitHub (filters for the results live with the results).
  */
-function Row({ n, label, question, kind, children }: { n: string; label: string; question: string; kind: 'scan' | 'filter'; children: ReactNode }) {
+function Row({ n, label, question, children }: { n: string; label: string; question: string; children: ReactNode }) {
   return (
     <div className="grid gap-x-8 gap-y-3 py-5 sm:grid-cols-[11rem_1fr]">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:block sm:pt-1">
@@ -38,16 +36,6 @@ function Row({ n, label, question, kind, children }: { n: string; label: string;
           {label}
         </p>
         <p className="text-sm font-semibold sm:mt-1">{question}</p>
-        <span
-          className={cx(
-            'inline-flex items-center gap-1 rounded-full border px-1.5 py-px font-mono text-[9px] font-bold uppercase tracking-wider sm:mt-2',
-            kind === 'scan' ? 'border-accent/40 text-accent' : 'border-success/40 bg-success-soft text-success',
-          )}
-          title={kind === 'scan' ? 'Changing this means a new scan of GitHub' : 'Filters what was already found: never costs a scan'}
-        >
-          {kind === 'scan' ? <ScanSearch aria-hidden className="h-2.5 w-2.5" /> : <Filter aria-hidden className="h-2.5 w-2.5" />}
-          {kind === 'scan' ? 'shapes the scan' : 'free filter'}
-        </span>
       </div>
       <div className="min-w-0">{children}</div>
     </div>
@@ -84,96 +72,6 @@ function sizeSays(stars: number, multipliers?: ScoringConfig['repoMultipliers'])
   const lowNote = low?.maxStarsExclusive && stars < low.maxStarsExclusive && low.multiplier !== 1 ? ` Repos under ${kStars(low.maxStarsExclusive)}★ pay ×${low.multiplier} XP.` : ''
   const topNote = top && topFrom ? (stars >= topFrom ? ` Every issue pays ×${top.multiplier} XP.` : ` ×${top.multiplier} XP from ${kStars(topFrom)}★.`) : ''
   return `${SIZE_SAYS[stars] ?? ''}${lowNote}${topNote}`
-}
-
-const pct = (n: number) => `${Math.round(n * 100)}%`
-
-/** The four parts of the health score, from the live config: weight, colour and how each is scored. */
-function healthParts(h: ClassifierSummary['health']) {
-  const half = h.staleRecency === 0.5 ? 'half' : pct(h.staleRecency)
-  return [
-    { key: 'recency', name: 'Commits', full: 'Recent commits', w: h.weights.recency, tone: 'bg-accent', says: `full marks for a commit in the last ${h.recentDays} days, ${half} up to ${h.staleDays} days, none after that.` },
-    {
-      key: 'reply',
-      name: 'Replies',
-      full: 'Reply speed',
-      w: h.weights.reply,
-      tone: 'bg-level',
-      says: `how fast maintainers first answer an issue: full marks right away, none after ${h.replyWindowDays} days. No data yet counts as ${pct(h.unknownReply)}.`,
-    },
-    { key: 'merge', name: 'Merges', full: 'PRs merged', w: h.weights.merge, tone: 'bg-xp', says: `the share of recent pull requests that got merged. No data yet counts as ${pct(h.unknownMerge)}.` },
-    { key: 'community', name: 'Files', full: 'Community files', w: h.weights.community, tone: 'bg-success', says: 'contributing guide, code of conduct, CI checks and a license, a quarter each.' },
-  ]
-}
-
-/**
- * Repo HP: the 0–100 health score as a bar made of its four parts (widths are their weights), with a notch at the
- * minimum you picked; the stretch below it is hatched out. Point at (or tap, or tab to) a part to read how it's scored.
- */
-function HealthBar({ h, floor, hint }: { h: ClassifierSummary['health']; floor: number; hint: string }) {
-  const parts = healthParts(h)
-  const [active, setActive] = useState<string | null>(null)
-  const on = parts.find((p) => p.key === active)
-  return (
-    <div className="mt-4 max-w-sm">
-      <div className="relative">
-        <div role="group" aria-label="How repo health is scored" className="flex gap-0.5">
-          {parts.map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              aria-label={`${p.full}: ${pct(p.w)} of the score`}
-              aria-pressed={active === p.key}
-              onMouseEnter={() => setActive(p.key)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(p.key)}
-              onBlur={() => setActive(null)}
-              onClick={() => setActive((a) => (a === p.key ? null : p.key))}
-              className="group/part flex min-w-0 flex-col gap-1.5 text-left focus-visible:outline-none"
-              style={{ width: pct(p.w) }}
-              data-testid={`hp-${p.key}`}
-            >
-              <span
-                className={cx(
-                  'block h-3 w-full transition-opacity group-first/part:rounded-l-full group-last/part:rounded-r-full group-focus-visible/part:ring-2 group-focus-visible/part:ring-fg',
-                  p.tone,
-                  active && active !== p.key && 'opacity-30',
-                )}
-              />
-              <span className={cx('truncate font-mono text-[10px] uppercase tracking-wider', active === p.key ? 'text-fg' : 'text-muted')}>
-                {p.name} <span className="opacity-70">{pct(p.w)}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        {floor > 0 && (
-          <>
-            {/* Below your minimum: hatched out */}
-            <span
-              aria-hidden
-              className="pointer-events-none absolute top-0 left-0 h-3 rounded-l-full"
-              style={{ width: `${floor}%`, backgroundImage: 'repeating-linear-gradient(-45deg, var(--bg) 0 3px, transparent 3px 6px)', opacity: 0.75 }}
-            />
-            <span aria-hidden className="pointer-events-none absolute -top-1.5 h-6 w-0.5 -translate-x-1/2 rounded-full bg-fg transition-[left] duration-300" style={{ left: `${floor}%` }} />
-          </>
-        )}
-      </div>
-      <p className="mt-2 min-h-10 text-xs leading-relaxed text-muted" aria-live="polite" data-testid="says-health">
-        {on ? (
-          <>
-            <strong className="font-semibold text-fg">
-              {on.full} | {pct(on.w)}:
-            </strong>{' '}
-            {on.says}
-          </>
-        ) : (
-          <>
-            {hint} {floor > 0 ? `A repo has to fill its bar past the line.` : ''} <span className="text-fg/80">Point at a part to see how it's scored.</span>
-          </>
-        )}
-      </p>
-    </div>
-  )
 }
 
 /** Topic tags: type one and press Enter (or a comma); suggestions add in one click. */
@@ -276,10 +174,7 @@ export default function MissionSearch({
   pending,
   cost,
   onRefresh,
-  view,
 }: {
-  /** The results' view filters (the health floor is set here before a search, too) */
-  view: ViewParams
   formRef: RefObject<HTMLFormElement | null>
   /** A list is showing and the languages, size or topics differ from it: pressing the button updates it */
   changed: boolean
@@ -309,10 +204,8 @@ export default function MissionSearch({
   const shown = languageChoices(mine, languages)
   const isMine = (l: string) => mine.some((m) => same(m, l))
   const notSaved = languages.filter((l) => !isMine(l))
-  const health = minHealthOf(view.get)
-  // The live scoring config (public, cached for good): XP per repo size and how health is scored
+  // The live scoring config (public, cached for good): the XP each repo size pays
   const config = useQuery({ queryKey: ['levels'], queryFn: fetchLevels, staleTime: Infinity, retry: retryUnlessClientError })
-  const healthConfig = config.data?.classifier.health
   const starValue = STARS.reduce((best, [n]) => (n <= minStars ? n : best), 0)
 
   return (
@@ -321,11 +214,11 @@ export default function MissionSearch({
       <h2 id="mission-title" className="mt-2 text-3xl font-bold tracking-tight">
         Pick your next <span className="text-accent">mission</span>
       </h2>
-      <p className="mt-1 max-w-xl text-sm text-muted">Four questions brief the scan. The first three decide what's fetched from GitHub; health only filters what comes back.</p>
+      <p className="mt-1 max-w-xl text-sm text-muted">Three questions brief the scan of GitHub. Filters for what comes back, repo health included, sit with the results.</p>
 
       <form ref={formRef} onSubmit={onSubmit} aria-label="Search GitHub" className="mt-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-sm shadow-black/5">
         <div className="divide-y divide-dashed divide-line px-5 sm:px-6">
-          <Row n="01" label="Languages" question="What do you code in?" kind="scan">
+          <Row n="01" label="Languages" question="What do you code in?">
             <fieldset>
               <legend className="sr-only">
                 Languages
@@ -397,7 +290,7 @@ export default function MissionSearch({
             )}
           </Row>
 
-          <Row n="02" label="Repo size" question="How big a project?" kind="scan">
+          <Row n="02" label="Repo size" question="How big a project?">
             <div className="max-w-sm">
               <Segmented label="Minimum stars" options={STARS} value={starValue} onChange={setMinStars} />
             </div>
@@ -406,7 +299,7 @@ export default function MissionSearch({
             </Readout>
           </Row>
 
-          <Row n="03" label="Topics" question="Any theme in mind?" kind="scan">
+          <Row n="03" label="Topics" question="Any theme in mind?">
             <Topics topics={topics} onChange={setTopics} />
             <Readout icon={Hash} testId="says-topics">
               {topics.length === 0 ? (
@@ -417,19 +310,6 @@ export default function MissionSearch({
                 </>
               )}
             </Readout>
-          </Row>
-
-          <Row n="04" label="Repo health" question="How alive should it be?" kind="filter">
-            <div className="max-w-sm">
-              <Segmented label="Repo health" options={HEALTH_LEVELS.map((h) => [h.value, h.name] as [string, string])} value={health} onChange={(v) => view.setMany(healthUpdate(v))} />
-            </div>
-            {healthConfig ? (
-              <HealthBar h={healthConfig} floor={Number(health)} hint={HEALTH_LEVELS.find((h) => h.value === health)?.hint ?? ''} />
-            ) : (
-              <Readout icon={HeartPulse} testId="says-health">
-                {HEALTH_LEVELS.find((h) => h.value === health)?.hint}
-              </Readout>
-            )}
           </Row>
         </div>
 

@@ -170,7 +170,7 @@ export default function FeedFilters({ view, facets, userLevel }: { view: ViewPar
 
       <Section title="The repo" hint="Reply and merge rates are only known for repos with enough reviewed PRs">
         <Row label="Health" hint="Commits, replies, merges, community files">
-          <HealthPicker view={view} labelled={false} />
+          <HealthPicker view={view} labelled={false} explain />
         </Row>
         <Row label="Maintainers reply" hint="Median time to a first reply">
           <Choice

@@ -258,7 +258,6 @@ function ExploreView() {
         onSubmit={submit}
         pending={run.isPending}
         onRefresh={filters && s?.hasResults && !running ? () => run.mutate({ f: filters, force: true }) : undefined}
-        view={view}
       />
 
       <UpgradePrompt error={run.error} />

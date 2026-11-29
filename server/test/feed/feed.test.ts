@@ -237,22 +237,22 @@ describe('/api/issues/preview: the funnel while a fetch runs', () => {
     await atStep('repos');
     expect((await preview()).repos).toBeNull();
   });
-  it('fills in each count only once its check has finished', async () => {
+  it('fills in each count only once its step has finished: found, still free, at your level, then your health filter', async () => {
     await atStep('details');
-    expect((await preview()).funnel).toEqual({ found: 4, healthy: null, open: null, atLevel: null });
+    expect((await preview()).funnel).toEqual({ found: 4, open: null, atLevel: null, healthy: null }); // health is scored, not filtered, during the scan
     await atStep('competition');
-    expect((await preview()).funnel).toEqual({ found: 4, healthy: 3, open: null, atLevel: null });
+    expect((await preview()).funnel).toEqual({ found: 4, open: null, atLevel: null, healthy: null });
     await atStep('classify');
-    expect((await preview()).funnel).toEqual({ found: 4, healthy: 3, open: 2, atLevel: null });
+    expect((await preview()).funnel).toEqual({ found: 4, open: 3, atLevel: null, healthy: null });
     await FetchCache.updateOne({ searchKey: KEY }, { $set: { status: 'DONE', step: 'done' } });
     const done = await preview();
-    expect(done.funnel).toEqual({ found: 4, healthy: 3, open: 2, atLevel: 1 });
+    expect(done.funnel).toEqual({ found: 4, open: 3, atLevel: 2, healthy: 1 });
     expect(done.samples).toHaveLength(4);
     expect(Object.keys(done.samples[0]).sort()).toEqual(['id', 'labels', 'language', 'number', 'repo', 'title']);
   });
-  it('uses the chosen health floor', async () => {
-    await atStep('competition');
-    expect((await preview('&minHealth=0')).funnel.healthy).toBe(4);
+  it('the health filter is the last step, using the chosen floor', async () => {
+    await FetchCache.updateOne({ searchKey: KEY }, { $set: { status: 'DONE', step: 'done' } });
+    expect((await preview('&minHealth=0')).funnel.healthy).toBe(2);
     expect((await preview('&minHealth=90')).funnel.healthy).toBe(0);
   });
 });

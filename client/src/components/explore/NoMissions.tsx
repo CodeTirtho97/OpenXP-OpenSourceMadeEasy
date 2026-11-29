@@ -5,13 +5,14 @@ import { cx } from '../../utils/cx'
 import Tooltip from '../ui/Tooltip'
 
 type Funnel = FeedPreview['funnel']
-type Reason = 'filters' | 'found' | 'healthy' | 'open' | 'atLevel' | 'unknown'
+type Reason = 'filters' | 'found' | 'open' | 'atLevel' | 'healthy' | 'unknown'
 
 /** Which check left nothing: your view filters, or the first step of the scan that came up empty. */
 function emptyReason(funnel: Funnel | null, activeCount: number): Reason {
   if (!funnel) return activeCount > 0 ? 'filters' : 'unknown'
-  if (activeCount > 0 && (funnel.atLevel ?? 0) > 0) return 'filters'
-  for (const k of ['found', 'healthy', 'open', 'atLevel'] as const) if (funnel[k] === 0) return k
+  if (activeCount > 0 && (funnel.healthy ?? 0) > 0) return 'filters'
+  // The scan's steps, then the health filter on top
+  for (const k of ['found', 'open', 'atLevel', 'healthy'] as const) if (funnel[k] === 0) return k
   return activeCount > 0 ? 'filters' : 'unknown'
 }
 
@@ -86,7 +87,7 @@ export default function NoMissions({
   const say: Record<Reason, { heading: string; detail: ReactNode; tips: Tip[]; after?: string }> = {
     filters: {
       heading: 'Your filters hide every mission',
-      detail: f?.atLevel ? `${n(f.atLevel)} missions fit L${level}, but none match the filters you set.` : 'Nothing here matches the filters you set.',
+      detail: f?.healthy ? `${n(f.healthy)} missions fit L${level}, but none match the filters you set.` : 'Nothing here matches the filters you set.',
       tips: [{ where: 'Filters', what: 'remove a chip above the list, or loosen All filters' }],
       after: 'The list updates right away, no new scan needed.',
     },
@@ -97,14 +98,14 @@ export default function NoMissions({
       after: scan,
     },
     healthy: {
-      heading: 'Every find was in a struggling repo',
-      detail: `${n(f?.found ?? null)} issues turned up, but all in repos with health under ${minHealth}.`,
-      tips: [{ where: '04 Repo health', what: 'lower it, or pick Any' }],
+      heading: 'Every match is in a struggling repo',
+      detail: `${n(f?.atLevel ?? null)} free issues fit L${level}, but all in repos with health under ${minHealth}, your filter.`,
+      tips: [{ where: 'Repo health', what: 'lower it, or pick Any, in the filters above the list' }],
       after: 'It filters what was already found, so no new scan is needed.',
     },
     open: {
       heading: 'Someone beat you to all of them',
-      detail: `${n(f?.healthy ?? null)} issues turned up in healthy repos, but each one is already assigned or has a PR.`,
+      detail: `${n(f?.found ?? null)} issues turned up, but each one is already assigned or has a PR.`,
       tips: [anotherLanguage, otherSize],
       after: scan,
     },
@@ -124,16 +125,16 @@ export default function NoMissions({
   const s = say[reason]
   const trail: { key: keyof Funnel; label: string }[] = [
     { key: 'found', label: 'found' },
-    { key: 'healthy', label: 'healthy' },
     { key: 'open', label: 'free' },
     { key: 'atLevel', label: `at L${level}` },
+    { key: 'healthy', label: 'healthy enough' },
   ]
   // One line per block, for its tooltip: how that count is worked out
   const why: Record<keyof Funnel, string> = {
     found: 'Open issues with no one assigned, from the repos the scan kept.',
-    healthy: 'What’s left after hiding repos below your Repo health minimum.',
     open: 'What’s left after dropping issues someone is assigned to or has a PR for.',
     atLevel: `What’s left after sorting by difficulty: the issues that fit L${level}.`,
+    healthy: 'What’s left after your Repo health filter, the one above the list.',
   }
 
 
