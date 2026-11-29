@@ -31,7 +31,7 @@ function ActivityBars({ days, byDay }: { days: string[]; byDay: Map<string, DayR
         <span className="text-sm font-semibold">Active players per day</span>
         <span className="font-mono text-xs text-muted">peak {max}</span>
       </figcaption>
-      <div className="mt-4 flex h-28 items-end gap-[2px]" role="img" aria-label={`Active players per day for the last ${ordered.length} days. The table below has every number.`}>
+      <div className="mt-4 flex h-28 items-end gap-0.5" role="img" aria-label={`Active players per day for the last ${ordered.length} days. The table below has every number.`}>
         {ordered.map((d, i) => {
           const r = byDay.get(d)
           const v = r?.activePlayers ?? 0
@@ -39,11 +39,11 @@ function ActivityBars({ days, byDay }: { days: string[]; byDay: Map<string, DayR
             <div key={d} className="group relative flex h-full flex-1 items-end">
               {r ? (
                 <span
-                  className="w-full origin-bottom animate-grow-down rounded-t-[4px] bg-accent transition-opacity group-hover:opacity-80"
+                  className="w-full origin-bottom animate-grow-down rounded-t-sm bg-accent transition-opacity group-hover:opacity-80"
                   style={{ height: `${Math.max(v ? 4 : 2, (v / max) * 100)}%`, animationDelay: `${i * 15}ms` }}
                 />
               ) : (
-                <span className="h-full w-full rounded-t-[4px] border border-dashed border-line" />
+                <span className="h-full w-full rounded-t-sm border border-dashed border-line" />
               )}
               {/* Hover label */}
               <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 rounded-md border border-line bg-surface px-2 py-1 text-[11px] whitespace-nowrap text-fg opacity-0 shadow-lg transition-opacity group-hover:opacity-100">

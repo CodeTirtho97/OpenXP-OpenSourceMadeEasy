@@ -79,7 +79,7 @@ function StatusHeader({ data, refreshing, onRefresh, note }: { data: ControlData
           {/* One line, always: the data's age, or for a moment what Refresh found */}
           <p aria-live="polite" className="h-4 font-mono text-[11px] leading-4 whitespace-nowrap">
             {note ? (
-              <span key={note} className={cx('block max-w-[9rem] animate-fade-in truncate font-semibold sm:max-w-[20rem]', failed ? 'text-danger' : 'text-warn')}>
+              <span key={note} className={cx('block max-w-36 animate-fade-in truncate font-semibold sm:max-w-80', failed ? 'text-danger' : 'text-warn')}>
                 {note}
               </span>
             ) : (
@@ -111,7 +111,7 @@ function StatusHeader({ data, refreshing, onRefresh, note }: { data: ControlData
             className="flex min-w-0 items-center gap-2"
           >
             {shown.map((c) => (
-              <li key={c.id} className="max-w-[15rem] min-w-0">
+              <li key={c.id} className="max-w-60 min-w-0">
                 <a
                   href={`#check-${c.id}`}
                   onClick={(e) => {
