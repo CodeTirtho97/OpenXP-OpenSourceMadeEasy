@@ -16,6 +16,14 @@ import { PrRaceArt } from './art'
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 const LIMIT_CODES = ['QUOTA_EXCEEDED', 'PLAN_LIMIT'] // UpgradePrompt explains these
 
+/** How fresh the last sync is: within the hour, within the day, or older (or never). */
+function freshness(lastSync: string | null): 'fresh' | 'today' | 'stale' {
+  if (!lastSync) return 'stale'
+  const hours = (Date.now() - Date.parse(lastSync)) / 3_600_000
+  return hours < 1 ? 'fresh' : hours < 24 ? 'today' : 'stale'
+}
+const FRESH = { fresh: 'bg-success shadow-[0_0_6px_var(--success)]', today: 'bg-accent', stale: 'bg-warn' }
+
 /** One HUD counter: a label, a big value, and a small line under it. */
 function Counter({ label, sr, value, sub, tone = 'text-fg', icon }: { label: string; sr: string; value: ReactNode; sub: ReactNode; tone?: string; icon: ReactNode }) {
   return (
@@ -131,11 +139,24 @@ export default function TrackerHero({
             <CircleHelp aria-hidden className="h-4 w-4" /> How it works
           </button>
         </div>
-        <p className="mt-3 text-sm text-muted" style={at(5)}>
-          <span className="font-semibold text-fg">Sync</span> updates every race and collects XP for merges
-          {syncsLeft !== null && <> | {syncsLeft} of {plan.data!.limits.prSyncsPerDay} left today</>}
-          <span className="block text-xs">{checking ? 'Checking GitHub for proof…' : lastSync ? `Last synced ${ago(lastSync)}` : 'Not synced yet'}</span>
-        </p>
+        {/* Sync status, as two quiet chips: how fresh your races are, and today's syncs left (the button's tooltip says what Sync does) */}
+        <ul className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[11px]" style={at(5)} aria-label="Sync status" data-testid="sync-status">
+          <li className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2/50 px-2.5 py-1 text-muted">
+            <span aria-hidden className="relative flex h-2 w-2">
+              {checking && <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-70" />}
+              <span className={cx('relative h-2 w-2 rounded-full', checking ? 'bg-accent' : FRESH[freshness(lastSync)])} />
+            </span>
+            {checking ? 'checking GitHub for proof…' : lastSync ? `synced ${ago(lastSync)}` : 'not synced yet'}
+          </li>
+          {syncsLeft !== null && (
+            <li className={cx('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1', syncsLeft === 0 ? 'border-warn/40 bg-warn-soft/40 text-warn' : 'border-line bg-surface-2/50 text-muted')}>
+              <RefreshCw aria-hidden className="h-3 w-3" />
+              <span>
+                <strong className={cx('font-bold', syncsLeft > 0 && 'text-fg')}>{syncsLeft}</strong> of {syncLimit} syncs left today
+              </span>
+            </li>
+          )}
+        </ul>
 
         <div className="mt-4 space-y-2 empty:mt-0" aria-live="polite">
           <UpgradePrompt error={sync.error} />

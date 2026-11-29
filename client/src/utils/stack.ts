@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { BookOpen, Brush, Bug, FlaskConical, Sparkles, type LucideProps } from 'lucide-react'
+import { BookOpen, Brush, Bug, FlaskConical, Palette, Shapes, Sparkles, Wrench, type LucideProps } from 'lucide-react'
 
 /**
  * The one list of languages, kinds of work and their names, shared by Settings ("your stack") and Explore's search
@@ -40,7 +40,12 @@ export const WORK_KINDS: { id: string; name: string; blurb: string; icon: Compon
   { id: 'features', name: 'Features', blurb: 'Build something new', icon: Sparkles },
   { id: 'tests', name: 'Tests', blurb: 'Cover what’s missing', icon: FlaskConical },
   { id: 'cleanup', name: 'Cleanup', blurb: 'Refactors, speed-ups', icon: Brush },
+  { id: 'ui', name: 'UI & design', blurb: 'Layouts, styles, accessibility', icon: Palette },
+  { id: 'tooling', name: 'Build & tooling', blurb: 'CI, builds, dependencies', icon: Wrench },
 ]
+
+/** Explore's catch-all work filter: issues that fit none of the kinds (never a Settings preference). */
+export const OTHER_WORK = { id: 'other', name: 'Other', blurb: 'No kind label, and the title doesn’t say', icon: Shapes }
 
 /**
  * Explore's language chips, matching Settings: the popular ones in the same order, then any the player added in

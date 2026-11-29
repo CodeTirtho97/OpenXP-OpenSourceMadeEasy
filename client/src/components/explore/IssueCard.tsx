@@ -16,13 +16,14 @@ import {
   RefreshCw,
   Star,
   TriangleAlert,
+  Undo2,
   Users,
   X,
   Zap,
   type LucideProps,
 } from 'lucide-react'
 import { ApiError } from '../../api/client'
-import { createClaim } from '../../api/claims'
+import { createClaim, deleteClaim } from '../../api/claims'
 import { recheckIssue } from '../../api/feed'
 import type { ClaimState } from '../../types/claims'
 import type { FeedIssue } from '../../types/feed'
@@ -97,16 +98,30 @@ export default function IssueCard({ issue, index = 0, claimsFull = null }: { iss
   const [docsOpen, setDocsOpen] = useState(false)
   const now = useNow()
   const closeDocs = useCallback(() => setDocsOpen(false), [])
+  const [claimId, setClaimId] = useState<string | null>(issue.claimId ?? null)
   const track = useMutation({
     mutationFn: (state: 'COMMENTED' | 'WATCHING') => createClaim(issue.id, state),
     onSuccess: (c) => {
       setClaimState(c.state)
+      setClaimId(c.id)
       setJustClaimed(true)
       queryClient.invalidateQueries({ queryKey: ['claims'] })
       queryClient.invalidateQueries({ queryKey: ['suggestions'] })
     },
     onError: (err) => {
       if (err instanceof ApiError && err.code === 'ALREADY_CLAIMED') setClaimState(err.body.state as ClaimState)
+    },
+  })
+  // Changed your mind: stop tracking it right here, no trip to the Tracker
+  const undo = useMutation({
+    mutationFn: () => deleteClaim(claimId!),
+    onSuccess: () => {
+      setClaimState(null)
+      setClaimId(null)
+      setJustClaimed(false)
+      track.reset()
+      queryClient.invalidateQueries({ queryKey: ['claims'] })
+      queryClient.invalidateQueries({ queryKey: ['suggestions'] })
     },
   })
   const live = recheck.data
@@ -249,6 +264,11 @@ export default function IssueCard({ issue, index = 0, claimsFull = null }: { iss
             {closed ? 'This issue was closed.' : isAssigned ? 'Someone was just assigned to this issue.' : 'Someone opened a PR for this issue.'} Pick another one.
           </p>
         )}
+        {undo.error && (
+          <p role="alert" className="relative mt-3 text-xs text-danger">
+            Couldn't undo: {(undo.error as Error).message}
+          </p>
+        )}
         {track.error && !(track.error instanceof ApiError && ['PLAN_LIMIT', 'ALREADY_CLAIMED'].includes(track.error.code)) && (
           <p role="alert" className="relative mt-3 text-xs text-danger">
             {(track.error as Error).message}
@@ -262,13 +282,27 @@ export default function IssueCard({ issue, index = 0, claimsFull = null }: { iss
         <div className="relative mt-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             {claimState ? (
-              <Link
-                to="/tracker"
-                className={buttonClass('secondary', 'sm', cx('border-success/50 bg-success-soft text-success hover:border-success hover:text-success', justClaimed && 'animate-pop'))}
-              >
-                <Check aria-hidden className="h-3.5 w-3.5" />
-                {claimState === 'WATCHING' ? 'Saved' : 'Claimed'} | view in Tracker
-              </Link>
+              <>
+                <Link
+                  to="/tracker"
+                  className={buttonClass('secondary', 'sm', cx('border-success/50 bg-success-soft text-success hover:border-success hover:text-success', justClaimed && 'animate-pop'))}
+                >
+                  <Check aria-hidden className="h-3.5 w-3.5" />
+                  {claimState === 'WATCHING' ? 'Saved' : 'Claimed'} | view in Tracker
+                </Link>
+                {claimId && (
+                  <button
+                    type="button"
+                    onClick={() => undo.mutate()}
+                    disabled={undo.isPending}
+                    aria-label={claimState === 'WATCHING' ? 'Undo save' : 'Undo claim'}
+                    className={buttonClass('ghost', 'sm')}
+                  >
+                    <Undo2 aria-hidden className="h-3.5 w-3.5" />
+                    {undo.isPending ? 'Undoing…' : 'Undo'}
+                  </button>
+                )}
+              </>
             ) : (
               <>
                 <button type="button" onClick={() => track.mutate('COMMENTED')} disabled={disabled || claimsFull !== null} className={buttonClass('primary', 'sm')}>

@@ -1,7 +1,7 @@
 import type { Types } from 'mongoose';
 import { z } from 'zod';
 import { classifierConfig, levelsConfig } from '../config/index.js';
-import { WORK, WORK_MATCH } from '../suggest/interests.js';
+import { WORK, WORK_FILTERS, WORK_MATCH, type WorkFilter } from '../suggest/interests.js';
 
 export const SORTS = ['recommended', 'points', 'newest', 'active', 'reply', 'mergeRate', 'competition', 'stars'] as const;
 export type SortKey = (typeof SORTS)[number];
@@ -41,10 +41,13 @@ export const feedParamsSchema = z.object({
   aiPolicy: list.pipe(z.array(z.enum(['NONE', 'MENTIONED', 'UNKNOWN']))),
   tech: list,
   /** Kinds of work (docs | bugs | features | tests | cleanup), matched by label the same way the ranking does. */
-  work: list.pipe(z.array(z.enum(WORK))),
+  work: list.pipe(z.array(z.enum(WORK_FILTERS))),
   /** Repo primary language (a view filter, unlike the search's languages). */
   languages: list,
   showEasier: bool.transform((v) => v ?? false),
+  /** Hide repos whose health is under this (0 shows every repo). Defaults to the classifier's hideBelow. */
+  minHealth: z.coerce.number().int().min(0).max(100).optional(),
+  /** Older links: true means the same as minHealth=0. */
   showLowHealth: bool.transform((v) => v ?? false),
   /** Include issues the user already claimed or saved (marked with their claim state). */
   showClaimed: bool.transform((v) => v ?? false),
@@ -52,6 +55,26 @@ export const feedParamsSchema = z.object({
 export type FeedParams = z.infer<typeof feedParamsSchema>;
 
 const DAY = 24 * 3600 * 1000;
+
+/**
+ * Issues of any of these kinds. Issues classified before kinds were stored (no `work` field yet) fall back to their
+ * labels, as before; they get `work` on their next scan.
+ */
+export function workClause(kinds: WorkFilter[]) {
+  const kindLabels = WORK.flatMap((w) => WORK_MATCH[w].labels);
+  const legacy = kinds.flatMap((w): Record<string, unknown>[] =>
+    w === 'other'
+      ? [{ labels: { $nin: kindLabels }, isDocsOnly: { $ne: true } }]
+      : [...(WORK_MATCH[w].labels.length ? [{ labels: { $in: WORK_MATCH[w].labels } }] : []), ...(WORK_MATCH[w].docsOnly ? [{ isDocsOnly: true }] : [])],
+  );
+  return { $or: [{ work: { $in: kinds } }, ...(legacy.length ? [{ work: { $exists: false }, $or: legacy }] : [])] };
+}
+
+/** The lowest repo health the feed shows: minHealth, else 0 for showLowHealth, else the default floor. */
+export const healthFloor = (p: { minHealth?: number; showLowHealth?: boolean }) => p.minHealth ?? (p.showLowHealth ? 0 : classifierConfig.health.hideBelow);
+
+/** Repos at or above the floor, plus repos whose health isn't known yet. */
+export const healthClause = (floor: number) => ({ $or: [{ 'repo.health': { $gte: floor } }, { 'repo.health': null }] });
 
 /** Which levels a user may see. */
 export function allowedLevels(userLevel: number, showEasier: boolean, maxLevel = levelsConfig.levels.length) {
@@ -80,7 +103,8 @@ export function buildFeedFilter(p: FeedParams, ctx: { userLevel: number; repoIds
   ];
   if (p.tiers.length) and.push({ tier: { $in: p.tiers } });
   if (p.unassignedNoPr) and.push({ isAssigned: false }, { linkedPrAttempts: 0 });
-  if (!p.showLowHealth) and.push({ $or: [{ 'repo.health': { $gte: classifierConfig.health.hideBelow } }, { 'repo.health': null }] });
+  const floor = healthFloor(p);
+  if (floor > 0) and.push(healthClause(floor));
   if (p.labels.length) and.push({ labels: { $in: p.labels } });
   if (p.minStars !== undefined) and.push({ 'repo.stars': { $gte: p.minStars } });
   if (p.maxStars !== undefined) and.push({ 'repo.stars': { $lte: p.maxStars } });
@@ -93,7 +117,7 @@ export function buildFeedFilter(p: FeedParams, ctx: { userLevel: number; repoIds
   if (p.hasContributing !== undefined) and.push({ 'repo.hasContributing': p.hasContributing });
   if (p.aiPolicy.length) and.push({ 'repo.aiPolicy': { $in: p.aiPolicy } });
   if (p.tech.length) and.push({ 'repo.detectedTech': { $in: p.tech } });
-  if (p.work.length) and.push({ $or: p.work.flatMap((w) => [{ labels: { $in: WORK_MATCH[w].labels } }, ...(WORK_MATCH[w].docsOnly ? [{ isDocsOnly: true }] : [])]) });
+  if (p.work.length) and.push(workClause(p.work));
   if (p.languages.length) and.push({ 'repo.primaryLanguage': { $in: p.languages } });
   if (ctx.excludeIssueIds?.length) and.push({ _id: { $nin: ctx.excludeIssueIds } });
   return { $and: and };

@@ -1,6 +1,6 @@
 import { scoringConfig } from '../config/index.js';
 import { repoMultiplier } from '../scoring/points.js';
-import { TECH_NAME, WORK_MATCH, type TechId, type WorkId } from './interests.js';
+import { TECH_NAME, WORK_MATCH, workKinds, type TechId, type WorkId } from './interests.js';
 
 /** The issue fields the fit score and points need (a lean feed row). */
 export interface FitIssue {
@@ -11,6 +11,9 @@ export interface FitIssue {
   linkedPrAttempts: number;
   labels?: string[] | null;
   isDocsOnly?: boolean | null;
+  title?: string | null;
+  /** Stored kinds of work; worked out from labels and title when missing */
+  work?: string[] | null;
   repo?: {
     primaryLanguage?: string | null;
     topLanguages?: string[] | null;
@@ -61,11 +64,8 @@ export function fitScore(issue: FitIssue, ctx: { userLevel: number; prefs: strin
   const reply = replyHours == null ? 0.3 : clamp01(1 - replyHours / REPLY_WINDOW_HOURS);
   // Interests: one framework/tool match and one kind-of-work match count (each at most once)
   const techHit = (ctx.tech ?? []).find((t) => (issue.repo?.detectedTech ?? []).includes(t)) as TechId | undefined;
-  const labels = issue.labels ?? [];
-  const workHit = (ctx.work ?? []).find((w) => {
-    const m = WORK_MATCH[w as WorkId];
-    return m && (m.labels.some((l) => labels.includes(l)) || (m.docsOnly && issue.isDocsOnly));
-  }) as WorkId | undefined;
+  const kinds: string[] = issue.work ?? workKinds({ labels: issue.labels ?? [], isDocsOnly: issue.isDocsOnly ?? false, title: issue.title ?? '' });
+  const workHit = (ctx.work ?? []).find((w) => w in WORK_MATCH && kinds.includes(w)) as WorkId | undefined;
   const interest = (techHit ? INTEREST.tech : 0) + (workHit ? INTEREST.work : 0);
   const parts = { language, health, levelMatch, competition, reply, interest };
   const fit = W.language * language + W.health * health + W.levelMatch * levelMatch + W.competition * competition + W.reply * reply + interest;

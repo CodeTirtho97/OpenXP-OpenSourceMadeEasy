@@ -1,5 +1,20 @@
 import { TIER_LABEL, type Tier } from '../types/scoring'
-import { WORK_KINDS, techName } from './stack'
+import { OTHER_WORK, WORK_KINDS, techName } from './stack'
+
+/** The repo-health floors a player can pick (minHealth); 30 is the default, so it's left out of the URL. */
+export const HEALTH_LEVELS = [
+  { value: '0', name: 'Any', hint: 'Every repo, even ones nobody has touched in months.' },
+  { value: '30', name: 'Fair', hint: 'Hides stalled repos: those scoring under 30 of 100.' },
+  { value: '60', name: 'Good', hint: 'Active repos where maintainers reply and merge (60+ of 100).' },
+  { value: '80', name: 'Great', hint: 'Only the liveliest: recent commits, quick replies, PRs merged (80+ of 100).' },
+] as const
+export const DEFAULT_MIN_HEALTH = '30'
+
+/** The health floor in a view (minHealth, or the older showLowHealth=true for "any"). */
+export const minHealthOf = (get: (key: string) => string | null) => get('minHealth') ?? (get('showLowHealth') === 'true' ? '0' : DEFAULT_MIN_HEALTH)
+
+/** URL changes that set the health floor (the default is left out; the older key is always cleared). */
+export const healthUpdate = (value: string) => ({ minHealth: value === DEFAULT_MIN_HEALTH ? null : value, showLowHealth: null })
 
 /** One active view filter, as a removable chip: `key` + `value` say what removing it clears. */
 export type FilterChip = { key: string; value: string; label: string; list: boolean }
@@ -7,7 +22,7 @@ export type FilterChip = { key: string; value: string; label: string; list: bool
 const LIST_KEYS = ['tiers', 'levels', 'labels', 'repoLang', 'tech', 'licenses', 'work']
 
 /** Kinds of work (server ids → labels), matched by issue labels on the server. */
-export const WORK_LABEL: Record<string, string> = Object.fromEntries(WORK_KINDS.map((w) => [w.id, w.name]))
+export const WORK_LABEL: Record<string, string> = { ...Object.fromEntries(WORK_KINDS.map((w) => [w.id, w.name])), [OTHER_WORK.id]: 'Other work' }
 const DAYS: Record<string, string> = { '7': '7 days', '30': '30 days', '90': '90 days', '365': 'a year' }
 const HOURS: Record<string, string> = { '24': '1 day', '72': '3 days', '168': '1 week' }
 
@@ -50,6 +65,8 @@ function labelFor(key: string, v: string): string | null {
       return v === 'true' ? 'with easier levels' : null
     case 'showLowHealth':
       return v === 'true' ? 'with low-health repos' : null
+    case 'minHealth':
+      return v === '0' ? 'any repo health' : `repo health ${v}+`
     case 'unassignedNoPr':
       return v === 'false' ? 'with taken issues' : null
     case 'showClaimed':

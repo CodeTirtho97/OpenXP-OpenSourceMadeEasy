@@ -1,3 +1,4 @@
+import { workKinds } from '../../src/suggest/interests.js';
 import { describe, it, expect } from 'vitest';
 import { competitionScore, effectivePoints, fitScore, humanizeHours, type FitIssue } from '../../src/suggest/fit.js';
 
@@ -77,5 +78,27 @@ describe('helpers', () => {
     [48, '2 days'],
   ])('humanizeHours(%f) = %s', (h, text) => {
     expect(humanizeHours(h)).toBe(text);
+  });
+});
+
+describe('workKinds: what kind of work an issue is', () => {
+  it('labels decide first, including raw label names the dictionary does not cover', () => {
+    expect(workKinds({ labels: ['bug'], title: 'Add a dark mode' })).toEqual(['bugs']);
+    expect(workKinds({ labels: [], isDocsOnly: true, title: 'x' })).toEqual(['docs']);
+    expect(workKinds({ labels: ['good-first-issue'], rawLabels: ['UI/UX'], title: 'x' })).toEqual(['ui']);
+    expect(workKinds({ labels: [], rawLabels: ['dependencies'], title: 'x' })).toEqual(['tooling']);
+  });
+  it('without a kind label, the title decides', () => {
+    expect(workKinds({ labels: ['good-first-issue'], title: 'App crashes when the list is empty' })).toEqual(['bugs']);
+    expect(workKinds({ labels: ['help-wanted'], title: 'Add support for YAML config' })).toEqual(['features']);
+    expect(workKinds({ labels: [], title: 'Fix typo in README' })).toEqual(['docs']); // docs, not a bug fix
+    expect(workKinds({ labels: [], title: 'Increase test coverage for the parser' })).toEqual(['tests']);
+    expect(workKinds({ labels: [], title: 'Refactor the auth module' })).toEqual(['cleanup']);
+    expect(workKinds({ labels: [], title: 'Navbar is misaligned on mobile' })).toEqual(['ui']);
+    expect(workKinds({ labels: [], title: 'Bump eslint and set up CI workflow' })).toEqual(['tooling']);
+  });
+  it('anything else is "other"', () => {
+    expect(workKinds({ labels: ['good-first-issue'], title: 'Translate the landing page into Spanish' })).toEqual(['other']);
+    expect(workKinds({})).toEqual(['other']);
   });
 });

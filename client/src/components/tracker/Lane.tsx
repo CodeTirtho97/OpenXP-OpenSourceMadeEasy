@@ -110,16 +110,18 @@ function Branch({ claim, done, at, picked, onPick, avatarUrl }: { claim: Claim; 
                       ? 'border-line bg-surface-2 text-muted opacity-60'
                       : next
                         ? warn && s.id === 'review'
-                          ? 'border-dashed border-warn bg-surface text-warn'
-                          : 'border-dashed border-line-strong bg-surface text-fg'
+                          ? 'border-warn bg-warn-soft text-warn shadow-[0_0_0_4px_color-mix(in_oklab,var(--warn)_18%,transparent),0_0_16px_-2px_var(--warn)]'
+                          : 'border-accent bg-accent-soft text-accent shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_18%,transparent),0_0_16px_-2px_var(--accent)]'
                         : 'border-line bg-surface text-muted/60 hover:border-accent hover:text-accent',
               )}
             >
+              {/* The step you're on next: a slow ring pulsing out of it */}
+              {next && !d && <span aria-hidden className={cx('pointer-events-none absolute -inset-1 animate-ping rounded-full border-2 opacity-30 [animation-duration:2.4s]', warn && s.id === 'review' ? 'border-warn' : 'border-accent')} />}
               {isYou && avatarUrl ? <img src={avatarUrl} alt="" className="h-full w-full rounded-full object-cover" /> : <s.icon aria-hidden className="h-4 w-4" />}
               <span
                 className={cx(
                   'absolute top-full mt-1.5 font-mono text-[10px] whitespace-nowrap max-sm:hidden',
-                  d && d.how !== 'skipped' ? 'text-accent' : next ? (warn && s.id === 'review' ? 'font-bold text-warn' : 'font-bold text-fg') : 'text-muted',
+                  d && d.how !== 'skipped' ? 'text-accent' : next ? (warn && s.id === 'review' ? 'font-bold text-warn' : 'rounded bg-accent-soft px-1 font-bold text-accent') : 'text-muted',
                 )}
               >
                 {s.label}
@@ -193,7 +195,9 @@ function StepBubble({ claim, done, at, picked, onCheck, checking, onMore }: { cl
   const h = here || finish ? headline(claim, done, at) : null
   const statusKey = finish ? null : statusOf(d, here)
   const status = finish ? (at >= FINISH ? 'Done' : `${claim.expectedPoints} XP waiting`) : STATUS_TEXT(statusKey!)
-  const chip = finish ? 'bg-xp-soft text-xp' : d?.how === 'proved' ? 'bg-accent-soft text-accent' : here ? 'bg-surface-2 text-fg ring-1 ring-line-strong' : 'bg-surface-2 text-muted'
+  // The step you're on stands out: accent (or amber when changes were asked) edge, tint and chip
+  const focus = here && !d ? (h?.tone === 'warn' ? 'warn' : 'accent') : null
+  const chip = finish ? 'bg-xp-soft text-xp' : d?.how === 'proved' ? 'bg-accent-soft text-accent' : focus === 'warn' ? 'bg-warn text-bg' : focus ? 'bg-accent text-accent-fg' : 'bg-surface-2 text-muted'
   const prUrl = claim.evidence?.pr?.url ?? claim.pr?.url
   const tone = h?.tone === 'warn' ? 'text-warn' : h?.tone === 'success' ? 'text-success' : 'text-fg'
   const link = 'inline-flex items-center gap-1 font-semibold transition-colors'
@@ -217,15 +221,27 @@ function StepBubble({ claim, done, at, picked, onCheck, checking, onMore }: { cl
   return (
     <div className="relative mt-1" data-testid="step-bubble">
       {/* Arrow pointing up at the step */}
-      <span aria-hidden className="absolute -top-1.5 z-10 h-3 w-3 -translate-x-1/2 rotate-45 border-t border-l border-line bg-surface transition-[left] duration-300" style={{ left: nodeX(picked) }} />
+      <span
+        aria-hidden
+        className={cx(
+          'absolute -top-1.5 z-10 h-3 w-3 -translate-x-1/2 rotate-45 border-t border-l transition-[left] duration-300',
+          focus === 'warn' ? 'border-warn/60 bg-warn-soft' : focus ? 'border-accent/60 bg-accent-soft' : 'border-line bg-surface',
+        )}
+        style={{ left: nodeX(picked) }}
+      />
       <div
-        className="rounded-xl border border-line bg-surface shadow-lg shadow-black/10 transition-[margin] duration-300"
+        className={cx(
+          'overflow-hidden rounded-xl border shadow-lg transition-[margin] duration-300',
+          focus === 'warn' ? 'border-warn/60 bg-surface shadow-[0_8px_24px_-12px_var(--warn)]' : focus ? 'border-accent/60 bg-surface shadow-[0_8px_24px_-12px_var(--accent)]' : 'border-line bg-surface shadow-black/10',
+        )}
+        data-focus={focus ?? undefined}
         style={{ width: BUBBLE, maxWidth: '100%', marginLeft: `clamp(0px, calc(${nodeX(picked)} - ${BUBBLE} / 2), calc(100% - ${BUBBLE}))` }}
       >
-        <div className="px-3.5 pt-2.5 pb-2">
+        <div className={cx('px-3.5 pt-2.5 pb-2', focus === 'warn' ? 'bg-warn-soft/50' : focus && 'bg-accent-soft/50')}>
           <p className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold">
-              {s ? <s.icon aria-hidden className="h-3.5 w-3.5 text-muted" /> : <GitMerge aria-hidden className="h-3.5 w-3.5 text-success" />}
+              {s ? <s.icon aria-hidden className={cx('h-3.5 w-3.5', focus === 'warn' ? 'text-warn' : focus ? 'text-accent' : 'text-muted')} /> : <GitMerge aria-hidden className="h-3.5 w-3.5 text-success" />}
+              {focus && <span className="sr-only">Next step:</span>}
               {s ? s.label : 'Merge'}
             </span>
             <span className={cx('rounded px-1.5 py-px text-[10px] font-semibold', chip)}>{status}</span>

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowRight, CircleDot, Compass, Flag, Flame, MousePointerClick, ShieldAlert, Trophy, type LucideProps } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, CircleDot, Compass, Flag, Flame, MousePointerClick, ShieldAlert, Trophy, type LucideProps } from 'lucide-react'
 import { checkClaims, fetchClaims } from '../api/claims'
 import { fetchPrs } from '../api/prs'
 import Skeleton from '../components/dashboard/Skeleton'
@@ -9,12 +9,16 @@ import Lane, { IssueTitle, RemoveButton } from '../components/tracker/Lane'
 import TrackerHero from '../components/tracker/TrackerHero'
 import TrackerGuide from '../components/tracker/TrackerGuide'
 import TrophyShelf from '../components/tracker/TrophyShelf'
-import { EmptyBranchArt } from '../components/tracker/art'
+import { EmptyConeArt, EmptyStartArt } from '../components/tracker/art'
+import { current, hazards, steps } from '../components/tracker/stages'
+import { fieldClass } from '../components/ui/fieldClass'
 import Reveal from '../components/ui/Reveal'
 import { buttonClass } from '../components/ui/buttonClass'
 import { useMe } from '../hooks/useMe'
 import type { Claim } from '../types/claims'
+import type { PullRequestSummary } from '../types/prs'
 import { cx } from '../utils/cx'
+import { ago } from '../utils/format'
 
 type Tab = 'racing' | 'finished' | 'retired'
 const TABS: { id: Tab; label: string; icon: ComponentType<LucideProps> }[] = [
@@ -24,13 +28,58 @@ const TABS: { id: Tab; label: string; icon: ComponentType<LucideProps> }[] = [
 ]
 const isTab = (t: string | null): t is Tab => TABS.some((x) => x.id === t)
 
-/** Nothing racing yet: a branch waiting to fork off main. */
+/** How each tab can be ordered; the first is the default. */
+const SORTS: Record<Tab, { id: string; label: string }[]> = {
+  racing: [
+    { id: 'progress', label: 'Closest to merge' },
+    { id: 'attention', label: 'Needs attention' },
+    { id: 'xp', label: 'Most XP' },
+    { id: 'newest', label: 'Newest claim' },
+  ],
+  finished: [
+    { id: 'newest', label: 'Newest merge' },
+    { id: 'xp', label: 'Most XP' },
+    { id: 'repo', label: 'Repo A–Z' },
+  ],
+  retired: [
+    { id: 'newest', label: 'Newest first' },
+    { id: 'oldest', label: 'Oldest first' },
+  ],
+}
+
+const time = (d: string | null | undefined) => (d ? Date.parse(d) : 0)
+/** When a claim was closed (its CLOSED step in the history), else when it last changed. */
+const closedAt = (c: Claim) => [...c.history].reverse().find((h) => h.state === 'CLOSED')?.at ?? c.updatedAt
+const HAZARD_RANK = { danger: 2, warn: 1, muted: 0 }
+const urgency = (c: Claim) => Math.max(0, ...hazards(c).map((h) => HAZARD_RANK[h.tone]))
+const progress = (c: Claim) => current(steps(c))
+
+/** Races in the chosen order (ties: most recently touched first). */
+function sortRacing(list: Claim[], by: string): Claim[] {
+  const recent = (a: Claim, b: Claim) => time(b.updatedAt) - time(a.updatedAt)
+  const cmp: Record<string, (a: Claim, b: Claim) => number> = {
+    progress: (a, b) => progress(b) - progress(a),
+    attention: (a, b) => urgency(b) - urgency(a) || progress(b) - progress(a),
+    xp: (a, b) => b.expectedPoints - a.expectedPoints,
+    newest: (a, b) => time(b.createdAt) - time(a.createdAt),
+  }
+  return [...list].sort((a, b) => (cmp[by] ?? cmp.progress)(a, b) || recent(a, b))
+}
+
+/** Finished PRs in the chosen order (ties: newest merge first). */
+const MERGED_BY: Record<string, (a: PullRequestSummary, b: PullRequestSummary) => number> = {
+  newest: (a, b) => time(b.mergedAt) - time(a.mergedAt),
+  xp: (a, b) => b.pointsAwarded - a.pointsAwarded || time(b.mergedAt) - time(a.mergedAt),
+  repo: (a, b) => a.repoFullName.localeCompare(b.repoFullName) || time(b.mergedAt) - time(a.mergedAt),
+}
+
+/** Nothing racing yet: the start lights count down over your empty slot on the grid. */
 function NoRaces() {
   return (
-    <div className="flex flex-col items-center py-10 text-center">
-      <EmptyBranchArt />
+    <div className="flex flex-col items-center py-10 text-center" data-testid="empty-racing">
+      <EmptyStartArt />
       <p className="mt-4 text-lg font-semibold">No races yet</p>
-      <p className="mt-1 text-sm text-muted">Claim an issue on Explore to start one.</p>
+      <p className="mt-1 text-sm text-muted">Your spot on the grid is waiting. Claim an issue on Explore and the lights go green.</p>
       <Link to="/explore" className={buttonClass('primary', 'md', 'group mt-5')}>
         <Compass aria-hidden className="h-4 w-4" />
         Explore issues
@@ -40,15 +89,28 @@ function NoRaces() {
   )
 }
 
-/** Closed claims, kept for the record: a plain list, nothing to do but remove them. */
+/** Closed claims, kept for the record: when each stopped, and nothing to do but remove them. */
 function Retired({ claims }: { claims: Claim[] }) {
-  if (claims.length === 0) return <p className="py-10 text-center text-sm text-muted">Nothing retired. Issues closed without a merge land here.</p>
+  if (claims.length === 0)
+    return (
+      <div className="flex flex-col items-center py-10 text-center" data-testid="empty-retired">
+        <EmptyConeArt />
+        <p className="mt-4 text-lg font-semibold">Nothing retired</p>
+        <p className="mt-1 max-w-sm text-sm text-muted">Races that stop short (the issue closed without your merge) park here, so you can see what didn’t pan out.</p>
+      </div>
+    )
   return (
     <ul className="divide-y divide-dashed divide-line-strong">
       {claims.map((c) => (
         <li key={c.id} className="flex items-start justify-between gap-4 py-4 opacity-80 transition-opacity hover:opacity-100" data-testid="retired">
           <IssueTitle claim={c} />
-          <RemoveButton claim={c} />
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted">
+              <Flag aria-hidden className="h-3 w-3" />
+              closed {ago(closedAt(c))}
+            </span>
+            <RemoveButton claim={c} />
+          </div>
         </li>
       ))}
     </ul>
@@ -76,11 +138,28 @@ export default function Tracker() {
   const [params, setParams] = useSearchParams()
   const tab: Tab = isTab(params.get('tab')) ? (params.get('tab') as Tab) : 'racing'
   const pick = (t: Tab) => setParams(t === 'racing' ? {} : { tab: t }, { replace: true })
+  // The order lives in the URL too (?sort=xp); each tab has its own choices and default
+  const sort = SORTS[tab].some((o) => o.id === params.get('sort')) ? params.get('sort')! : SORTS[tab][0].id
+  const setSort = (id: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (id === SORTS[tab][0].id) next.delete('sort')
+        else next.set('sort', id)
+        return next
+      },
+      { replace: true },
+    )
 
   const all = claims.data?.claims ?? []
-  const racing = all.filter((c) => c.state !== 'MERGED' && c.state !== 'CLOSED')
-  const retired = all.filter((c) => c.state === 'CLOSED')
-  const merged = (prs.data?.prs ?? []).filter((p) => p.state === 'MERGED').sort((a, b) => Date.parse(b.mergedAt ?? '') - Date.parse(a.mergedAt ?? ''))
+  const racing = sortRacing(
+    all.filter((c) => c.state !== 'MERGED' && c.state !== 'CLOSED'),
+    tab === 'racing' ? sort : 'progress',
+  )
+  const retired = all
+    .filter((c) => c.state === 'CLOSED')
+    .sort((a, b) => (tab === 'retired' && sort === 'oldest' ? -1 : 1) * (time(closedAt(b)) - time(closedAt(a))))
+  const merged = (prs.data?.prs ?? []).filter((p) => p.state === 'MERGED').sort(MERGED_BY[tab === 'finished' ? sort : 'newest'] ?? MERGED_BY.newest)
   // Open PRs that aren't part of a race (opened without claiming the issue here)
   const strayPrs = (prs.data?.prs ?? []).filter((p) => p.state === 'OPEN' && !p.claimId)
   const counts: Record<Tab, number> = { racing: racing.length, finished: merged.length, retired: retired.length }
@@ -101,6 +180,7 @@ export default function Tracker() {
 
       <Reveal early as="section">
         <div aria-label="Your races">
+          <div className="flex flex-wrap items-center justify-between gap-3">
           {/* A segmented switch: the active tab is a raised chip */}
           <div role="tablist" aria-label="Races" className="inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-surface-2/60 p-1">
             {TABS.map((t) => {
@@ -127,6 +207,21 @@ export default function Tracker() {
                 </button>
               )
             })}
+          </div>
+          {/* The order of this tab's list (only worth offering with two or more) */}
+          {counts[tab] > 1 && (
+            <label className="inline-flex items-center gap-2 text-xs text-muted">
+              <ArrowDownUp aria-hidden className="h-3.5 w-3.5" />
+              Sort
+              <select value={sort} onChange={(e) => setSort(e.target.value)} className={cx(fieldClass, 'w-auto py-1 pr-7 text-xs font-semibold text-fg')}>
+                {SORTS[tab].map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           </div>
 
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-4">

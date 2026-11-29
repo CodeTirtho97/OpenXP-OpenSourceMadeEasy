@@ -28,7 +28,7 @@ export interface ClassifierSummary {
   noLabelDefault: number
   maintainerOverrides: Record<string, Tier>
   hardKeywords: string[]
-  health: { weights: { recency: number; reply: number; merge: number; community: number }; hideBelow: number; recentDays: number; staleDays: number }
+  health: { weights: { recency: number; reply: number; merge: number; community: number }; hideBelow: number; recentDays: number; staleDays: number; staleRecency: number; replyWindowDays: number; unknownReply: number; unknownMerge: number }
 }
 
 export interface LevelsResponse {

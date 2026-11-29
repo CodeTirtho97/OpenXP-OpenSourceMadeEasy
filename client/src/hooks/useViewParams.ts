@@ -27,6 +27,7 @@ const URL_TO_API: Record<string, string> = {
   maxComments: 'maxComments',
   hasContributing: 'hasContributing',
   showEasier: 'showEasier',
+  minHealth: 'minHealth',
   showLowHealth: 'showLowHealth',
   unassignedNoPr: 'unassignedNoPr',
   showClaimed: 'showClaimed',

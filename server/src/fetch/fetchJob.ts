@@ -1,5 +1,6 @@
 import type { Types } from 'mongoose';
 import { classifyIssue, health } from '../classify/index.js';
+import { workKinds } from '../suggest/interests.js';
 import { starterRepos as defaultStarterRepos, type CacheConfig } from '../config/index.js';
 import type { GitHubClient } from '../github/client.js';
 import {
@@ -61,7 +62,7 @@ async function snapshotIssuesOf(repos: RepoDoc[]): Promise<void> {
 async function classifyIssuesOf(repos: RepoDoc[]): Promise<number> {
   const repoIds = repos.map((r) => r._id);
   const repoById = new Map(repos.map((r) => [String(r._id), r]));
-  const toClassify = await Issue.find({ repoId: { $in: repoIds } }).select('rawLabels body commentsCount repoId').lean();
+  const toClassify = await Issue.find({ repoId: { $in: repoIds } }).select('rawLabels body commentsCount repoId title').lean();
   const classifyOps = toClassify.flatMap((issue) => {
     const repo = repoById.get(String(issue.repoId));
     if (!repo) return [];
@@ -81,6 +82,7 @@ async function classifyIssuesOf(repos: RepoDoc[]): Promise<number> {
               tier: c.tier,
               difficultySource: c.difficultySource,
               isDocsOnly: c.isDocsOnly,
+              work: workKinds({ labels: c.labels, rawLabels: issue.rawLabels, isDocsOnly: c.isDocsOnly, title: issue.title }),
               basePoints: c.basePoints,
             },
           },
@@ -102,6 +104,7 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
   const now = deps.now ?? (() => new Date());
   const log = deps.log ?? (() => undefined);
   let searchCalls = 0;
+  const jobStarted = Date.now();
   const timings: string[] = [];
   let stepStarted = Date.now();
   let currentStep: FetchStep = 'queued';
@@ -116,12 +119,16 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
   await step('repos');
   const pushedAfter = new Date(now().getTime() - cfg.pushedWithinDays * DAY).toISOString().slice(0, 10);
   const found = new Map<string, RestRepoItem>();
+  // GitHub's own match count per language and topic (the larger of the two qualifiers): a floor for "repos on GitHub"
+  const matched = new Map<string, number>();
   for (const language of filters.languages)
     for (const qualifier of QUALIFIERS)
       for (const topic of filters.topics.length ? filters.topics : [undefined]) {
         const res = await gh.searchRepos(repoSearchQuery({ language, minStars: filters.minStars, pushedAfter, qualifier, topic }));
         searchCalls++;
         for (const item of res.items as RestRepoItem[]) if (!item.archived) found.set(item.full_name.toLowerCase(), item);
+        const key = `${language}|${topic ?? ''}`;
+        matched.set(key, Math.max(matched.get(key) ?? 0, (res as { total_count?: number }).total_count ?? 0));
       }
 
   const picked = spreadPick(
@@ -129,6 +136,7 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
     cfg.maxReposPerSearch,
   );
   const practiceNames = new Set<string>();
+  let starterAdded = 0; // starter repos that weren't in the search results
   for (const starter of deps.starterRepos ?? defaultStarterRepos) {
     const lower = starter.fullName.toLowerCase();
     if (found.has(lower) && picked.some((p) => p.full_name.toLowerCase() === lower)) {
@@ -139,6 +147,7 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
     const item = (await gh.getRepo(owner, name).catch(() => null)) as RestRepoItem | null;
     if (item && filters.languages.includes((item.language ?? '').toLowerCase())) {
       picked.push(item);
+      starterAdded++;
       if (starter.practice) practiceNames.add(lower);
     }
   }
@@ -163,6 +172,12 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
   log(`[fetch ${searchKey}] ${found.size} repos found, ${repos.length} kept`);
 
   // ---- B: issues --------------------------------------------------------------------------
+  // The repos are known now: saved at once so the progress panel can say how many
+  // Always on GitHub ≥ read ≥ kept: the two qualifiers' lists overlap, so their counts only give a floor, and the
+  // starter repos come on top of the search results
+  const reposSeen = found.size + starterAdded;
+  const progress = { reposOnGitHub: Math.max([...matched.values()].reduce((a, b) => a + b, 0), reposSeen), reposSeen };
+  await FetchCache.updateOne({ searchKey }, { $set: { repoIds, progress } });
   await step('issues');
   const seen = new Set<string>();
   const completeRepoIds: Types.ObjectId[] = [];
@@ -288,6 +303,7 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
     {
       $set: {
         status: 'DONE',
+        durationMs: Date.now() - jobStarted,
         step: 'done',
         fetchedAt: now(),
         repoIds,

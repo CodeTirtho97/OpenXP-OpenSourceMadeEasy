@@ -90,10 +90,13 @@ describe('buildFeedFilter', () => {
     expect(JSON.stringify(clauses)).not.toContain('repo.health');
   });
 
-  it('a kind-of-work filter matches by label, and docs also by docs-only issues', () => {
+  it('a kind-of-work filter matches the stored kinds, and falls back to labels for issues classified before', () => {
     expect(and({ work: 'bugs,docs' })).toContainEqual({
-      $or: [{ labels: { $in: ['bug'] } }, { labels: { $in: ['docs', 'typo'] } }, { isDocsOnly: true }],
+      $or: [{ work: { $in: ['bugs', 'docs'] } }, { work: { $exists: false }, $or: [{ labels: { $in: ['bug'] } }, { labels: { $in: ['docs', 'typo'] } }, { isDocsOnly: true }] }],
     });
+    // "other" (fits no kind) is a filter too; kinds known only from titles have no label fallback
+    expect(and({ work: 'ui' })).toContainEqual({ $or: [{ work: { $in: ['ui'] } }] });
+    expect(parse({ work: 'other' }).work).toEqual(['other']);
     expect(() => parse({ work: 'gardening' })).toThrow();
     expect(hasViewFilters(parse({ work: 'tests' }))).toBe(true);
   });

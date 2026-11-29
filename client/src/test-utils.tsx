@@ -156,6 +156,8 @@ export const feedResponse = (issues: FeedIssue[], over: Partial<FeedResponse> = 
   size: 20,
   userLevel: 2,
   truncated: false,
+  minHealth: 30,
+  lowHealthHidden: 0,
   widenSuggestions: [],
   facets: { labels: [{ value: 'bug', count: 3 }, { value: 'docs', count: 1 }], licenses: [{ value: 'MIT', count: 4 }], tech: [], languages: [{ value: 'Java', count: 4 }] },
   ...over,

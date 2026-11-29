@@ -83,6 +83,11 @@ describe('POST /api/search', () => {
 
     const done = await waitFor(agent, res.body.searchKey);
     expect(done).toMatchObject({ status: 'DONE', hasResults: true, counts: { repos: 6, issues: 18 } });
+    expect(done.durationMs).toBeGreaterThanOrEqual(0); // how long it took, shown subtly with the results
+    const cache = await FetchCache.findOne({ searchKey: res.body.searchKey }).lean();
+    expect(cache!.progress).toMatchObject({ reposSeen: 6 });
+    expect(cache!.progress!.reposOnGitHub).toBeGreaterThanOrEqual(cache!.progress!.reposSeen!); // never fewer on GitHub than we read
+    expect(cache!.progress!.reposSeen).toBeGreaterThanOrEqual(done.counts.repos); // never kept more than we read
 
     expect(await Repo.countDocuments()).toBe(6);
     const repo = await Repo.findOne({ fullName: 'java-org/lib0' }).lean();

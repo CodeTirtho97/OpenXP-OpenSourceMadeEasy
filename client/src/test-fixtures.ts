@@ -34,7 +34,7 @@ export const levelsFixture: LevelsResponse = {
     noLabelDefault: 50,
     maintainerOverrides: { 'difficulty-easy': 'EASY', 'size-s': 'EASY', 'size-l': 'HARD' },
     hardKeywords: ['race condition', 'memory leak'],
-    health: { weights: { recency: 0.3, reply: 0.25, merge: 0.25, community: 0.2 }, hideBelow: 30, recentDays: 30, staleDays: 90 },
+    health: { weights: { recency: 0.3, reply: 0.25, merge: 0.25, community: 0.2 }, hideBelow: 30, recentDays: 30, staleDays: 90, staleRecency: 0.5, replyWindowDays: 14, unknownReply: 0.3, unknownMerge: 0.3 },
   },
 }
 

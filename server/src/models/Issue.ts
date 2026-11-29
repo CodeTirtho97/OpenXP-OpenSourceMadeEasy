@@ -56,6 +56,8 @@ const issueSchema = new Schema(
     tier: { type: String, enum: ['EASY', 'MEDIUM', 'HARD'], default: 'EASY' },
     difficultySource: { type: String, enum: ['AUTO', 'MAINTAINER'], default: 'AUTO' },
     isDocsOnly: { type: Boolean, default: false },
+    /** Kinds of work (docs, bugs, … or other), from labels or else the title; see workKinds */
+    work: { type: [String], default: undefined },
     basePoints: { type: Number, default: 0 },
     lastCheckedAt: { type: Date },
     competitionCheckedAt: { type: Date },

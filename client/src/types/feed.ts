@@ -32,6 +32,8 @@ export interface FeedIssue {
   lastCheckedAt: string | null
   /** Your claim on this issue, if any (only present when the feed includes claimed issues). */
   claimState?: import('./claims').ClaimState | null
+  /** That claim's id (for undoing it from the card) */
+  claimId?: string | null
   repo: {
     fullName: string
     url: string | null
@@ -71,8 +73,24 @@ export interface FeedResponse {
   size: number
   userLevel: number
   truncated: boolean
+  /** The repo-health floor in use, and how many matches it hides */
+  minHealth: number
+  lowHealthHidden: number
   widenSuggestions: WidenSuggestion[]
-  facets: { labels: Facet[]; licenses: Facet[]; tech: Facet[]; languages: Facet[] }
+  /** Values in this search's results with counts (work: kinds of work, "other" included) */
+  facets: { labels: Facet[]; licenses: Facet[]; tech: Facet[]; languages: Facet[]; work?: Facet[] }
+}
+
+/** A running fetch: issues left after each check (null until it has run), and a few raw, unchecked finds. */
+export interface FeedPreview {
+  step: string
+  /** Repos the scan kept (null until the repo search is done) */
+  repos: number | null
+  /** What the repo search saw: GitHub's match count (a floor) and repos read; the activity window it asked for */
+  scan: { reposOnGitHub: number | null; reposSeen: number | null; pushedWithinDays: number }
+  funnel: { found: number | null; healthy: number | null; open: number | null; atLevel: number | null }
+  minHealth: number
+  samples: { id: string; number: number; title: string; repo: string; language: string | null; labels: string[] }[]
 }
 
 export interface RecheckResult {

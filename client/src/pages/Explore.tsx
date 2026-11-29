@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { Navigate, useLocation, useSearchParams } from 'react-router'
 import { CircleAlert, Eraser, HeartPulse, Languages, Layers, Star, type LucideProps } from 'lucide-react'
 import { updateMe } from '../api/account'
 import { fetchClaims } from '../api/claims'
 import { ApiError, retryUnlessClientError } from '../api/client'
-import { fetchFeed } from '../api/feed'
+import { fetchFeed, fetchPreview } from '../api/feed'
 import { fetchSearchStatus, startSearch } from '../api/search'
 import ActiveFilters from '../components/explore/ActiveFilters'
 import { NotFetchedYet, StartHere } from '../components/explore/ExploreEmpty'
@@ -14,8 +14,9 @@ import FiltersDrawer from '../components/explore/FiltersDrawer'
 import ResultsBar from '../components/explore/ResultsBar'
 import Pagination from '../components/explore/Pagination'
 import MissionSearch, { type SearchCost } from '../components/explore/MissionSearch'
-import SearchProgress from '../components/explore/SearchProgress'
+import SearchProgress, { type ScanPhase } from '../components/explore/SearchProgress'
 import IssueCard from '../components/explore/IssueCard'
+import NoMissions from '../components/explore/NoMissions'
 import UpgradePrompt from '../components/plans/UpgradePrompt'
 import Skeleton from '../components/dashboard/Skeleton'
 import { useMe, usePlan } from '../hooks/useMe'
@@ -24,10 +25,11 @@ import { useViewParams, VIEW_KEYS } from '../hooks/useViewParams'
 import type { WidenSuggestion } from '../types/feed'
 import type { SearchFilters, SearchStatus } from '../types/search'
 import { cx } from '../utils/cx'
-import { filterChips } from '../utils/filterLabels'
+import { filterChips, HEALTH_LEVELS, healthUpdate, minHealthOf } from '../utils/filterLabels'
+import { readLastExplore, useRememberExplore } from '../hooks/useLastExplore'
 
 /** Issues per page. */
-const PAGE_SIZE = 30
+const PAGE_SIZE = 20
 const WIDEN: Record<WidenSuggestion, { text: string; icon: ComponentType<LucideProps> }> = {
   clearFilters: { text: 'Clear the filters', icon: Eraser },
   showEasier: { text: 'Include easier levels (50% XP)', icon: Layers },
@@ -82,6 +84,16 @@ function Notice({ tone, alert = false, children }: { tone: 'warn' | 'danger'; al
  */
 export default function Explore() {
   const { me } = useMe()
+  const { search } = useLocation()
+  // Coming back to a bare /explore (the nav link, say) reopens the player's last search, so the list is still there
+  const last = !search && me ? readLastExplore(me.id) : null
+  if (last) return <Navigate to={{ search: last }} replace />
+  return <ExploreView />
+}
+
+function ExploreView() {
+  const { me } = useMe()
+  useRememberExplore(me?.id, useLocation().search)
   const { data: plan } = usePlan()
   const queryClient = useQueryClient()
   const [filters, setFilters] = useSearchFilters()
@@ -139,12 +151,24 @@ export default function Explore() {
     q.set('size', String(PAGE_SIZE))
     return q
   }, [view.apiParams])
+  // Only checked results: while a fetch runs the list waits, and the scouting report shows progress instead
+  const running = isRunning(s)
   const feed = useQuery({
     queryKey: ['feed', searchKey, feedParams.toString()],
     queryFn: () => fetchFeed(searchKey!, feedParams),
-    enabled: Boolean(searchKey && s?.hasResults),
+    enabled: Boolean(searchKey && s?.hasResults && !running),
     placeholderData: keepPreviousData,
-    refetchInterval: isRunning(s) ? 4000 : false, // early results refine while a fetch runs
+  })
+
+  // The funnel (how many finds survive each check) and a few raw finds, while it runs and once it's done
+  const minHealth = view.get('minHealth') ?? (view.get('showLowHealth') === 'true' ? '0' : null)
+  const preview = useQuery({
+    queryKey: ['preview', searchKey, minHealth],
+    queryFn: () => fetchPreview(searchKey!, minHealth),
+    enabled: Boolean(searchKey && (running || s?.status === 'DONE')),
+    placeholderData: keepPreviousData,
+    refetchInterval: running ? 2500 : false,
+    retry: retryUnlessClientError,
   })
 
   // Claim slots: when they're all in use, cards say so instead of failing on click
@@ -155,9 +179,24 @@ export default function Explore() {
   useEffect(() => {
     if (finished) {
       queryClient.invalidateQueries({ queryKey: ['feed', searchKey] })
+      queryClient.invalidateQueries({ queryKey: ['preview', searchKey] })
       queryClient.invalidateQueries({ queryKey: ['plan'] })
     }
   }, [finished, searchKey, queryClient])
+
+  // A live scan's report: running → finishing (every step done, the checked list loading) → done (the report folds
+  // and the list fades in under it). Kept until the next search, so the page never jumps when a scan ends.
+  const [scan, setScan] = useState<{ key: string | undefined; phase: ScanPhase | null; was: boolean }>({ key: searchKey, phase: running ? 'running' : null, was: running })
+  if (scan.key !== searchKey) setScan({ key: searchKey, phase: running ? 'running' : null, was: running })
+  else if (scan.was !== running) setScan({ key: searchKey, phase: running ? 'running' : s?.status === 'DONE' ? 'finishing' : null, was: running })
+  const listReady = Boolean(feed.data && !feed.isPlaceholderData && !feed.isFetching)
+  useEffect(() => {
+    if (scan.phase !== 'finishing' || !listReady) return
+    // A short beat on the finished log, then fold it and show the list
+    const t = setTimeout(() => setScan((v) => ({ ...v, phase: 'done' })), 700)
+    return () => clearTimeout(t)
+  }, [scan.phase, listReady])
+  const healthName = HEALTH_LEVELS.find((h) => h.value === minHealthOf(view.get))?.name ?? 'Fair'
 
   function submit(e?: FormEvent, override?: Partial<SearchFilters>) {
     e?.preventDefault()
@@ -169,7 +208,7 @@ export default function Explore() {
   function widen(w: WidenSuggestion) {
     if (w === 'clearFilters') view.clearView()
     else if (w === 'showEasier') view.set('showEasier', 'true')
-    else if (w === 'showLowHealth') view.set('showLowHealth', 'true')
+    else if (w === 'showLowHealth') view.setMany(healthUpdate('0'))
     else if (w === 'minStars') {
       const lower = Math.max(0, Math.floor((filters?.minStars ?? minStars) / 10))
       setMinStars(lower)
@@ -218,7 +257,8 @@ export default function Explore() {
         setTopics={setTopics}
         onSubmit={submit}
         pending={run.isPending}
-        onRefresh={filters && s?.hasResults && !isRunning(s) ? () => run.mutate({ f: filters, force: true }) : undefined}
+        onRefresh={filters && s?.hasResults && !running ? () => run.mutate({ f: filters, force: true }) : undefined}
+        view={view}
       />
 
       <UpgradePrompt error={run.error} />
@@ -227,7 +267,7 @@ export default function Explore() {
           {(run.error as Error).message}
         </Notice>
       )}
-      {s && isRunning(s) && <SearchProgress status={s} />}
+      {s && filters && scan.phase && <SearchProgress status={s} preview={preview.data} level={me?.level ?? null} search={filters} healthName={healthName} phase={scan.phase} />}
       {s?.status === 'FAILED' && (
         <Notice tone="danger" alert>
           {s.error ?? 'The fetch failed.'} {s.hasResults && 'Showing the previous results.'}
@@ -238,15 +278,27 @@ export default function Explore() {
       {!filters && <StartHere />}
       {filters && s?.status === 'NONE' && !run.isPending && <NotFetchedYet onSearch={() => submit()} disabled={languages.length === 0} />}
 
-      {filters && s?.hasResults && (
-        <section ref={resultsRef} aria-label="Results" className="!mt-[clamp(3rem,6vw,5rem)] scroll-mt-24 space-y-5">
+      {filters && s?.hasResults && !running && scan.phase !== 'finishing' && (
+        <section ref={resultsRef} aria-label="Results" className={cx('!mt-[clamp(3rem,6vw,5rem)] scroll-mt-24 space-y-5', scan.phase === 'done' && 'animate-fade-up')}>
           {data && (data.total > 0 || activeCount > 0) && (
-            <ResultsBar view={view} total={data.total} userLevel={data.userLevel} fetchedAt={s.fetchedAt} truncated={data.truncated} activeCount={activeCount} onAllFilters={() => setDrawer(true)} />
+            <ResultsBar
+              view={view}
+              total={data.total}
+              userLevel={data.userLevel}
+              fetchedAt={s.fetchedAt}
+              truncated={data.truncated}
+              activeCount={activeCount}
+              onAllFilters={() => setDrawer(true)}
+              lowHealthHidden={data.lowHealthHidden ?? 0}
+              funnel={preview.data?.step === 'done' ? preview.data.funnel : null}
+              speed={s.durationMs ? { ms: s.durationMs, issues: s.counts?.issues, repos: s.counts?.repos } : null}
+              workFacets={data.facets.work ?? null}
+            />
           )}
 
           <ActiveFilters view={view} />
 
-          {data && data.widenSuggestions.length > 0 && (
+          {data && data.total > 0 && data.widenSuggestions.length > 0 && (
             // One slim line, at most two suggestions (the server lists the most helpful first)
             <div className="flex animate-fade-up flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-dashed border-warn/40 bg-warn-soft/30 px-4 py-2.5 text-xs" data-testid="widen">
               <span className="font-semibold">Only a few issues match. Try:</span>
@@ -275,19 +327,15 @@ export default function Explore() {
             </ul>
           )}
 
-          {data && data.issues.length === 0 && data.widenSuggestions.length === 0 && (
-            <div className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-sm text-muted">
-              {activeCount > 0 ? (
-                <>
-                  No issues match these filters.{' '}
-                  <button type="button" onClick={view.clearView} className="font-semibold text-accent hover:underline">
-                    Clear filters
-                  </button>
-                </>
-              ) : (
-                'No open issues at your level in this search yet. Try other languages or a smaller repo size.'
-              )}
-            </div>
+          {data && data.total === 0 && (
+            <NoMissions
+              funnel={preview.data?.step === 'done' ? preview.data.funnel : null}
+              level={data.userLevel}
+              minHealth={data.minHealth}
+              activeCount={activeCount}
+              hasTopics={(filters?.topics.length ?? 0) > 0}
+              minStars={filters?.minStars ?? 0}
+            />
           )}
 
           <ul className={cx('stagger space-y-3 transition-opacity', refreshing && 'opacity-60')} aria-busy={refreshing}>

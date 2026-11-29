@@ -7,7 +7,8 @@ import { Repo } from '../models/Repo.js';
 import { limitsFor } from '../plans/plans.js';
 import { minPointsFor } from '../scoring/levels.js';
 import { competitionScore, effectivePoints, fitScore } from '../suggest/fit.js';
-import { allowedLevels, buildBaseFilter, buildFeedFilter, hasViewFilters, type FeedParams, type SortKey } from './feedQuery.js';
+import { workKinds } from '../suggest/interests.js';
+import { allowedLevels, buildBaseFilter, buildFeedFilter, hasViewFilters, healthClause, healthFloor, type FeedParams, type SortKey } from './feedQuery.js';
 
 /** At most this many matches are scored and sorted in memory per request. */
 export const FEED_CANDIDATE_CAP = 500;
@@ -15,7 +16,7 @@ const FACET_SCAN_CAP = 2000;
 
 // Everything the card needs; the issue body stays on the server
 export const FEED_PROJECTION =
-  'repoId number title url state labels level tier basePoints difficultySource isDocsOnly commentsCount claimComments linkedPrAttempts isAssigned createdAtGh lastCheckedAt reactionsCount authorAssociation milestone repo';
+  'repoId number title url state labels level tier basePoints difficultySource isDocsOnly work commentsCount claimComments linkedPrAttempts isAssigned createdAtGh lastCheckedAt reactionsCount authorAssociation milestone repo';
 
 export type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any -- lean Mongo rows
 
@@ -85,7 +86,7 @@ export async function getFeed(
   const userLevel = user.level;
   const cache = await FetchCache.findOne({ searchKey: p.searchKey }).select('repoIds filters').lean();
   const repoIds = cache?.repoIds ?? [];
-  const empty = { issues: [], total: 0, page: p.page, size: p.size, userLevel, truncated: false, widenSuggestions: [] as WidenSuggestion[], facets: { labels: [], licenses: [], tech: [], languages: [] } };
+  const empty = { issues: [], total: 0, page: p.page, size: p.size, userLevel, truncated: false, minHealth: healthFloor(p), lowHealthHidden: 0, widenSuggestions: [] as WidenSuggestion[], facets: { labels: [], licenses: [], tech: [], languages: [], work: [] } };
   if (repoIds.length === 0) return empty;
 
   // Issues the user already tracks are hidden by default, or shown with their claim state
@@ -93,12 +94,16 @@ export async function getFeed(
   const claimedIds = [...claimed.keys()].map((id) => new Types.ObjectId(id));
   const excludeIssueIds = [...(opts.excludeIssueIds ?? []), ...(p.showClaimed ? [] : claimedIds)];
   const filter = buildFeedFilter(p, { userLevel, repoIds, now, excludeIssueIds });
-  const [candidates, facetRows] = await Promise.all([
+  // Matches the health floor hides, so the page can offer to show them
+  const floor = healthFloor(p);
+  const lowHealthQuery = floor > 0 ? { $and: [buildFeedFilter({ ...p, minHealth: 0 }, { userLevel, repoIds, now, excludeIssueIds }), { 'repo.health': { $lt: floor } }] } : null;
+  const [candidates, facetRows, lowHealthHidden] = await Promise.all([
     Issue.find(filter).sort({ createdAtGh: -1 }).limit(FEED_CANDIDATE_CAP).select(FEED_PROJECTION).lean<Row[]>(),
     Issue.find(buildBaseFilter({ userLevel, repoIds, showEasier: p.showEasier }))
       .limit(FACET_SCAN_CAP)
-      .select('labels repo.license repo.detectedTech repo.primaryLanguage')
+      .select('labels title isDocsOnly work repo.license repo.detectedTech repo.primaryLanguage')
       .lean<Row[]>(),
+    lowHealthQuery ? Issue.countDocuments(lowHealthQuery) : 0,
   ]);
 
   const scored = candidates
@@ -131,7 +136,7 @@ export async function getFeed(
   if (total < cfg.minResultsBeforeWidening) {
     if (hasViewFilters(p)) widenSuggestions.push('clearFilters');
     if (!p.showEasier && userLevel > 1) widenSuggestions.push('showEasier');
-    if (!p.showLowHealth) widenSuggestions.push('showLowHealth');
+    if (floor > 0) widenSuggestions.push('showLowHealth');
     if ((cache?.filters?.minStars ?? 0) > 10) widenSuggestions.push('minStars');
     const maxLangs = limitsFor(plan).maxLanguagesPerSearch;
     if (maxLangs === null || (cache?.filters?.languages?.length ?? 0) < maxLangs) widenSuggestions.push('languages');
@@ -143,7 +148,8 @@ export async function getFeed(
       return {
         ...issue,
         repo: { ...issue.repo, about: about.get(String(r.repoId)) ?? null },
-        claimState: claimed.get(String(r._id)) ?? null,
+        claimState: claimed.get(String(r._id))?.state ?? null,
+        claimId: claimed.get(String(r._id))?.id ?? null,
       };
     }),
     total,
@@ -151,12 +157,16 @@ export async function getFeed(
     size: p.size,
     userLevel,
     truncated: candidates.length === FEED_CANDIDATE_CAP,
+    /** The health floor in use, and how many matches it hides */
+    minHealth: floor,
+    lowHealthHidden,
     widenSuggestions,
     facets: {
       labels: countValues(facetRows, (r) => r.labels ?? []),
       licenses: countValues(facetRows, (r) => [r.repo?.license]),
       tech: countValues(facetRows, (r) => r.repo?.detectedTech ?? []),
       languages: countValues(facetRows, (r) => [r.repo?.primaryLanguage]),
+      work: countValues(facetRows, (r) => r.work ?? workKinds(r)),
     },
   };
 }
@@ -239,3 +249,62 @@ export function toFeedIssue(r: Row) {
 }
 
 export type FeedResponse = Awaited<ReturnType<typeof getFeed>>;
+
+// The fetch steps in order; a step is written when it *starts*, so the ones before it are finished
+const STEPS = ['queued', 'repos', 'issues', 'details', 'competition', 'classify', 'done'];
+const PREVIEW_SAMPLES = 6;
+
+export interface FeedPreview {
+  step: string;
+  /** Issues left after each check, for this player; null until that check has run. */
+  /** Repos the scan kept (null until the repo search is done) */
+  repos: number | null;
+  /** What the repo search saw: GitHub's match count (a floor) and repos read; and the activity window it asked for */
+  scan: { reposOnGitHub: number | null; reposSeen: number | null; pushedWithinDays: number };
+  funnel: { found: number | null; healthy: number | null; open: number | null; atLevel: number | null };
+  minHealth: number;
+  /** A few raw finds, unchecked: shown only as a glimpse while the fetch runs. */
+  samples: { id: string; number: number; title: string; repo: string; language: string | null; labels: string[] }[];
+}
+
+/**
+ * What a running fetch has found so far, as a funnel: issues found, then still there after the health check, the
+ * competition check and the level sort. Each count appears only once its step is finished, so it never shrinks.
+ */
+export async function getPreview(searchKey: string, user: { _id: Types.ObjectId; level: number }, opts: { minHealth?: number } = {}): Promise<FeedPreview> {
+  const minHealth = healthFloor({ minHealth: opts.minHealth });
+  const cache = await FetchCache.findOne({ searchKey }).select('repoIds status step progress').lean();
+  const step = cache?.status === 'DONE' ? 'done' : (cache?.step ?? 'queued');
+  const past = (s: string) => STEPS.indexOf(step) > STEPS.indexOf(s);
+  const repoIds = cache?.repoIds ?? [];
+  const repos = cache && cache.status !== 'FAILED' && past('repos') ? repoIds.length : null;
+  const scan = { reposOnGitHub: past('repos') ? (cache?.progress?.reposOnGitHub ?? null) : null, reposSeen: past('repos') ? (cache?.progress?.reposSeen ?? null) : null, pushedWithinDays: defaultCacheConfig.pushedWithinDays };
+  const none = { step, repos, scan, funnel: { found: null, healthy: null, open: null, atLevel: null }, minHealth, samples: [] };
+  if (!cache || cache.status === 'FAILED' || !past('issues') || repoIds.length === 0) return none;
+
+  const claimedIds = [...(await claimedIssueStates(user._id)).keys()].map((id) => new Types.ObjectId(id));
+  type Filter = Record<string, unknown>;
+  const found: Filter = { repoId: { $in: repoIds }, state: 'open', _id: { $nin: claimedIds } };
+  const healthy: Filter = { $and: [found, ...(minHealth > 0 ? [healthClause(minHealth)] : [])] };
+  const open: Filter = { $and: [healthy, { isAssigned: false }, { linkedPrAttempts: 0 }] };
+  const { $or: levels } = buildBaseFilter({ userLevel: user.level, repoIds, showEasier: false });
+  const atLevel: Filter = { $and: [open, { $or: levels }] };
+
+  const [counts, samples] = await Promise.all([
+    Promise.all([
+      Issue.countDocuments(found),
+      past('details') ? Issue.countDocuments(healthy) : null,
+      past('competition') ? Issue.countDocuments(open) : null,
+      step === 'done' ? Issue.countDocuments(atLevel) : null,
+    ]),
+    Issue.find(found).sort({ createdAtGh: -1 }).limit(PREVIEW_SAMPLES).select('number title labels repo.fullName repo.primaryLanguage').lean<Row[]>(),
+  ]);
+  return {
+    step,
+    repos,
+    scan,
+    funnel: { found: counts[0], healthy: counts[1], open: counts[2], atLevel: counts[3] },
+    minHealth,
+    samples: samples.map((r) => ({ id: String(r._id), number: r.number, title: r.title, repo: r.repo?.fullName ?? '', language: r.repo?.primaryLanguage ?? null, labels: (r.labels ?? []).slice(0, 3) })),
+  };
+}

@@ -90,12 +90,15 @@ test('each lane shows the issue, one stat plate (level, difficulty, XP) and a bu
   renderWithProviders(<Tracker />)
   const lanes = await screen.findAllByTestId('lane')
   expect(lanes).toHaveLength(2)
-  expect(within(lanes[0]).getByRole('link', { name: 'Task a' })).toHaveAttribute('href', 'https://github.com/acme/app/issues/a')
-  expect(within(lanes[0]).getByText('Level 2')).toBeInTheDocument()
-  expect(within(lanes[0]).getByText('Easy')).toBeInTheDocument()
-  expect(within(lanes[0]).getByText('30 XP')).toBeInTheDocument()
-  expect(within(within(lanes[0]).getByTestId('step-bubble')).getByText('Ask to work on it.')).toBeInTheDocument()
-  expect(within(lanes[1]).getByText('Waiting for review.')).toBeInTheDocument()
+  // Closest to merge first (the default order): b has a PR open, a hasn't started
+  expect(within(lanes[0]).getByText('Waiting for review.')).toBeInTheDocument()
+  expect(within(lanes[1]).getByRole('link', { name: 'Task a' })).toHaveAttribute('href', 'https://github.com/acme/app/issues/a')
+  expect(within(lanes[1]).getByText('Level 2')).toBeInTheDocument()
+  expect(within(lanes[1]).getByText('Easy')).toBeInTheDocument()
+  expect(within(lanes[1]).getByText('30 XP')).toBeInTheDocument()
+  const bubble = within(lanes[1]).getByTestId('step-bubble')
+  expect(within(bubble).getByText('Ask to work on it.')).toBeInTheDocument()
+  expect(bubble.querySelector('[data-focus]')).toHaveAttribute('data-focus', 'accent') // the step you're on stands out
   expect(screen.getByLabelText('2 of 5 slots in use')).toBeInTheDocument()
   expect(screen.getByLabelText('80 XP on the line')).toBeInTheDocument()
 })
@@ -354,4 +357,35 @@ test('the merge node explains that its XP is earned only after a verified merge'
   const lane = await screen.findByTestId('lane')
   expect(within(lane).getByText('30 XP on merge')).toBeInTheDocument()
   expect(within(lane).getByText(/Earned only once every step is done and your PR is merged/)).toBeInTheDocument()
+})
+
+test('each tab can be sorted, and the order is kept in the URL', async () => {
+  mockApi({
+    claims: [claim('a', { expectedPoints: 90 }), claim('b', { state: 'PR_OPEN', expectedPoints: 20, evidence: ev({ pr: openPr() }) })],
+    listOver: { active: 2 },
+  })
+  renderWithProviders(<Tracker />)
+  const firstTitle = () => within(screen.getAllByTestId('lane')[0]).getAllByRole('link')[0]
+  await waitFor(() => expect(firstTitle()).toHaveTextContent('Task b')) // closest to merge
+  fireEvent.change(screen.getByRole('combobox', { name: /Sort/ }), { target: { value: 'xp' } })
+  await waitFor(() => expect(firstTitle()).toHaveTextContent('Task a')) // most XP
+  expect(within(screen.getByRole('combobox', { name: /Sort/ })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Closest to merge', 'Needs attention', 'Most XP', 'Newest claim'])
+})
+
+test('every empty tab has its own scene', async () => {
+  mockApi({ claims: [] })
+  renderWithProviders(<Tracker />)
+  expect(await screen.findByTestId('empty-racing')).toHaveTextContent('Your spot on the grid is waiting')
+  expect(screen.queryByRole('combobox', { name: /Sort/ })).not.toBeInTheDocument() // nothing to sort
+  fireEvent.click(screen.getByRole('tab', { name: /Retired/ }))
+  expect(await screen.findByTestId('empty-retired')).toHaveTextContent('Nothing retired')
+  fireEvent.click(screen.getByRole('tab', { name: /Finished/ }))
+  expect(await screen.findByTestId('empty-finished')).toHaveTextContent('The podium is set')
+})
+
+test('sync status sits under the buttons as two quiet chips', async () => {
+  mockApi({ claims: [claim('a')] })
+  renderWithProviders(<Tracker />)
+  const status = await screen.findByTestId('sync-status')
+  await waitFor(() => expect(status).toHaveTextContent(/synced|not synced yet|checking GitHub/))
 })

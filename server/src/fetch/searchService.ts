@@ -34,6 +34,8 @@ export interface SearchStatus {
   /** True when results from an earlier fetch exist (shown while a refresh runs). */
   hasResults: boolean;
   counts?: { repos?: number | null; issues?: number | null; searchCalls?: number | null } | null;
+  /** How long the last finished fetch took */
+  durationMs?: number | null;
   /** True when running this search now costs no quota: its results are still fresh, or a fetch is already running (you join it). */
   free: boolean;
 }
@@ -89,7 +91,7 @@ export function createSearchService(deps: SearchServiceDeps) {
     }
     const fresh = status === 'DONE' && Boolean(doc.fetchedAt) && now().getTime() - doc.fetchedAt!.getTime() < cfg.issueTtlHours * 3_600_000;
     const free = fresh || status === 'PENDING' || status === 'RUNNING';
-    return { searchKey, status, step: doc.step ?? undefined, fetchedAt: doc.fetchedAt ?? null, error, hasResults: Boolean(doc.fetchedAt || doc.partialAt), counts: doc.counts, free };
+    return { searchKey, status, step: doc.step ?? undefined, fetchedAt: doc.fetchedAt ?? null, error, hasResults: Boolean(doc.fetchedAt || doc.partialAt), counts: doc.counts, durationMs: doc.durationMs ?? null, free };
   }
 
   async function status(filtersOrKey: FetchFilters | string): Promise<SearchStatus> {

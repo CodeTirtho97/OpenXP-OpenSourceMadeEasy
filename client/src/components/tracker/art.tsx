@@ -220,17 +220,103 @@ export function TrophyCup({ className }: { className?: string }) {
   )
 }
 
-/** Empty state: a branch waiting to fork off main, its first commit pulsing. */
-export function EmptyBranchArt() {
+/**
+ * Racing, empty: the start lights count down over an empty grid slot. Three reds come on one by one, all go green,
+ * then it starts over: the race is ready the moment you claim an issue.
+ */
+export function EmptyStartArt() {
+  const LOOP = '4s'
+  // Each light: when it turns red (as a share of the loop); all three turn green at 0.6 and go dark at 0.9
+  const reds = [0.1, 0.25, 0.4]
   return (
-    <svg viewBox="0 0 240 80" aria-hidden className="h-16 w-full max-w-64">
-      <path d="M8 60H232" className="stroke-line-strong" strokeWidth="3" strokeLinecap="round" />
-      <path d="M40 60C40 36 56 24 80 24H200" fill="none" className="stroke-line-strong" strokeWidth="2.5" strokeDasharray="5 7" strokeLinecap="round" />
-      {[100, 140, 180].map((x) => (
-        <circle key={x} cx={x} cy="24" r="6" className="fill-surface stroke-line-strong" strokeWidth="2" />
+    <AnimatedSvg viewBox="0 0 200 110" className="h-24 w-auto">
+      {/* The gantry */}
+      <rect x="52" y="8" width="96" height="32" rx="8" className="fill-surface-2 stroke-line-strong" strokeWidth="1.5" />
+      <path d="M62 40v8M138 40v8" className="stroke-line-strong" strokeWidth="2" strokeLinecap="round" />
+      {reds.map((t, i) => (
+        <g key={i}>
+          <circle cx={72 + i * 28} cy="24" r="8" className="fill-bg stroke-line-strong" strokeWidth="1.5" />
+          {/* Red from its turn until the go, then green until the reset (discrete: values switch at each key time) */}
+          <circle cx={72 + i * 28} cy="24" r="7" className="fill-danger" opacity="0">
+            <animate attributeName="opacity" values="0;1;0" keyTimes={`0;${t};0.6`} calcMode="discrete" dur={LOOP} repeatCount="indefinite" />
+          </circle>
+          <circle cx={72 + i * 28} cy="24" r="7" className="fill-success" opacity="0">
+            <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.6;0.9" calcMode="discrete" dur={LOOP} repeatCount="indefinite" />
+          </circle>
+        </g>
       ))}
-      <circle cx="40" cy="60" r="10" className="animate-pulse fill-accent" opacity={0.25} />
-      <circle cx="40" cy="60" r="6" className="fill-accent" />
-    </svg>
+      {/* The start line and your empty slot on the grid */}
+      <Checks x={20} y={66} cols={20} rows={2} size={8} />
+      <rect x="74" y="82" width="52" height="22" rx="6" fill="none" className="stroke-accent" strokeWidth="1.5" strokeDasharray="4 4" />
+      <text x="100" y="97" textAnchor="middle" className="fill-accent font-mono" fontSize="9" fontWeight="700">
+        YOU
+      </text>
+    </AnimatedSvg>
+  )
+}
+
+/** Finished, empty: a podium waiting for its first trophy, the outline of the cup twinkling on the top step. */
+export function EmptyPodiumArt() {
+  return (
+    <AnimatedSvg viewBox="0 0 200 110" className="h-24 w-auto">
+      {/* Steps: 2 | 1 | 3 */}
+      {[
+        [40, 66, 2],
+        [80, 50, 1],
+        [120, 74, 3],
+      ].map(([x, y, n]) => (
+        <g key={n}>
+          <rect x={x} y={y} width="40" height={106 - y} rx="3" className={n === 1 ? 'fill-xp-soft stroke-xp/60' : 'fill-surface-2 stroke-line-strong'} strokeWidth="1.5" />
+          <text x={x + 20} y={y + 15} textAnchor="middle" className={cx('font-mono', n === 1 ? 'fill-xp' : 'fill-muted')} fontSize="11" fontWeight="700">
+            {n}
+          </text>
+        </g>
+      ))}
+      {/* The cup, not won yet: a dashed outline that breathes */}
+      <g transform="translate(86 6)">
+        <g>
+          <animate attributeName="opacity" values="0.45;1;0.45" dur="2.6s" repeatCount="indefinite" />
+          <path d="M8 4h12v6a6 6 0 0 1-12 0z" fill="none" className="stroke-xp" strokeWidth="1.5" strokeDasharray="3 2" strokeLinejoin="round" />
+          <path d="M8 6H4v2a4 4 0 0 0 4 4M20 6h4v2a4 4 0 0 1-4 4" fill="none" className="stroke-xp" strokeWidth="1.5" strokeDasharray="3 2" strokeLinecap="round" />
+          <path d="M14 16v6M9 30h10l-1.5-6h-7z" fill="none" className="stroke-xp" strokeWidth="1.5" strokeDasharray="3 2" strokeLinejoin="round" />
+        </g>
+      </g>
+      {/* Twinkles */}
+      {[
+        [76, 14, 0],
+        [124, 24, 1.3],
+      ].map(([x, y, at]) => (
+        <path key={x} d={`M${x} ${y - 5}l1.2 3.8 3.8 1.2-3.8 1.2-1.2 3.8-1.2-3.8-3.8-1.2 3.8-1.2z`} className="fill-xp" opacity="0">
+          <animate attributeName="opacity" values="0;1;0" keyTimes="0;0.2;0.45" dur="2.6s" begin={`${at}s`} repeatCount="indefinite" />
+        </path>
+      ))}
+    </AnimatedSvg>
+  )
+}
+
+/**
+ * Retired, empty: a branch that runs into a traffic cone, a small flag swaying on it. Retired races are the ones that
+ * stopped there (closed without your merge); none have yet.
+ */
+export function EmptyConeArt() {
+  return (
+    <AnimatedSvg viewBox="0 0 200 110" className="h-24 w-auto">
+      {/* main, and a branch that forks off and stops short */}
+      <path d="M10 92H190" className="stroke-line-strong" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M30 92C30 70 44 60 64 60H118" fill="none" className="stroke-line-strong" strokeWidth="2" strokeDasharray="4 5" strokeLinecap="round" />
+      {[64, 92].map((x) => (
+        <circle key={x} cx={x} cy="60" r="5" className="fill-surface stroke-line-strong" strokeWidth="1.5" />
+      ))}
+      {/* The cone */}
+      <path d="M122 82 L134 38 L146 82 Z" className="fill-warn-soft stroke-warn" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M126.5 66h15M129.5 54h9" className="stroke-warn" strokeWidth="3" strokeLinecap="round" opacity="0.7" />
+      <rect x="116" y="82" width="36" height="5" rx="2" className="fill-warn" opacity="0.8" />
+      {/* A small flag on top, swaying */}
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-6 134 38;6 134 38;-6 134 38" dur="2.8s" repeatCount="indefinite" />
+        <path d="M134 38V16" className="stroke-muted" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M134 16h16l-4 5 4 5h-16z" className="fill-surface-2 stroke-muted" strokeWidth="1.2" strokeLinejoin="round" />
+      </g>
+    </AnimatedSvg>
   )
 }

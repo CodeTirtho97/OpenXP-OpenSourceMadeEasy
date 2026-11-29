@@ -176,6 +176,85 @@ describe('default exclusions and toggles', () => {
     expect((await feed('showLowHealth=true')).total).toBe(3);
     expect((await feed('unassignedNoPr=false&showLowHealth=true')).total).toBe(5);
   });
+  it('minHealth sets the floor and the feed says how many it hides', async () => {
+    const byDefault = await feed();
+    expect(byDefault.minHealth).toBe(30);
+    expect(byDefault.lowHealthHidden).toBe(1);
+    const strict = await feed('minHealth=90'); // health 80 is now too low; unknown health is still kept
+    expect(strict.total).toBe(1);
+    expect(strict.lowHealthHidden).toBe(2);
+    const any = await feed('minHealth=0');
+    expect(any.total).toBe(3);
+    expect(any.lowHealthHidden).toBe(0);
+    expect(any.widenSuggestions).not.toContain('showLowHealth');
+  });
+});
+
+describe('kinds of work', () => {
+  beforeEach(async () => {
+    await setLevel(3);
+    await Issue.insertMany([
+      { ...seedIssue({ level: 3, title: 'Crash on start' }), work: ['bugs'] },
+      { ...seedIssue({ level: 3, title: 'Navbar overlaps' }), work: ['ui'] },
+      { ...seedIssue({ level: 3, title: 'Translate the docs site' }), work: ['other'] },
+      seedIssue({ level: 3, labels: ['bug'], title: 'Old, classified before kinds were stored' }), // no work field
+    ]);
+  });
+  it('filters by stored kind, "other" included, and old issues fall back to their labels', async () => {
+    expect(titles(await feed('work=other'))).toEqual(['Translate the docs site']);
+    expect((await feed('work=bugs')).total).toBe(2);
+    expect(titles(await feed('work=ui'))).toEqual(['Navbar overlaps']);
+  });
+  it('counts each kind for the filter chips', async () => {
+    const work = Object.fromEntries((await feed()).facets.work.map((f: { value: string; count: number }) => [f.value, f.count]));
+    expect(work).toMatchObject({ bugs: 2, ui: 1, other: 1 });
+  });
+});
+
+describe('/api/issues/preview: the funnel while a fetch runs', () => {
+  beforeEach(async () => {
+    await setLevel(3);
+    await Issue.insertMany([
+      seedIssue({ level: 3 }),
+      seedIssue({ level: 5 }), // not at your level
+      seedIssue({ level: 3, prs: 1 }), // taken
+      seedIssue({ level: 3, repo: { health: 20 } }), // low health
+    ]);
+  });
+  const preview = async (q = '') => {
+    const res = await agent.get(`/api/issues/preview?searchKey=${encodeURIComponent(KEY)}${q}`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    return res.body;
+  };
+  const atStep = (step: string) => FetchCache.updateOne({ searchKey: KEY }, { $set: { status: 'RUNNING', step } });
+
+  it('shows nothing until the issues are in', async () => {
+    await atStep('issues');
+    const body = await preview();
+    expect(body.funnel).toEqual({ found: null, healthy: null, open: null, atLevel: null });
+    expect(body.repos).toBe(1); // the repo search is done
+    expect(body.samples).toEqual([]);
+    await atStep('repos');
+    expect((await preview()).repos).toBeNull();
+  });
+  it('fills in each count only once its check has finished', async () => {
+    await atStep('details');
+    expect((await preview()).funnel).toEqual({ found: 4, healthy: null, open: null, atLevel: null });
+    await atStep('competition');
+    expect((await preview()).funnel).toEqual({ found: 4, healthy: 3, open: null, atLevel: null });
+    await atStep('classify');
+    expect((await preview()).funnel).toEqual({ found: 4, healthy: 3, open: 2, atLevel: null });
+    await FetchCache.updateOne({ searchKey: KEY }, { $set: { status: 'DONE', step: 'done' } });
+    const done = await preview();
+    expect(done.funnel).toEqual({ found: 4, healthy: 3, open: 2, atLevel: 1 });
+    expect(done.samples).toHaveLength(4);
+    expect(Object.keys(done.samples[0]).sort()).toEqual(['id', 'labels', 'language', 'number', 'repo', 'title']);
+  });
+  it('uses the chosen health floor', async () => {
+    await atStep('competition');
+    expect((await preview('&minHealth=0')).funnel.healthy).toBe(4);
+    expect((await preview('&minHealth=90')).funnel.healthy).toBe(0);
+  });
 });
 
 describe('view filters', () => {

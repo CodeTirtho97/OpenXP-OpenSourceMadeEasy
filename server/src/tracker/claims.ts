@@ -169,8 +169,8 @@ export async function listClaims(user: ClaimUser, plan: PlanName) {
   };
 }
 
-/** Issue ids this user tracks (any state), with their claim state: used to hide/mark them in the feed. */
-export async function claimedIssueStates(userId: Types.ObjectId): Promise<Map<string, string>> {
+/** Issue ids this user tracks (any state), with the claim's id and state: used to hide/mark them in the feed. */
+export async function claimedIssueStates(userId: Types.ObjectId): Promise<Map<string, { id: string; state: string }>> {
   const claims = await Claim.find({ userId }).select('issueId state').lean();
-  return new Map(claims.map((c) => [String(c.issueId), c.state]));
+  return new Map(claims.map((c) => [String(c.issueId), { id: String(c._id), state: c.state }]));
 }

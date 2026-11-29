@@ -7,8 +7,11 @@ import { isGitHubAuthError, TokenRevokedError } from '../github/clientFor.js';
 import { competitionFrom, mapIssueSearchItem, type GqlIssueCompetition, type RestIssueItem } from '../github/mappers.js';
 import { ISSUE_COMPETITION_QUERY } from '../github/queries.js';
 import { feedParamsSchema } from '../feed/feedQuery.js';
-import { getFeed } from '../feed/feed.js';
+import { getFeed, getPreview } from '../feed/feed.js';
 import { Issue } from '../models/Issue.js';
+import { workKinds } from '../suggest/interests.js';
+
+const previewQuerySchema = feedParamsSchema.pick({ searchKey: true, minHealth: true });
 
 export interface IssuesRouterDeps {
   clientFor(userId: Types.ObjectId): Promise<GitHubClient>;
@@ -59,6 +62,13 @@ export function issuesRouter(deps: IssuesRouterDeps): Router {
     res.json(await getFeed(parsed.data, req.user!, req.plan!, { cfg }));
   });
 
+  /** A running fetch's funnel and a glimpse of raw finds, for this player (never calls GitHub). */
+  router.get('/preview', async (req, res) => {
+    const parsed = previewQuerySchema.safeParse(req.query);
+    if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', error: 'Expected a searchKey' });
+    res.json(await getPreview(parsed.data.searchKey, req.user!, { minHealth: parsed.data.minHealth }));
+  });
+
   /** Live re-check of one issue (is it still open, unassigned, uncontested?). Rate-limited by a cooldown. */
   router.get('/:id/recheck', async (req, res) => {
     if (!isValidObjectId(req.params.id)) return res.status(404).json({ code: 'NOT_FOUND', error: 'Issue not found' });
@@ -91,6 +101,7 @@ export function issuesRouter(deps: IssuesRouterDeps): Router {
         tier: c.tier,
         difficultySource: c.difficultySource,
         isDocsOnly: c.isDocsOnly,
+        work: workKinds({ labels: c.labels, rawLabels: live.rawLabels, isDocsOnly: c.isDocsOnly, title: live.title }),
         basePoints: c.basePoints,
         lastCheckedAt: new Date(),
         ...(node ? { ...competitionFrom(node), competitionCheckedAt: new Date() } : {}),

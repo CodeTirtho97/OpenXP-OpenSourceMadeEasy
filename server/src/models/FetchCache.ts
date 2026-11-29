@@ -17,6 +17,10 @@ const fetchCacheSchema = new Schema(
     partialAt: { type: Date },
     repoIds: { type: [Schema.Types.ObjectId], default: [] },
     counts: { type: new Schema({ repos: Number, issues: Number, searchCalls: Number }, { _id: false }) },
+    /** What the repo search saw: GitHub's match count (a floor) and the repos it read, for the progress panel */
+    progress: { type: new Schema({ reposOnGitHub: Number, reposSeen: Number }, { _id: false }) },
+    /** How long the last fetch took, start to finish */
+    durationMs: { type: Number },
     error: { type: String },
     startedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },

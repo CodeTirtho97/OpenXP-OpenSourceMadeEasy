@@ -10,7 +10,7 @@ import PointsBreakdownLine from '../scoring/PointsBreakdownLine'
 import { buttonClass } from '../ui/buttonClass'
 import { fieldClass } from '../ui/fieldClass'
 import XpTag from '../ui/XpTag'
-import { TrophyCup } from './art'
+import { EmptyPodiumArt, TrophyCup } from './art'
 
 function useRefreshPrs() {
   const queryClient = useQueryClient()
@@ -172,10 +172,10 @@ export default function TrophyShelf({ merged }: { merged: PullRequestSummary[] }
       </div>
 
       {merged.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center text-center">
-          <TrophyCup className="h-16 w-14 opacity-40" />
-          <p className="mt-3 font-semibold">No trophies yet</p>
-          <p className="mt-1 text-sm text-muted">Merged PRs land here with the XP they won.</p>
+        <div className="mt-10 flex flex-col items-center text-center" data-testid="empty-finished">
+          <EmptyPodiumArt />
+          <p className="mt-4 text-lg font-semibold">No trophies yet</p>
+          <p className="mt-1 max-w-sm text-sm text-muted">The podium is set. Each merged PR takes its place here with the XP it won.</p>
         </div>
       ) : (
         <ul className="mt-8 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">

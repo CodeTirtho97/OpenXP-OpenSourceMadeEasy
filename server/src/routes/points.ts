@@ -21,7 +21,7 @@ pointsRouter.get('/config/levels', (_req, res) => {
       noLabelDefault: c.noLabelDefault,
       maintainerOverrides: c.maintainerOverrides,
       hardKeywords: c.hardKeywords,
-      health: { weights: c.health.weights, hideBelow: c.health.hideBelow, recentDays: c.health.recentDays, staleDays: c.health.staleDays },
+      health: { weights: c.health.weights, hideBelow: c.health.hideBelow, recentDays: c.health.recentDays, staleDays: c.health.staleDays, staleRecency: c.health.staleRecency, replyWindowDays: c.health.replyWindowDays, unknownReply: c.health.unknownReply, unknownMerge: c.health.unknownMerge },
     },
   });
 });

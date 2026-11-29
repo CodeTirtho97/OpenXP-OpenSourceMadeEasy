@@ -16,6 +16,23 @@ describe('Claim and Save', () => {
     expect(bodyOf(api)).toEqual({ issueId: 'i1', state: 'COMMENTED' })
   })
 
+  test('a claim can be undone right on the card', async () => {
+    const api = mockApi({ 'POST /api/claims': { status: 201, body: { id: 'c1', state: 'COMMENTED' } }, 'DELETE /api/claims/c1': { body: { ok: true } } })
+    renderCard()
+    fireEvent.click(screen.getByRole('button', { name: 'Claim' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo claim' }))
+    expect(await screen.findByRole('button', { name: 'Claim' })).toBeEnabled()
+    expect(screen.queryByRole('link', { name: /view in Tracker/ })).not.toBeInTheDocument()
+    expect(api.mock.calls.some(([url, init]) => url === '/api/claims/c1' && init?.method === 'DELETE')).toBe(true)
+  })
+
+  test('an existing claim from the feed can be undone too', async () => {
+    mockApi({ 'DELETE /api/claims/c9': { body: { ok: true } } })
+    renderCard(feedIssue(1, { claimState: 'WATCHING', claimId: 'c9' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Undo save' }))
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
+
   test('Save keeps it for later', async () => {
     const api = mockApi({ 'POST /api/claims': { status: 201, body: { id: 'c1', state: 'WATCHING' } } })
     renderCard()

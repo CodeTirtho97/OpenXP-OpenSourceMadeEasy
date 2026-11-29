@@ -4,19 +4,43 @@ import type { ViewParams } from '../../hooks/useViewParams'
 import type { Facet, FeedResponse } from '../../types/feed'
 import { cx } from '../../utils/cx'
 import { techName } from '../../utils/stack'
+import Segmented from '../ui/Segmented'
 import Toggle from '../ui/Toggle'
 import { fieldClass } from '../ui/fieldClass'
+import HealthPicker from './HealthPicker'
 
-/** A titled block with a one-line explanation of what it narrows. */
-function Group({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+/** A section of the panel: a mono heading over a stack of rows. */
+function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="space-y-3" aria-label={title}>
-      <div>
-        <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{title}</h3>
-        {hint && <p className="mt-0.5 text-xs text-muted">{hint}</p>}
+    <section aria-label={title}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-line pb-2">
+        <h3 className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">// {title}</h3>
+        {hint && <p className="text-[11px] text-muted">{hint}</p>}
       </div>
-      {children}
+      <div className="divide-y divide-dashed divide-line">{children}</div>
     </section>
+  )
+}
+
+/** One filter: its name and a short hint on the left, the control on the right (stacked on phones). */
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="grid gap-x-6 gap-y-2 py-3.5 sm:grid-cols-[11rem_1fr] sm:items-center">
+      <div>
+        <p className="text-sm font-medium">{label}</p>
+        {hint && <p className="text-[11px] leading-snug text-muted">{hint}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
+    </div>
+  )
+}
+
+/** A choice of presets ("Any" clears it), in the same joined switch as the search panel. */
+function Choice({ view, k, label, options }: { view: ViewParams; k: string; label: string; options: [string, string][] }) {
+  return (
+    <div className="max-w-md">
+      <Segmented<string | null> label={label} options={[[null, 'Any'], ...options]} value={view.get(k)} onChange={(v) => view.set(k, v)} />
+    </div>
   )
 }
 
@@ -32,41 +56,29 @@ function CheckChip({ checked, onChange, label, children }: { checked: boolean; o
   )
 }
 
-/** A labelled dropdown on one line. */
-function Select({ label, value, onChange, options }: { label: string; value: string | null; onChange: (v: string | null) => void; options: [string, string][] }) {
-  return (
-    <label className="flex items-center justify-between gap-3 text-sm">
-      <span>{label}</span>
-      <select className={cx(fieldClass, 'w-36 py-1 text-xs')} value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">Any</option>
-        {options.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
 function NumberField({ label, value, onChange }: { label: string; value: string | null; onChange: (v: string) => void }) {
   return (
-    <label className="flex flex-col gap-1 text-xs text-muted">
-      {label}
-      <input className={cx(fieldClass, 'w-full py-1 font-mono text-xs')} type="number" min={0} placeholder="Any" value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <input
+      aria-label={label}
+      className={cx(fieldClass, 'w-28 py-1 font-mono text-xs')}
+      type="number"
+      min={0}
+      placeholder={label.startsWith('Max') ? 'no max' : 'Any'}
+      value={value ?? ''}
+      onChange={(e) => onChange(e.target.value)}
+    />
   )
 }
 
 /** Values found in the current results, with counts. `nameOf` gives a display name (null hides the value). */
 function Chips({ title, facets, selected, onToggle, nameOf }: { title: string; facets: Facet[]; selected: string[]; onToggle: (v: string) => void; nameOf?: (v: string) => string | null }) {
   const values = [...new Set([...selected, ...facets.map((f) => f.value)])].filter((v) => !nameOf || nameOf(v) !== null || selected.includes(v))
-  if (values.length === 0) return null
+  if (values.length === 0) return <p className="text-xs text-muted">Nothing to pick from in this list.</p>
   const counts = new Map(facets.map((f) => [f.value, f.count]))
   return (
     <fieldset>
-      <legend className="mb-1.5 text-sm">{title}</legend>
-      <div className="flex flex-wrap gap-1.5">
+      <legend className="sr-only">{title}</legend>
+      <div className="flex max-h-[4.5rem] flex-wrap gap-1.5 overflow-y-auto">
         {values.slice(0, 15).map((v) => {
           const on = selected.includes(v)
           return (
@@ -91,9 +103,10 @@ function Chips({ title, facets, selected, onToggle, nameOf }: { title: string; f
 }
 
 /**
- * The deeper filters, in two columns: the issue, and the repo. Difficulty, kind of work and the sort
- * live in the results bar, and languages, size and topics in the search panel, so none of them repeat here.
- * Everything is stored in the URL and applies to the list at once.
+ * The deeper filters, as one column of rows in four sections: the issue, the repo, what's in this list, and what's
+ * hidden by default. Single choices are joined switches ("Any" clears them), multi-choices are chips. Difficulty,
+ * kind of work and the sort live in the results bar, and languages, size and topics in the search panel, so none
+ * of them repeat here. Everything is stored in the URL and applies to the list at once.
  */
 export default function FeedFilters({ view, facets, userLevel }: { view: ViewParams; facets: FeedResponse['facets'] | undefined; userLevel: number }) {
   const showEasier = view.get('showEasier') === 'true'
@@ -101,10 +114,9 @@ export default function FeedFilters({ view, facets, userLevel }: { view: ViewPar
   const num = (key: string) => (v: string) => view.set(key, v === '' ? null : String(Math.max(0, Number(v) || 0)))
 
   return (
-    <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
-      {/* The issue */}
-      <div className="space-y-7">
-        <Group title="Levels" hint="Your level pays full XP. The next one shows its easy issues as a preview.">
+    <div className="space-y-8">
+      <Section title="The issue" hint="How fresh, how busy, and what it pays">
+        <Row label="Levels" hint="Yours pays full XP; the next one previews its easy issues">
           <div className="flex flex-wrap gap-1.5">
             {levelChoices.map((l) => {
               const preview = l === userLevel + 1 && userLevel !== 1
@@ -121,110 +133,142 @@ export default function FeedFilters({ view, facets, userLevel }: { view: ViewPar
               )
             })}
           </div>
-        </Group>
-
-        <Group title="The issue" hint="How fresh, how busy, and how much it pays.">
-          <Select
+        </Row>
+        <Row label="Opened within" hint="Newer issues are less likely to be stale">
+          <Choice
+            view={view}
+            k="maxIssueAgeDays"
             label="Opened within"
-            value={view.get('maxIssueAgeDays')}
-            onChange={(v) => view.set('maxIssueAgeDays', v)}
             options={[
               ['7', '7 days'],
               ['30', '30 days'],
               ['90', '90 days'],
-              ['365', 'a year'],
+              ['365', '1 year'],
             ]}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <NumberField label="Max comments" value={view.get('maxComments')} onChange={num('maxComments')} />
+        </Row>
+        <Row label="Comments" hint="Fewer means less to catch up on">
+          <Choice
+            view={view}
+            k="maxComments"
+            label="Max comments"
+            options={[
+              ['0', 'None'],
+              ['2', 'Up to 2'],
+              ['5', 'Up to 5'],
+              ['10', 'Up to 10'],
+            ]}
+          />
+        </Row>
+        <Row label="Pays at least" hint="XP at your level">
+          <div className="flex items-center gap-2 text-xs text-muted">
             <NumberField label="Min XP" value={view.get('minPoints')} onChange={num('minPoints')} />
+            XP
           </div>
-          {facets && <Chips title="Labels" facets={facets.labels} selected={view.getList('labels')} onToggle={(v) => view.toggleInList('labels', v)} />}
-        </Group>
+        </Row>
+      </Section>
 
-        <Group title="Also show" hint="Hidden by default to keep the list clean.">
-          <Toggle checked={showEasier} onChange={(v) => view.set('showEasier', v ? 'true' : null)}>
-            Easier levels (50% XP)
-          </Toggle>
-          <Toggle checked={view.get('unassignedNoPr') === 'false'} onChange={(v) => view.set('unassignedNoPr', v ? 'false' : null)}>
-            Assigned issues / issues with PRs
-          </Toggle>
-          <Toggle checked={view.get('showLowHealth') === 'true'} onChange={(v) => view.set('showLowHealth', v ? 'true' : null)}>
-            Low-health repos
-          </Toggle>
-          <Toggle checked={view.get('showClaimed') === 'true'} onChange={(v) => view.set('showClaimed', v ? 'true' : null)}>
-            Issues I already track
-          </Toggle>
-        </Group>
-      </div>
-
-      {/* The repo */}
-      <div className="space-y-7">
-        <Group title="Will it get merged?" hint="Only known for repos with enough reviewed pull requests; the others are left out when these are set.">
-          <Select
+      <Section title="The repo" hint="Reply and merge rates are only known for repos with enough reviewed PRs">
+        <Row label="Health" hint="Commits, replies, merges, community files">
+          <HealthPicker view={view} labelled={false} />
+        </Row>
+        <Row label="Maintainers reply" hint="Median time to a first reply">
+          <Choice
+            view={view}
+            k="maxReplyHours"
             label="Maintainers reply within"
-            value={view.get('maxReplyHours')}
-            onChange={(v) => view.set('maxReplyHours', v)}
             options={[
               ['24', '1 day'],
               ['72', '3 days'],
               ['168', '1 week'],
             ]}
           />
-          <Select
+        </Row>
+        <Row label="PRs merged" hint="Share of recent PRs that got in">
+          <Choice
+            view={view}
+            k="minMergeRate"
             label="PRs merged at least"
-            value={view.get('minMergeRate')}
-            onChange={(v) => view.set('minMergeRate', v)}
             options={[
-              ['0.3', '30%'],
-              ['0.5', '50%'],
-              ['0.7', '70%'],
+              ['0.3', '30%+'],
+              ['0.5', '50%+'],
+              ['0.7', '70%+'],
             ]}
           />
-          <Select
+        </Row>
+        <Row label="Last commit" hint="How recently someone pushed">
+          <Choice
+            view={view}
+            k="pushedWithinDays"
             label="Last commit within"
-            value={view.get('pushedWithinDays')}
-            onChange={(v) => view.set('pushedWithinDays', v)}
             options={[
               ['7', '7 days'],
               ['30', '30 days'],
             ]}
           />
-        </Group>
-
-        <Group title="The repo" hint="Its rules, size and stack, within what you scanned.">
-          <Select
+        </Row>
+        <Row label="Contributing guide" hint="A how-to for newcomers">
+          <Choice
+            view={view}
+            k="hasContributing"
             label="Contributing guide"
-            value={view.get('hasContributing')}
-            onChange={(v) => view.set('hasContributing', v)}
             options={[
               ['true', 'Has one'],
-              ['false', "Doesn't have one"],
+              ['false', 'None'],
             ]}
           />
-          <Select
+        </Row>
+        <Row label="AI policy" hint="Rules on AI-written code">
+          <Choice
+            view={view}
+            k="aiPolicy"
             label="AI policy"
-            value={view.get('aiPolicy')}
-            onChange={(v) => view.set('aiPolicy', v)}
             options={[
-              ['NONE', 'No AI rules'],
+              ['NONE', 'No rules'],
               ['MENTIONED', 'Mentions AI'],
               ['UNKNOWN', 'Unknown'],
             ]}
           />
-          <div className="grid grid-cols-2 gap-3">
+        </Row>
+        <Row label="Stars" hint="Within the size you scanned">
+          <div className="flex items-center gap-2 text-xs text-muted">
             <NumberField label="Min stars" value={view.get('starsMin')} onChange={num('starsMin')} />
+            to
             <NumberField label="Max stars" value={view.get('starsMax')} onChange={num('starsMax')} />
           </div>
-          {facets && (
-            <>
-              <Chips title="Main language" facets={facets.languages} selected={view.getList('repoLang')} onToggle={(v) => view.toggleInList('repoLang', v)} />
-              <Chips title="Frameworks and tools" facets={facets.tech} selected={view.getList('tech')} onToggle={(v) => view.toggleInList('tech', v)} nameOf={techName} />
-              <Chips title="License" facets={facets.licenses} selected={view.getList('licenses')} onToggle={(v) => view.toggleInList('licenses', v)} />
-            </>
-          )}
-        </Group>
-      </div>
+        </Row>
+      </Section>
+
+      {facets && (
+        <Section title="In this list" hint="Picked from your results, with how many issues each has">
+          <Row label="Labels">
+            <Chips title="Labels" facets={facets.labels} selected={view.getList('labels')} onToggle={(v) => view.toggleInList('labels', v)} />
+          </Row>
+          <Row label="Main language">
+            <Chips title="Main language" facets={facets.languages} selected={view.getList('repoLang')} onToggle={(v) => view.toggleInList('repoLang', v)} />
+          </Row>
+          <Row label="Frameworks and tools">
+            <Chips title="Frameworks and tools" facets={facets.tech} selected={view.getList('tech')} onToggle={(v) => view.toggleInList('tech', v)} nameOf={techName} />
+          </Row>
+          <Row label="License">
+            <Chips title="License" facets={facets.licenses} selected={view.getList('licenses')} onToggle={(v) => view.toggleInList('licenses', v)} />
+          </Row>
+        </Section>
+      )}
+
+      <Section title="Also show" hint="Hidden by default to keep the list clean">
+        <div className="grid gap-x-6 gap-y-3 py-3.5 sm:grid-cols-3">
+          <Toggle checked={showEasier} onChange={(v) => view.set('showEasier', v ? 'true' : null)}>
+            Easier levels (50% XP)
+          </Toggle>
+          <Toggle checked={view.get('unassignedNoPr') === 'false'} onChange={(v) => view.set('unassignedNoPr', v ? 'false' : null)}>
+            Taken issues (assigned or with a PR)
+          </Toggle>
+          <Toggle checked={view.get('showClaimed') === 'true'} onChange={(v) => view.set('showClaimed', v ? 'true' : null)}>
+            Issues I already track
+          </Toggle>
+        </div>
+      </Section>
     </div>
   )
 }
