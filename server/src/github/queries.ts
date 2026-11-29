@@ -18,6 +18,7 @@ export interface RepoSearchParams {
   topic?: string;
 }
 
+/** The GitHub repo search query for one language, star range and recent-activity window. */
 export function repoSearchQuery(p: RepoSearchParams): string {
   const parts = [
     `language:${quoteIfNeeded(p.language)}`,
@@ -32,6 +33,7 @@ export function repoSearchQuery(p: RepoSearchParams): string {
 
 const ISSUE_SUFFIX = 'is:issue is:open no:assignee -linked:pr';
 
+/** The GitHub issue search query for a batch of repos: open, unassigned issues with no linked PR. */
 export function issueSearchQuery(repoFullNames: string[]): string {
   return `${repoFullNames.map((r) => `repo:${r}`).join(' ')} ${ISSUE_SUFFIX}`;
 }
@@ -59,6 +61,7 @@ export function authoredPrsQuery(login: string, updatedAfter?: string): string {
   return updatedAfter ? `${base} updated:>${updatedAfter}` : base;
 }
 
+/** Search query for issues a user opened in repos they don't own (for the GSoC meter). */
 export function authoredIssuesQuery(login: string): string {
   return `is:issue author:${login} -user:${login}`;
 }

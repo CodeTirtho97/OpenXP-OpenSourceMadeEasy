@@ -15,6 +15,7 @@ export interface AppConfig {
   proRequestEmail?: string;
 }
 
+/** Turns the validated environment variables into the config object the app runs on. */
 export function appConfigFromEnv(env: Env): AppConfig {
   return {
     nodeEnv: env.NODE_ENV,

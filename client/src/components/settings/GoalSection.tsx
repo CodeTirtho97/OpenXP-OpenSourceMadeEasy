@@ -4,8 +4,10 @@ import { Coffee, Flame, Footprints, GitMerge, Minus, Moon, Plus, type LucideProp
 import { updateMe } from '../../api/account'
 import type { Me } from '../../types/user'
 import { cx } from '../../utils/cx'
-import { SaveState, useAutosave } from './autosave'
+import { SaveState } from './autosave'
+import { useAutosave } from './useAutosave'
 import Section, { type SectionMeta } from './Section'
+import { radioKeys, radioTabIndex } from '../../hooks/radioGroup'
 
 const PRESETS: { goal: number; name: string; blurb: string; icon: ComponentType<LucideProps> }[] = [
   { goal: 0, name: 'Off', blurb: 'No weekly quest', icon: Moon },
@@ -13,6 +15,7 @@ const PRESETS: { goal: number; name: string; blurb: string; icon: ComponentType<
   { goal: 3, name: 'Steady', blurb: '3 merges a week', icon: Footprints },
   { goal: 5, name: 'Grinder', blurb: '5 merges a week', icon: Flame },
 ]
+const GOALS = PRESETS.map((p) => p.goal)
 const MAX = 20
 const PREVIEW = 7 // slots shown in the preview before "+N"
 
@@ -36,7 +39,7 @@ export default function GoalSection({ me, meta, n }: { me: Me; meta: SectionMeta
         </>
       }
     >
-      <div role="radiogroup" aria-label="Weekly goal presets" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div role="radiogroup" aria-label="Weekly goal presets" onKeyDown={radioKeys(GOALS, goal, set)} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {PRESETS.map((p) => {
           const on = goal === p.goal
           return (
@@ -45,6 +48,7 @@ export default function GoalSection({ me, meta, n }: { me: Me; meta: SectionMeta
               type="button"
               role="radio"
               aria-checked={on}
+              tabIndex={radioTabIndex(GOALS, goal, p.goal)}
               onClick={() => set(p.goal)}
               className={cx(
                 'group flex flex-col items-start gap-1 rounded-2xl border p-4 text-left transition-all duration-200 hover:-translate-y-0.5',

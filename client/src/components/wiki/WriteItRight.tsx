@@ -2,7 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { Check, Clock, GitPullRequest, MessageCircleQuestion, X, type LucideProps } from 'lucide-react'
 import type { Template } from '../../types/resources'
 import { cx } from '../../utils/cx'
-import CopyButton from '../CopyButton'
+import CopyButton from '../ui/CopyButton'
 
 /** Parts of an example message: plain text, a bold label, or a numbered part that a tip explains. */
 type Part = string | { b: string } | { n: number; text: string }

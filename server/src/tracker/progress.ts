@@ -9,6 +9,7 @@ export const GSOC_THRESHOLD = 10;
 export const GSOC_CACHE_HOURS = 24;
 
 export type MeterColour = 'green' | 'amber' | 'red';
+/** GSoC meter colour: green while few contributions, amber when close, red at the threshold. */
 export const meterColour = (count: number): MeterColour => (count < 7 ? 'green' : count < GSOC_THRESHOLD ? 'amber' : 'red');
 
 /**
@@ -20,6 +21,7 @@ export async function countOpenSourceContributions(gh: GitHubClient, login: stri
   return prs.total_count + issues.total_count;
 }
 
+/** The GSoC meter as the client shows it: count, threshold, colour and when it was counted. */
 export function gsocView(cache: { count: number; fetchedAt: Date }, now = new Date()) {
   return {
     count: cache.count,
@@ -31,6 +33,7 @@ export function gsocView(cache: { count: number; fetchedAt: Date }, now = new Da
   };
 }
 
+/** Caches a player's GSoC meter count on their profile. */
 export async function saveGsoc(userId: Types.ObjectId, count: number, now = new Date()) {
   await User.updateOne({ _id: userId }, { $set: { gsocCache: { count, fetchedAt: now } } });
   return { count, fetchedAt: now };

@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest'
 import { isSignInSyncRunning } from './useDashboardLive'
 import { isNewAccount } from './useVisit'
 import { OVERVIEW_KEYS, refreshOverview } from '../utils/liveSync'
-import { weekDates } from '../components/dashboard/WeekGoal'
+import { weekDates } from '../components/dashboard/weekDates'
 
 const NOW = Date.parse('2026-11-28T12:00:00Z')
 const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString()

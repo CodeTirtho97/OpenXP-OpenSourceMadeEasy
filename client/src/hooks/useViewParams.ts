@@ -33,6 +33,7 @@ const URL_TO_API: Record<string, string> = {
 }
 export const VIEW_KEYS = Object.keys(URL_TO_API)
 
+/** Explore's filters, kept in the URL: reads them, maps them for the API and updates them. */
 export function useViewParams() {
   const [params, setParams] = useSearchParams()
 

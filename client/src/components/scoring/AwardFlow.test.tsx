@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 import AwardFlow from './AwardFlow'
-import PointsBreakdownLine from '../PointsBreakdownLine'
+import PointsBreakdownLine from './PointsBreakdownLine'
 import { capText } from './shared'
 import { levelsFixture } from '../../test-fixtures'
 

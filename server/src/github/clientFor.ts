@@ -10,6 +10,7 @@ export class TokenRevokedError extends Error {
   }
 }
 
+/** True when GitHub rejected the token (401), i.e. it was revoked or expired. */
 export const isGitHubAuthError = (err: unknown) => (err as { status?: number })?.status === 401;
 
 /**

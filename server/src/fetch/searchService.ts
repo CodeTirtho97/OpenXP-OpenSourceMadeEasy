@@ -63,12 +63,14 @@ export async function resetOrphanedJobs(): Promise<number> {
   return res.modifiedCount;
 }
 
+/** A short, user-facing message for a failed GitHub fetch (rate limit, revoked access, or anything else). */
 export function friendlyFetchError(err: unknown): string {
   if (err instanceof GitHubRateLimitError) return err.message;
   if (err instanceof TokenRevokedError || isGitHubAuthError(err)) return 'GitHub access for this search was revoked. Please sign in again and retry.';
   return 'Fetching from GitHub failed. Please try again in a few minutes.';
 }
 
+/** Starts, reuses and reports on GitHub fetches, sharing one cached result per distinct search across all players. */
 export function createSearchService(deps: SearchServiceDeps) {
   const cfg = deps.cfg ?? defaultCacheConfig;
   const now = deps.now ?? (() => new Date());

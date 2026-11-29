@@ -55,6 +55,7 @@ export interface AppOptions {
 
 const AUTO_SYNC_HOURS = 6;
 
+/** Builds the Express app: security headers, sessions, rate limits, every /api route, the built client and the error handler. */
 export function createApp(opts: AppOptions): express.Express {
   const { config } = opts;
   const prod = config.nodeEnv === 'production';
@@ -67,6 +68,11 @@ export function createApp(opts: AppOptions): express.Express {
   const logger = opts.requestLogger !== undefined ? opts.requestLogger : prod ? jsonLogger : null;
   app.use(requestLog(logger));
   app.use(express.json({ limit: '100kb' }));
+  // API responses carry personal data (profile, claims, admin views): never keep them in a browser or proxy cache
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, db: dbStatus(), version, uptimeSeconds: Math.round((Date.now() - startedAt) / 1000) });
@@ -129,9 +135,24 @@ export function createApp(opts: AppOptions): express.Express {
 
   const dist = opts.clientDist;
   if (dist && fs.existsSync(path.join(dist, 'index.html'))) {
-    app.use(express.static(dist));
+    // Vite's /assets files have a content hash in their name: cache them for a year, never re-check.
+    app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', index: false }));
+    // A missing asset (an old build's chunk, after a deploy) is a plain 404, never the app page or a logged error
+    app.use('/assets', (_req, res) => {
+      res.status(404).end();
+    });
+    // Other public files (logos, icons) keep fixed names: default caching (the browser re-checks them).
+    // index.html is always re-checked so deploys show at once.
+    app.use(
+      express.static(dist, {
+        setHeaders: (res, file) => {
+          if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+        },
+      }),
+    );
     // Express 5 catch-all for React Router
     app.get('/{*splat}', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(dist, 'index.html'));
     });
   }

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarDays, ChevronDown } from 'lucide-react'
 import type { DayReport } from '../../types/admin'
 import { cx } from '../../utils/cx'
-import { formatDay } from './status'
+import { formatDay } from './statusFormat'
 
 const DAYS = 30
 const FIRST_ROWS = 7

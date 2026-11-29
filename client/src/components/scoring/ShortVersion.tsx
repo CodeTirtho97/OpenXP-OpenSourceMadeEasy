@@ -1,6 +1,6 @@
 import { Check, ChevronDown, ChevronRight, GitMerge, Lock, LockOpen, MousePointer2, TrendingUp, Trophy, Zap } from 'lucide-react'
 import { useLoopStep } from '../../hooks/useLoopStep'
-import TierBadge from '../TierBadge'
+import TierBadge from './TierBadge'
 import Reveal from '../ui/Reveal'
 import { cx } from '../../utils/cx'
 

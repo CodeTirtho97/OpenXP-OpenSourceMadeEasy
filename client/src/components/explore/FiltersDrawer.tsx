@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import type { ViewParams } from '../../hooks/useViewParams'
 import type { FeedResponse } from '../../types/feed'
-import FeedFilters from '../FeedFilters'
-import SavedFilters from '../SavedFilters'
+import FeedFilters from './FeedFilters'
+import SavedFilters from './SavedFilters'
 
 /**
  * "All filters": the deeper filters in a centred window that fits the screen (header and footer stay put, the middle

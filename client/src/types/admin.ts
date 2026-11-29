@@ -58,3 +58,26 @@ export interface ControlData {
     byPlan: { free: number; pro: number; admin: number }
   } | null
 }
+
+/** What the database holds, for the admin's Save vault (document counts; size in MB when the server can read it). */
+export interface StorageOverview {
+  usedMb: number | null
+  freeTierMb: number
+  pct: number | null
+  searches: number
+  repos: number
+  issues: number
+  /** Issues players track: kept when repos and issues are cleared */
+  trackedIssues: number
+  incidents: number
+  /** Searches fetching from GitHub right now (clearing searches or repos waits for these) */
+  runningSearches: number
+}
+
+export type ClearTarget = 'searches' | 'catalog' | 'incidents'
+
+export interface ClearResult {
+  target: ClearTarget
+  removed: Partial<Record<'searches' | 'issues' | 'repos' | 'incidents', number>>
+  storage: StorageOverview
+}

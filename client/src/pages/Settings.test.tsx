@@ -149,6 +149,13 @@ test('deleting needs the login typed exactly, then a 2-second press and hold', a
     fireEvent.pointerUp(button)
     act(() => vi.advanceTimersByTime(2000))
     expect(bodyOf(api, 'DELETE')).toBeUndefined()
+    // A phone gesture that cancels the pointer (long-press menu, scroll) cancels too: there's no pointerup then
+    fireEvent.pointerDown(button)
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.pointerCancel(button)
+    act(() => vi.advanceTimersByTime(2000))
+    expect(bodyOf(api, 'DELETE')).toBeUndefined()
+    expect(button).toHaveAccessibleName('Delete my account')
     // Holding the whole time deletes
     fireEvent.pointerDown(button)
     expect(button).toHaveAccessibleName('Keep holding…')
@@ -157,4 +164,71 @@ test('deleting needs the login typed exactly, then a 2-second press and hold', a
     vi.useRealTimers()
   }
   await waitFor(() => expect(bodyOf(api, 'DELETE')).toEqual({ confirm: 'alice' }))
+})
+
+test('many saved filters scroll in their own panel, with a count under it', async () => {
+  const presets = Array.from({ length: 8 }, (_, i) => ({ name: `Filter ${i + 1}`, query: `page=${i}` }))
+  mockApi(routes(meFixture, { '/api/presets': { body: { presets, limit: 20 } } }))
+  renderWithProviders(<Settings />)
+  const list = await screen.findByRole('list', { name: 'Saved filters: 8' })
+  expect(within(list).getAllByRole('listitem')).toHaveLength(8)
+  expect(list).toHaveClass('max-h-64', 'overflow-y-auto')
+  expect(screen.getByText('8 saved | scroll the list for more')).toBeInTheDocument()
+})
+
+test('sections run profile, stack, quest, plan, then appearance, data, security and delete', async () => {
+  mockApi(routes())
+  renderWithProviders(<Settings />)
+  const nav = await screen.findByRole('navigation', { name: 'Settings sections' })
+  expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual([
+    'Your profile',
+    'Your stack',
+    'Weekly quest',
+    'Plan and usage',
+    'Appearance',
+    'Your data',
+    'GitHub and security',
+    'Delete account',
+  ])
+})
+
+test('the weekly goal presets work with the arrow keys, and Tab stops on one of them', async () => {
+  const api = mockApi(routes({ ...meFixture, weeklyGoal: 1 }))
+  renderWithProviders(<Settings />)
+  const group = await screen.findByRole('radiogroup', { name: 'Weekly goal presets' })
+  const radios = within(group).getAllByRole('radio')
+  expect(radios.map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1]) // only the checked one (Casual) is a Tab stop
+
+  fireEvent.keyDown(radios[1], { key: 'ArrowRight' })
+  expect(radios[2]).toHaveAttribute('aria-checked', 'true') // Steady
+  expect(radios[2]).toHaveFocus()
+  fireEvent.keyDown(radios[2], { key: 'End' })
+  expect(radios[3]).toHaveAttribute('aria-checked', 'true') // Grinder
+  fireEvent.keyDown(radios[3], { key: 'ArrowDown' })
+  expect(radios[0]).toHaveAttribute('aria-checked', 'true') // wraps round to Off
+  fireEvent.keyDown(radios[0], { key: 'ArrowLeft' })
+  expect(radios[3]).toHaveAttribute('aria-checked', 'true')
+  fireEvent.keyDown(radios[3], { key: 'Home' })
+  expect(radios[0]).toHaveAttribute('aria-checked', 'true')
+  await waitFor(() => expect(bodyOf(api, 'PATCH')).toEqual({ weeklyGoal: 0 })) // saves like a click
+})
+
+test('a custom weekly goal leaves the first preset as the Tab stop', async () => {
+  mockApi(routes({ ...meFixture, weeklyGoal: 2 }))
+  renderWithProviders(<Settings />)
+  const radios = within(await screen.findByRole('radiogroup', { name: 'Weekly goal presets' })).getAllByRole('radio')
+  expect(radios.map((r) => r.tabIndex)).toEqual([0, -1, -1, -1])
+  expect(radios.every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true)
+})
+
+test('the theme cards work with the arrow keys', async () => {
+  mockApi(routes())
+  renderWithProviders(<Settings />)
+  const radios = within(await screen.findByRole('radiogroup', { name: 'Theme' })).getAllByRole('radio')
+  const checked = radios.findIndex((r) => r.getAttribute('aria-checked') === 'true')
+  fireEvent.keyDown(radios[checked], { key: 'ArrowRight' })
+  const next = (checked + 1) % radios.length
+  expect(radios[next]).toHaveAttribute('aria-checked', 'true')
+  expect(radios[next]).toHaveFocus()
+  expect(radios.map((r) => r.tabIndex).filter((t) => t === 0)).toHaveLength(1)
 })

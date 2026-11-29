@@ -18,8 +18,8 @@ const SECTIONS: SectionMeta[] = [
   { id: 'profile', title: 'Your profile', short: 'player card', icon: IdCard, tone: 'text-level' },
   { id: 'stack', title: 'Your stack', short: 'languages, tools, work', icon: Layers3, tone: 'text-accent' },
   { id: 'goal', title: 'Weekly quest', short: 'goal', icon: CalendarCheck2, tone: 'text-success' },
-  { id: 'appearance', title: 'Appearance', short: 'theme and motion', icon: Palette, tone: 'text-level' },
   { id: 'plan', title: 'Plan and usage', short: 'limits', icon: Gauge, tone: 'text-xp' },
+  { id: 'appearance', title: 'Appearance', short: 'theme and motion', icon: Palette, tone: 'text-level' },
   { id: 'data', title: 'Your data', short: 'downloads', icon: HardDriveDownload, tone: 'text-accent' },
   { id: 'security', title: 'GitHub and security', short: 'sign-in', icon: Fingerprint, tone: 'text-success' },
   { id: 'danger', title: 'Delete account', short: 'danger zone', icon: TriangleAlert, tone: 'text-danger' },
@@ -67,8 +67,8 @@ function SectionNav({ active }: { active: string }) {
 }
 
 /**
- * Settings, as the player's profile: who you are, your stack, the weekly quest, how the app looks, your plan,
- * your data, security, and deleting the account. Everything saves on its own; each section's "?" says what it changes.
+ * Settings, as the player's profile: who you are, your stack, the weekly quest, your plan (how you play first),
+ * then how the app looks on this device, your data, security, and deleting the account. Everything saves on its own; each section's "?" says what it changes.
  */
 export default function Settings() {
   const { me } = useMe()
@@ -102,10 +102,10 @@ export default function Settings() {
             <GoalSection me={me} meta={meta('goal')} n={num('goal')} />
           </Reveal>
           <Reveal early>
-            <AppearanceSection meta={meta('appearance')} n={num('appearance')} />
+            <PlanSection me={me} meta={meta('plan')} n={num('plan')} />
           </Reveal>
           <Reveal early>
-            <PlanSection me={me} meta={meta('plan')} n={num('plan')} />
+            <AppearanceSection meta={meta('appearance')} n={num('appearance')} />
           </Reveal>
           <Reveal early>
             <DataSection meta={meta('data')} n={num('data')} />

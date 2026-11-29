@@ -44,6 +44,7 @@ export interface PointsResult {
   breakdown: PointsBreakdown;
 }
 
+/** The XP multiplier for a repo's size, by its star count (bigger repos are worth more). */
 export function repoMultiplier(stars: number, cfg: ScoringConfig = scoringConfig): number {
   const tier = cfg.repoMultipliers.find((m) => m.maxStarsExclusive === null || stars < m.maxStarsExclusive);
   return (tier ?? cfg.repoMultipliers[cfg.repoMultipliers.length - 1]).multiplier;

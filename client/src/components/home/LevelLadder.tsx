@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Lock, Zap } from 'lucide-react'
 import { fetchLevels } from '../../api/scoring'
 import { TIERS, TIER_LABEL, type LevelConfig } from '../../types/scoring'
-import TierBadge from '../TierBadge'
+import TierBadge from '../scoring/TierBadge'
 import Reveal from '../ui/Reveal'
 import { cx } from '../../utils/cx'
 

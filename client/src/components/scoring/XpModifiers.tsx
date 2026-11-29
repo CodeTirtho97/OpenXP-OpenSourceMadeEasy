@@ -7,7 +7,7 @@ import type { LevelsResponse, PreviewRequest } from '../../types/scoring'
 import { cx } from '../../utils/cx'
 import AutoplayStatus from '../ui/AutoplayStatus'
 import CountUp from '../ui/CountUp'
-import TierBadge from '../TierBadge'
+import TierBadge from './TierBadge'
 import { DEFAULT_FORM } from './shared'
 
 // The PR everything is applied to: an L3 Medium issue in a mid-sized repo, at your own level

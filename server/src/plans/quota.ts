@@ -13,10 +13,12 @@ export interface QuotaResult {
 
 const DAY_MS = 24 * 3600 * 1000;
 
+/** Today's date in UTC as "YYYY-MM-DD" (daily quotas reset at UTC midnight). */
 export function utcDay(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** When the daily quotas next reset (the coming UTC midnight). */
 export function nextUtcMidnight(now: Date = new Date()): Date {
   const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   return new Date(d.getTime() + DAY_MS);

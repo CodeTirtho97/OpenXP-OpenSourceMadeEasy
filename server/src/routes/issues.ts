@@ -47,6 +47,7 @@ export function issueSummary(i: InstanceType<typeof Issue> | Record<string, unkn
   };
 }
 
+/** The Explore feed and the live re-check of a single issue against GitHub. */
 export function issuesRouter(deps: IssuesRouterDeps): Router {
   const cfg = deps.cfg ?? defaultCacheConfig;
   const router = Router();

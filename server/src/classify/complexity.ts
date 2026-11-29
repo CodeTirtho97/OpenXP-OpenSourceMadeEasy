@@ -64,6 +64,7 @@ export interface ComplexityParts {
   repoSize: number;
 }
 
+/** Scores each complexity signal (labels, issue text, discussion, repo size) separately, before weighting. */
 export function complexityParts(issue: ComplexityIssue, repo: ComplexityRepo, cfg: ClassifierConfig = classifierConfig): ComplexityParts {
   return {
     labels: labelScore(issue.labels, cfg),

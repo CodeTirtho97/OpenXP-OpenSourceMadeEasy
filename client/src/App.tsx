@@ -1,21 +1,25 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { useEffect } from 'react'
 import { MutationCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
-import Layout from './components/Layout'
-import RequireAuth from './components/RequireAuth'
-import Admin from './pages/Admin'
-import Dashboard from './pages/Dashboard'
-import Explore from './pages/Explore'
-import HomeGate from './components/HomeGate'
-import HowItWorks from './pages/HowItWorks'
-import Wiki from './pages/Wiki'
-import Login from './pages/Login'
-import Settings from './pages/Settings'
-import Tracker from './pages/Tracker'
-import { Privacy, Terms } from './pages/Legal'
-import Plans from './pages/Plans'
-import NotFound from './pages/NotFound'
+import Layout from './components/layout/Layout'
+import RequireAuth from './components/auth/RequireAuth'
+import HomeGate from './components/auth/HomeGate'
 import { announceChange, listenForChanges, refreshOverview } from './utils/liveSync'
+import { lazyPage, preloadPages } from './utils/lazyPage'
+
+// The landing page (via HomeGate) ships in the main bundle; every other page downloads when first opened
+const Admin = lazyPage(() => import('./pages/Admin'), { preload: false })
+const Dashboard = lazyPage(() => import('./pages/Dashboard'))
+const Explore = lazyPage(() => import('./pages/Explore'))
+const HowItWorks = lazyPage(() => import('./pages/HowItWorks'))
+const Wiki = lazyPage(() => import('./pages/Wiki'))
+const Login = lazyPage(() => import('./pages/Login'))
+const Settings = lazyPage(() => import('./pages/Settings'))
+const Tracker = lazyPage(() => import('./pages/Tracker'))
+const Privacy = lazyPage(() => import('./pages/Legal').then((m) => ({ default: m.Privacy })))
+const Terms = lazyPage(() => import('./pages/Legal').then((m) => ({ default: m.Terms })))
+const Plans = lazyPage(() => import('./pages/Plans'))
+const NotFound = lazyPage(() => import('./pages/NotFound'))
 
 // Any change the user makes (claim, sync, settings, search…) refreshes the overview data, here and in other open tabs
 const queryClient: QueryClient = new QueryClient({
@@ -34,7 +38,9 @@ function LiveSync() {
   return null
 }
 
+/** The app shell: data cache, cross-tab sync, page preloading and every route. */
 export default function App() {
+  useEffect(preloadPages, [])
   return (
     <QueryClientProvider client={queryClient}>
       <LiveSync />

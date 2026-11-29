@@ -61,6 +61,7 @@ function QuoteRotator() {
   )
 }
 
+/** Landing page: why contributing to open source is worth it. */
 export default function WhyOpenSource() {
   return (
     <section aria-labelledby="why-title">

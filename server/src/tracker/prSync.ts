@@ -34,6 +34,7 @@ export function referencedIssues(body: string | null | undefined, prRepo: string
   return [...out.values()];
 }
 
+/** True when every changed file in a PR is documentation. */
 export function isDocsOnlyChange(files: { filename: string }[]): boolean {
   return files.length > 0 && files.every((f) => DOCS_FILE.test(f.filename));
 }
@@ -61,6 +62,7 @@ export function resumeChange(title: string): string {
   return change;
 }
 
+/** The starting resume line for a merged PR (the player can edit it). */
 export function defaultResumeBullet(title: string, repo: string, stars: number, number: number): string {
   return `Contributed ${resumeChange(title)} to ${repo} (${stars.toLocaleString('en-US')}★); merged in PR #${number}.`;
 }
@@ -195,7 +197,9 @@ export async function awardMerged(pr: InstanceType<typeof PullRequest>, user: { 
   let issue = null;
   if (!claim) {
     for (const ref of pr.closesRefs ?? []) {
-      issue = await Issue.findOne({ 'repo.fullName': { $regex: `^${ref.repo!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, $options: 'i' }, number: ref.number }).lean();
+      // Indexed lookups (repo by its lowercase name, then issue by repoId + number) instead of a case-insensitive regex scan
+      const repo = ref.repo ? await Repo.findOne({ fullNameLower: ref.repo.toLowerCase() }).select('_id').lean() : null;
+      issue = repo ? await Issue.findOne({ repoId: repo._id, number: ref.number }).lean() : null;
       if (issue) break;
     }
   }

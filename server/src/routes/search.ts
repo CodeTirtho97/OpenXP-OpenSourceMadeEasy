@@ -22,6 +22,7 @@ const statusQuerySchema = z.object({
   topics: listParam.pipe(z.array(term).max(5)),
 });
 
+/** Starts GitHub searches and reports their status (only a fresh fetch costs daily quota). */
 export function searchRouter(service: SearchService): Router {
   const router = Router();
 

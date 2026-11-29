@@ -86,6 +86,7 @@ export interface RestIssueItem {
 
 const MAX_BODY = 20_000;
 
+/** Maps a GitHub repo search result to the fields stored on a Repo. */
 export function mapRepoSearchItem(item: RestRepoItem) {
   return {
     nodeId: item.node_id,
@@ -108,10 +109,12 @@ export function mapRepoSearchItem(item: RestRepoItem) {
   };
 }
 
+/** The "owner/name" of the repo an issue search result belongs to. */
 export function repoFullNameOfIssue(item: Pick<RestIssueItem, 'repository_url'>): string {
   return item.repository_url.split('/repos/')[1] ?? '';
 }
 
+/** Maps a GitHub issue search result to the fields stored on an Issue (body trimmed to MAX_BODY). */
 export function mapIssueSearchItem(item: RestIssueItem) {
   return {
     nodeId: item.node_id,
@@ -188,6 +191,7 @@ export function detectTech(
   return [...found].sort();
 }
 
+/** Whether a CONTRIBUTING guide mentions AI-generated contributions (MENTIONED / NONE / UNKNOWN). */
 export function aiPolicyFrom(contributingText: string | null | undefined, cfg: GithubConfig = githubConfig): 'NONE' | 'MENTIONED' | 'UNKNOWN' {
   if (!contributingText) return 'UNKNOWN';
   return new RegExp(cfg.aiPolicyPattern, 'i').test(contributingText) ? 'MENTIONED' : 'NONE';

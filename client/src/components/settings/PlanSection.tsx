@@ -1,12 +1,13 @@
-import { useEffect, useState, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { ArrowRight, Bookmark, CalendarSync, Check, Crown, FileText, GitPullRequest, Infinity as InfinityIcon, Languages, Radar, Target, Timer, type LucideProps } from 'lucide-react'
 import { fetchPlans } from '../../api/scoring'
 import { usePlan } from '../../hooks/useMe'
+import { useNow } from '../../hooks/useNow'
 import type { Me, PlanInfo, PlanLimits } from '../../types/user'
 import { cx } from '../../utils/cx'
-import PlanBadge from '../PlanBadge'
+import PlanBadge from '../plans/PlanBadge'
 import RequestPro from '../plans/RequestPro'
 import { buttonClass } from '../ui/buttonClass'
 import Section, { type SectionMeta } from './Section'
@@ -23,13 +24,9 @@ const LIMITS: { key: keyof PlanLimits; label: string; icon: ComponentType<Lucide
   { key: 'maxSavedPresets', label: 'Saved filters', icon: Bookmark },
 ]
 
-/** "4 h 12 min" until the next 00:00 UTC, ticking each minute. */
+/** "4 h 12 min" until the next 00:00 UTC, ticking each minute (on the shared clock). */
 function useCountdown(iso: string | undefined) {
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(id)
-  }, [])
+  const now = useNow()
   if (!iso) return ''
   const min = Math.max(0, Math.round((Date.parse(iso) - now) / 60_000))
   const h = Math.floor(min / 60)

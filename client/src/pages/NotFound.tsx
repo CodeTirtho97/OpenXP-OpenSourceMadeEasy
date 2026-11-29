@@ -1,5 +1,5 @@
 import { useLocation } from 'react-router'
-import { useBareLayout } from '../components/bareLayout'
+import { useBareLayout } from '../components/layout/bareLayout'
 
 // Centre of the "0" (the OpenXP hex) in the SVG's own units; rotations turn around it
 const CX = 180

@@ -48,6 +48,7 @@ export interface ClientOptions {
 
 export type GitHubClient = ReturnType<typeof createGitHubClient>;
 
+/** An Octokit client for one token, with throttling, one-time retries and clear rate-limit errors. */
 export function createGitHubClient(opts: ClientOptions) {
   const maxWait = opts.maxAutoRetrySeconds ?? 60;
   const octokit = new Octokit({

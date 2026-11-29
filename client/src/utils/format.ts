@@ -18,4 +18,5 @@ export function duration(hours: number): string {
   return `~${Math.round(hours / 24)} days`
 }
 
+/** "1 issue" / "3 issues". */
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`

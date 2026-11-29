@@ -50,7 +50,8 @@ const control = (over: Partial<ControlData> = {}): ControlData => ({
   ...over,
 })
 
-const routes = (c: ControlData = control()) => ({ '/api/admin/users': { body: { users } }, '/api/admin/control': { body: c } })
+const storage = { usedMb: 12, freeTierMb: 512, pct: 2, searches: 3, repos: 10, issues: 40, trackedIssues: 2, incidents: 3, runningSearches: 0 }
+const routes = (c: ControlData = control()) => ({ '/api/admin/users': { body: { users } }, '/api/admin/control': { body: c }, '/api/admin/storage': { body: storage } })
 
 test('the status banner sums up the checks and links to what needs attention', async () => {
   mockApi(routes())
@@ -101,7 +102,7 @@ test('Refresh asks the server for fresh data and says when it was too soon', asy
   renderWithProviders(<Admin />)
   fireEvent.click(await screen.findByRole('button', { name: 'Refresh' }))
   await waitFor(() => expect(api.mock.calls.some(([u]) => u === '/api/admin/control?fresh=1')).toBe(true))
-  expect(await screen.findByText(/Checked a few seconds ago/)).toBeInTheDocument()
+  expect(await screen.findByText(/Checked seconds ago/)).toBeInTheDocument()
 })
 
 test('lists players with plan, level, merges and who must sign in again', async () => {
@@ -146,4 +147,24 @@ test('removing Pro sends no expiry', async () => {
     const call = api.mock.calls.find(([url]) => url === '/api/admin/users/202/plan')
     expect(JSON.parse(String(call![1]!.body))).toEqual({ plan: 'free', expiresAt: null })
   })
+})
+
+test('many problems: the two worst show in the banner, the rest are counted and named in "+N more"', async () => {
+  const check = (id: string, name: string, status: 'warn' | 'down') => ({ id, name, status, headline: `${name} is ${status}`, note: '', facts: [] })
+  mockApi(
+    routes(
+      control({
+        overall: 'down',
+        checks: [check('a', 'Searches', 'warn'), check('b', 'GitHub API', 'down'), check('c', 'PR sync', 'warn'), check('d', 'Database', 'down'), check('e', 'Config', 'warn')],
+      }),
+    ),
+  )
+  renderWithProviders(<Admin />)
+  const strip = await screen.findByRole('list', { name: 'Checks that need a look' })
+  const links = within(strip).getAllByRole('link')
+  expect(links).toHaveLength(3)
+  expect(links[0]).toHaveTextContent('GitHub API: GitHub API is down') // down before needs attention
+  expect(links[1]).toHaveTextContent('Database: Database is down')
+  expect(links[2]).toHaveTextContent('+3 more')
+  expect(links[2]).toHaveAccessibleName('3 more checks need a look: Searches, PR sync, Config. Show all checks')
 })

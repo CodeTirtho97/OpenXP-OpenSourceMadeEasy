@@ -1,0 +1,55 @@
+/**
+ * Official language and tool logos from Devicon (MIT, https://devicon.dev), downloaded once into public/tech
+ * (no third-party requests from visitors). The marks belong to their owners and are only used to name the technology.
+ */
+export const FILE: Record<string, string> = {
+  javascript: 'javascript',
+  typescript: 'typescript',
+  python: 'python',
+  java: 'java',
+  go: 'go',
+  rust: 'rust',
+  'c++': 'cplusplus',
+  'c#': 'csharp',
+  ruby: 'ruby',
+  php: 'php',
+  kotlin: 'kotlin',
+  swift: 'swift',
+  c: 'c',
+  dart: 'dart',
+  elixir: 'elixir',
+  haskell: 'haskell',
+  html: 'html',
+  css: 'css',
+  lua: 'lua',
+  scala: 'scala',
+  shell: 'shell',
+  r: 'r',
+  julia: 'julia',
+  zig: 'zig',
+  vue: 'vue',
+  svelte: 'svelte',
+  clojure: 'clojure',
+  ocaml: 'ocaml',
+  perl: 'perl',
+  erlang: 'erlang',
+  'f#': 'fsharp',
+  // Frameworks and tools, by the server's ids (server/src/suggest/interests.ts)
+  react: 'react',
+  nextjs: 'nextjs',
+  node: 'node',
+  express: 'express',
+  django: 'django',
+  fastapi: 'fastapi',
+  flask: 'flask',
+  spring: 'spring',
+  mongodb: 'mongodb',
+  postgresql: 'postgresql',
+  mysql: 'mysql',
+  redis: 'redis',
+  dockerfile: 'docker',
+  kubernetes: 'kubernetes',
+}
+
+/** Whether a technology has a bundled logo. */
+export const hasLogo = (name: string) => name.toLowerCase() in FILE

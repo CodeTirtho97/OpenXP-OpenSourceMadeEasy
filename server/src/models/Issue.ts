@@ -64,13 +64,12 @@ const issueSchema = new Schema(
   { timestamps: true },
 );
 
-issueSchema.index({ repoId: 1 });
+// Every index costs disk space and slows each write, so keep only the ones a query uses.
+// (Old indexes are dropped at start-up by syncIssueIndexes in index.ts.)
+issueSchema.index({ repoId: 1, number: 1 }); // a repo's issues; a PR's "closes #N" lookup
 issueSchema.index({ repoId: 1, state: 1, level: 1, createdAtGh: -1 }); // the feed's main query
 issueSchema.index({ state: 1, level: 1, createdAtGh: -1 }); // suggestions across all searches
-issueSchema.index({ level: 1, tier: 1 });
-issueSchema.index({ 'repo.stars': -1 });
-issueSchema.index({ createdAtGh: -1 });
-issueSchema.index({ lastCheckedAt: 1 });
+issueSchema.index({ lastCheckedAt: 1 }); // pruning stale issues
 
 export type IssueFields = InferSchemaType<typeof issueSchema>;
 export const Issue = model('Issue', issueSchema);

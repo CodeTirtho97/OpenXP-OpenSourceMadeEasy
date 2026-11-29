@@ -133,20 +133,21 @@ Backend = `server/src`, frontend = `client/src`.
 | Database connection, size report | `db.ts`, `dbStats.ts` | — |
 | HTTP routes, middleware order, errors | `app.ts`, `routes/*` | — |
 | Request logs and request ids | `middleware/requestLog.ts` | — |
-| Page frame: header, navigation, footer, error page | — | `components/Layout.tsx`, `components/AccountMenu.tsx`, `components/Footer.tsx`, `components/ErrorBoundary.tsx`, routes in `App.tsx` |
+| Page frame: header, navigation, footer, error page | — | `components/layout/Layout.tsx`, `components/layout/AccountMenu.tsx`, `components/layout/Footer.tsx`, `components/errors/ErrorBoundary.tsx`, routes in `App.tsx` |
 | Calling the API, error codes | — | `api/client.ts`, `api/*` |
 | Styling: colours, fonts, animations (both themes) | — | design tokens and keyframes in `index.css` |
 | Shared UI pieces (buttons, cards, badges, progress bars, toggles) | — | `components/ui/*` |
 | Theme (dark / light / match system) and "Calmer animations" | — | `hooks/useTheme.ts`, `hooks/useCalm.ts`, `components/ui/ThemeToggle.tsx`, start-up script in `index.html`, `.calm` rules in `index.css` |
 | Home (landing) page sections | — | `pages/Home.tsx`, `components/home/*` |
 | **Accounts and plans** | | |
-| Sign in with GitHub, sign out | `auth/oauth.ts`, `auth/session.ts` | `pages/Login.tsx`, sign-out in `components/Layout.tsx` |
-| Who is signed in, page guards | `auth/middleware.ts` | `hooks/useMe.ts`, `components/RequireAuth.tsx` |
-| Profile, settings, onboarding, delete account, data export, signing out other devices | `routes/me.ts` (`/export`, `/sessions`), `auth/session.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/settings/*` (one file per section; `autosave.tsx`, `HelpTip.tsx`), `components/Welcome.tsx` |
-| Plan limits (Free / Pro / Admin), who is Admin | `config/plans.json`, `plans/plans.ts`, `ADMIN_GITHUB_IDS` | `components/PlanBadge.tsx` |
-| Daily quotas and usage | `plans/quota.ts`, `models/UsageCounter.ts`, `routes/plan.ts` | `components/UsageMeter.tsx`, `components/UpgradePrompt.tsx` |
+| Sign in with GitHub, sign out | `auth/oauth.ts`, `auth/session.ts` | `pages/Login.tsx`, sign-out in `components/layout/Layout.tsx` |
+| Who is signed in, page guards | `auth/middleware.ts` | `hooks/useMe.ts`, `components/auth/RequireAuth.tsx` |
+| Profile, settings, onboarding, delete account, data export, signing out other devices | `routes/me.ts` (`/export`, `/sessions`), `auth/session.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/settings/*` (one file per section; `autosave.tsx`, `HelpTip.tsx`), `components/dashboard/Welcome.tsx` |
+| Plan limits (Free / Pro / Admin), who is Admin | `config/plans.json`, `plans/plans.ts`, `ADMIN_GITHUB_IDS` | `components/plans/PlanBadge.tsx` |
+| Daily quotas and usage | `plans/quota.ts`, `models/UsageCounter.ts`, `routes/plan.ts` | `components/plans/UsageMeter.tsx`, `components/plans/UpgradePrompt.tsx` |
 | Granting Pro | `routes/admin.ts` | `pages/Admin.tsx`, `components/admin/Players.tsx` |
 | Admin control center: system checks, today so far, daily log, incidents | `monitor/checks.ts`, `monitor/control.ts`, `monitor/daily.ts`, `routes/admin.ts` (`GET /api/admin/control`) | `pages/Admin.tsx`, `components/admin/*` |
+| Admin Save vault: database usage, clearing the search cache, stored repos and issues (tracked ones kept) or the incident log | `monitor/storage.ts`, `routes/admin.ts` (`GET /api/admin/storage`, `POST /api/admin/storage/clear`) | `components/admin/SaveVault.tsx` |
 | Recording errors, downtime and restarts; the heartbeat | `monitor/events.ts`, `monitor/heartbeat.ts`, `models/SystemEvent.ts`, `models/SystemState.ts`, `models/DailyReport.ts` | — |
 | Security: CSRF, rate limits, encrypted tokens | `auth/middleware.ts`, `auth/rateLimits.ts`, `auth/tokenCrypto.ts` | — |
 | Privacy and terms text | — | `pages/Legal.tsx` |
@@ -163,16 +164,16 @@ Backend = `server/src`, frontend = `client/src`.
 | XP for a merged PR, levels | `scoring/points.ts`, `scoring/levels.ts`, `config/scoring.json`, `config/levels.json` | — |
 | Awarding XP once, re-scoring | `scoring/award.ts`, `scoring/history.ts` | — |
 | "How points work" page (game-loop ring, short version, "how do we know you did it" (award flow), price tag (base XP), power-ups and penalties ("what changes the number"), level path, field guides in a two-column modal (`components/ui/GuideModal.tsx`): how issues are rated, rulebook, XP engine) | `routes/points.ts` (`/config/levels`, `/points/preview`, `/classify/preview`) | `pages/HowItWorks.tsx`, `components/scoring/*` |
-| Plans page (Free vs Pro, "Request Pro" email form), plans teaser on Home | `routes/points.ts` (`publicPlans`), `config/plans.json`, `PRO_REQUEST_EMAIL` in `.env` | `pages/Plans.tsx`, `components/plans/*`, `components/home/PlansTeaser.tsx`, `components/UpgradePrompt.tsx` |
+| Plans page (Free vs Pro, "Request Pro" email form), plans teaser on Home | `routes/points.ts` (`publicPlans`), `config/plans.json`, `PRO_REQUEST_EMAIL` in `.env` | `pages/Plans.tsx`, `components/plans/*`, `components/home/PlansTeaser.tsx`, `components/plans/UpgradePrompt.tsx` |
 | **Features** | | |
-| Explore: search, filters, sorting, cards | `routes/search.ts`, `routes/issues.ts`, `feed/*`, `suggest/fit.ts` | `pages/Explore.tsx`, `components/FeedFilters.tsx`, `components/IssueCard.tsx`, `hooks/useViewParams.ts` |
-| Saved and recent filters | `routes/presets.ts` | `components/SavedFilters.tsx` |
-| Dashboard suggestions, starter path | `suggest/suggestions.ts`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/SuggestionCard.tsx` |
+| Explore: search, filters, sorting, cards | `routes/search.ts`, `routes/issues.ts`, `feed/*`, `suggest/fit.ts` | `pages/Explore.tsx`, `components/explore/FeedFilters.tsx`, `components/explore/IssueCard.tsx`, `hooks/useViewParams.ts` |
+| Saved and recent filters | `routes/presets.ts` | `components/explore/SavedFilters.tsx` |
+| Dashboard suggestions, starter path | `suggest/suggestions.ts`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/dashboard/SuggestionCard.tsx` |
 | How well an issue fits a player (languages, plus optional frameworks/tools and kinds of work) | `suggest/fit.ts`, `suggest/interests.ts` | `components/settings/StackSection.tsx` |
 | Language and tool logos (Devicon, MIT, stored locally) | — | `public/tech/*.svg`, `components/settings/TechLogo.tsx` |
 | Claims and the Tracker | `tracker/claims.ts`, `routes/claims.ts` | `pages/Tracker.tsx` |
-| PR sync, commit claims, resume export (self-merged PRs and commits in your own repos score 0) | `tracker/prSync.ts`, `tracker/commitClaim.ts`, `tracker/export.ts`, `routes/prs.ts` | `components/PullRequests.tsx` |
-| GSoC meter, heatmap, streaks | `tracker/progress.ts` | `components/ProgressWidgets.tsx` |
+| PR sync, commit claims, resume export (self-merged PRs and commits in your own repos score 0) | `tracker/prSync.ts`, `tracker/commitClaim.ts`, `tracker/export.ts`, `routes/prs.ts` | `pages/Tracker.tsx`, `components/tracker/TrophyShelf.tsx`, `components/dashboard/RecentMerges.tsx`, `api/prs.ts` |
+| GSoC meter, heatmap, streaks | `tracker/progress.ts` | `components/dashboard/ProgressWidgets.tsx` |
 | Wiki (resources with `blurb`/`kind`), docs panel | `routes/resources.ts`, `resources/docsLinks.ts`, `config/{learning-resources,programs,templates,tech-docs}.json` | `pages/Wiki.tsx`, `components/wiki/*`, `components/DocsPanel.tsx` |
 | **Build and deploy** | `.github/workflows/ci.yml`, `render.yaml`, `scripts/backup.sh` | `vite.config.ts` |
 

@@ -55,6 +55,7 @@ async function onboarding(req: Request) {
   return { ...steps, done: Object.values(steps).every(Boolean), dismissed: Boolean(u.onboardingDismissedAt) };
 }
 
+/** The signed-in player's own account: profile, settings, sessions, data export and account deletion. */
 export function meRouter(cfg: AppConfig, store: Store): Router {
   const router = Router();
 

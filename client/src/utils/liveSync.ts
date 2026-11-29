@@ -16,6 +16,7 @@ function getChannel() {
   return channel
 }
 
+/** Marks the overview data stale so what is on screen refetches. */
 export function refreshOverview(queryClient: QueryClient) {
   OVERVIEW_KEYS.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }))
 }

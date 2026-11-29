@@ -1,6 +1,6 @@
 import { GitMerge, Zap } from 'lucide-react'
 import type { Suggestions } from '../../types/suggestions'
-import SuggestionCard from '../SuggestionCard'
+import SuggestionCard from './SuggestionCard'
 import AnimatedSvg from '../ui/AnimatedSvg'
 import StarterPath from './StarterPath'
 

@@ -5,21 +5,11 @@ import type { Suggestions } from '../../types/suggestions'
 import { cx } from '../../utils/cx'
 import { plural } from '../../utils/format'
 import Tooltip from '../ui/Tooltip'
+import { weekDates } from './weekDates'
+import { useNow } from '../../hooks/useNow'
 
-const DAY_MS = 86_400_000
 const LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MAX_SLOTS = 7 // bigger goals show a bar instead of one slot per merge
-
-/** The seven UTC dates of this week, Monday first (from the server's week start when it sends one). */
-export function weekDates(weekStartsAt: string | undefined, now = Date.now()) {
-  let start = weekStartsAt ? Date.parse(weekStartsAt) : NaN
-  if (Number.isNaN(start)) {
-    const today = new Date(now)
-    const midnight = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
-    start = midnight - ((today.getUTCDay() + 6) % 7) * DAY_MS
-  }
-  return Array.from({ length: 7 }, (_, i) => new Date(start + i * DAY_MS).toISOString().slice(0, 10))
-}
 
 /** A day square's tooltip: the date, and what happened (or that it's still ahead). */
 function DayTip({ day, merges, today, future }: { day: string; merges: number; today: boolean; future: boolean }) {
@@ -81,8 +71,9 @@ function Slots({ merged, goal }: { merged: number; goal: number }) {
  * merges by day. Runs Monday to Sunday (UTC), like the server's count.
  */
 export default function WeekGoal({ weekly, heatmap }: { weekly: Suggestions['weekly'] | undefined; heatmap: ProgressStats['heatmap'] | undefined }) {
-  const today = new Date().toISOString().slice(0, 10)
-  const days = weekDates(weekly?.weekStartsAt)
+  const now = useNow()
+  const today = new Date(now).toISOString().slice(0, 10)
+  const days = weekDates(weekly?.weekStartsAt, now)
   const counts = new Map((heatmap ?? []).map((d) => [d.date, d.count]))
   const goal = weekly?.goal ?? 0
   const merged = weekly?.mergedThisWeek ?? 0

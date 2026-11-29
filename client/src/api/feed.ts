@@ -8,9 +8,13 @@ export function fetchFeed(searchKey: string, view: URLSearchParams) {
   return apiFetch<FeedResponse>(`/api/issues?${q}`)
 }
 
+/** Checks one issue live on GitHub (still open, unassigned, uncontested?); skipped within the cooldown. */
 export const recheckIssue = (id: string) => apiFetch<RecheckResult>(`/api/issues/${id}/recheck`)
 
+/** The player's saved filters and how many their plan allows. */
 export const fetchPresets = () => apiFetch<{ presets: Preset[]; limit: number | null }>('/api/presets')
+/** Saves the current filters under a name. */
 export const savePreset = (preset: Preset) => apiFetch<{ presets: Preset[]; limit: number | null }>('/api/presets', { method: 'POST', json: preset })
+/** Deletes a saved filter. */
 export const deletePreset = (name: string) =>
   apiFetch<{ presets: Preset[]; limit: number | null }>(`/api/presets/${encodeURIComponent(name)}`, { method: 'DELETE' })

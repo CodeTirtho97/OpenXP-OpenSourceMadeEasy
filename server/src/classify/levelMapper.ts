@@ -27,6 +27,7 @@ export function slotFor(C: number, cfg: ClassifierConfig = classifierConfig, lev
   return { score, slot: Math.min(slotCount - 1, Math.floor((score / 100) * slotCount)) };
 }
 
+/** Turns a complexity score into the issue's level and tier, with caps for docs-only and practice-repo issues. */
 export function mapLevel(
   C: number,
   labels: string[],

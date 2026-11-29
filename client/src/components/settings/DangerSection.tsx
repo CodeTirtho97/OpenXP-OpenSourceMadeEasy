@@ -81,11 +81,16 @@ export default function DangerSection({ me, meta, n }: { me: Me; meta: SectionMe
             onPointerDown={start}
             onPointerUp={stop}
             onPointerLeave={stop}
+            // Phones: a long press can turn into the browser's own gesture (menu, scroll), which cancels the
+            // pointer without a pointerup. Letting go must always cancel, so stop on cancel too, and keep the
+            // long-press menu and scrolling off this button.
+            onPointerCancel={stop}
+            onContextMenu={(e) => e.preventDefault()}
             onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), start())}
             onKeyUp={stop}
             onBlur={stop}
             aria-describedby="hold-hint"
-            className="relative mt-3 inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-lg border border-danger/50 bg-danger-soft px-4 py-2.5 text-sm font-semibold text-danger transition-colors select-none hover:border-danger disabled:cursor-not-allowed disabled:opacity-40"
+            className="relative mt-3 inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-lg border border-danger/50 bg-danger-soft px-4 py-2.5 text-sm font-semibold text-danger touch-none transition-colors select-none hover:border-danger disabled:cursor-not-allowed disabled:opacity-40"
           >
             {/* The fill that grows while held */}
             <span

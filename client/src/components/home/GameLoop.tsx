@@ -133,6 +133,7 @@ const STEPS: { title: string; text: string; points: string[]; art: ReactNode; to
   },
 ]
 
+/** Landing page: the loop of finding an issue at your level, shipping a PR and earning XP, step by step. */
 export default function GameLoop() {
   return (
     <section aria-labelledby="loop-title" className="relative">

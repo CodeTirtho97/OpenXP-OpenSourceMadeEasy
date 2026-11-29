@@ -24,6 +24,7 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l)
 }
 
+/** Reads and sets "Calmer animations", kept in sync across every component. */
 export function useCalm() {
   const calm = useSyncExternalStore(subscribe, read, () => false)
   const set = useCallback((on: boolean) => setCalm(on), [])

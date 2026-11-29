@@ -34,6 +34,7 @@ export function parseAdminIds(raw: string): number[] {
 
 export type Env = z.infer<typeof schema>;
 
+/** Validates the environment variables; throws one readable error listing every problem. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = schema.safeParse(source);
   if (!result.success) {

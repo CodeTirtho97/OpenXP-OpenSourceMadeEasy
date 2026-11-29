@@ -6,8 +6,8 @@ import type { Claim } from '../../types/claims'
 import { cx } from '../../utils/cx'
 import { ago } from '../../utils/format'
 import Tooltip from '../ui/Tooltip'
-import RaceDetails, { STATUS_TEXT, StatPlate, statusOf } from './RaceDetails'
-import { FINISH, STEPS, STEP_INFO, changesAsked, current, hazards, headline, mergedNotSynced, steps, type StepDone } from './stages'
+import RaceDetails, { StatPlate } from './RaceDetails'
+import { FINISH, STEPS, STEP_INFO, changesAsked, current, hazards, headline, mergedNotSynced, statusOf, steps, STATUS_TEXT, type StepDone } from './stages'
 
 /** Centre of node i on the branch (nodes are 36px; the five gaps share the rest), as a CSS length. */
 const nodeX = (i: number) => `calc(18px + ${i} * (100% - 36px) / ${FINISH})`

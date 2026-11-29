@@ -7,6 +7,7 @@ export function levelFor(points: number, cfg: LevelsConfig = levelsConfig): numb
   return level;
 }
 
+/** The XP needed to reach a level (throws for an unknown level). */
 export function minPointsFor(level: number, cfg: LevelsConfig = levelsConfig): number {
   const found = cfg.levels.find((l) => l.level === level);
   if (!found) throw new Error(`Unknown level ${level}`);
@@ -23,6 +24,7 @@ export interface Progress {
   percent: number;
 }
 
+/** Where a player stands: level, name, XP to the next level and percent of the way there. */
 export function progress(points: number, cfg: LevelsConfig = levelsConfig): Progress {
   const safe = Math.max(0, points);
   const level = levelFor(safe, cfg);

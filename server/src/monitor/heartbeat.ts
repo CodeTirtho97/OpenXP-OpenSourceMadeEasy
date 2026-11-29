@@ -27,10 +27,12 @@ export async function recordStart(version: string, now = new Date()): Promise<nu
   return gap;
 }
 
+/** Records that the server is alive right now (gaps between beats reveal downtime). */
 export async function beat(now = new Date()): Promise<void> {
   await SystemState.updateOne({ _id: HEARTBEAT }, { $set: { at: now } }, { upsert: true });
 }
 
+/** When the server last recorded a heartbeat, or null if it never has. */
 export async function lastHeartbeat(): Promise<Date | null> {
   return (await SystemState.findById(HEARTBEAT).lean())?.at ?? null;
 }

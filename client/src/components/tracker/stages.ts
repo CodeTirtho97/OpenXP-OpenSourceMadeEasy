@@ -167,3 +167,17 @@ export function headline(claim: Claim, done: StepDone[], at: number): { text: st
   if (at === 4) return changesAsked(claim) ? { text: 'Changes asked. Update your PR.', tone: 'warn' } : { text: 'Waiting for review.', tone: 'fg' }
   return { text: mergedNotSynced(claim) ? 'Merged! Sync now to collect your XP.' : 'Approved. Waiting for the merge.', tone: 'success' }
 }
+
+// ---- Step status words (shared with the lane) ---------------------------------------------------------
+
+const STATUS = {
+  proved: 'Proved on GitHub',
+  marked: 'Marked by you',
+  skipped: 'Not needed',
+  here: 'Up next',
+  todo: 'Not yet',
+}
+/** A step's status: proved, marked or skipped if done; else up next or not yet. */
+export const statusOf = (d: StepDone, here: boolean): keyof typeof STATUS => (d ? d.how : here ? 'here' : 'todo')
+/** The words shown for a step status. */
+export const STATUS_TEXT = (k: keyof typeof STATUS) => STATUS[k]

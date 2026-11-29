@@ -3,7 +3,8 @@ import GitHubMark from '../ui/GitHubMark'
 import type { ComponentType, CSSProperties } from 'react'
 import type { SystemCheck } from '../../types/admin'
 import { cx } from '../../utils/cx'
-import { STATUS, StatusLight } from './status'
+import { StatusLight } from './status'
+import { STATUS } from './statusFormat'
 
 const ICON: Record<string, ComponentType<LucideProps>> = {
   server: Cpu,
@@ -55,6 +56,7 @@ function CheckCard({ check, index, wide }: { check: SystemCheck; index: number; 
   )
 }
 
+/** Admin: one card per system (server, database, GitHub, searches, PR sync, stability, config) with its status. */
 export default function SystemChecks({ checks }: { checks: SystemCheck[] }) {
   return (
     <section aria-labelledby="checks-title">

@@ -73,6 +73,7 @@ export interface FeedUser {
 /** A player's preferences, ready for decorateRow */
 export const prefsOf = (u: { preferredLangs: string[]; preferredTech?: string[]; preferredWork?: string[] }): Prefs => ({ langs: u.preferredLangs, tech: u.preferredTech, work: u.preferredWork });
 
+/** The Explore feed for one player: the search's issues, filtered, scored, sorted and paged, plus filter facets. */
 export async function getFeed(
   p: FeedParams,
   user: FeedUser,
@@ -164,6 +165,7 @@ export async function getFeed(
 /** What the player prefers: languages, plus optional frameworks/tools and kinds of work (Settings → Your stack). */
 export type Prefs = { langs: string[]; tech?: string[]; work?: string[] };
 
+/** Adds the per-player fields to an issue row: points at their level, fit, competition and whether it is locked. */
 export function decorateRow(r: Row, userLevel: number, prefs: Prefs, showEasier = false): Row {
   const { nextEasy, nextEasyLocked } = allowedLevels(userLevel, showEasier);
   const pts = effectivePoints(r as never, userLevel);

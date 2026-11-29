@@ -36,6 +36,7 @@ const patchSchema = z
   })
   .strict();
 
+/** Pull requests: list, sync from GitHub, edit, claim a commit, resume export, GSoC meter and progress stats. */
 export function prsRouter(deps: PrsDeps): Router {
   const router = Router();
 

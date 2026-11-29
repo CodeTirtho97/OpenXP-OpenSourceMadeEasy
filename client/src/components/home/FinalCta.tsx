@@ -13,6 +13,7 @@ const HEXES: [number, number, number, number, string][] = [
   [28, 12, 18, 2.4, 'text-xp'],
 ]
 
+/** The landing page's closing call to sign in. */
 export default function FinalCta() {
   return (
     <Reveal as="section" className="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-16 text-center">

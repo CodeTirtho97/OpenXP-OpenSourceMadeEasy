@@ -13,6 +13,7 @@ export function effectivePlan(user: PlanUser, adminIds: number[], now: Date = ne
   return 'free';
 }
 
+/** A plan's limits (searches, saved filters, API requests per minute…) from plans.json. */
 export function limitsFor(plan: PlanName): PlanLimits {
   return plansConfig.plans[plan];
 }

@@ -5,8 +5,10 @@ import { useCalm } from '../../hooks/useCalm'
 import { useTheme, type ThemePref } from '../../hooks/useTheme'
 import { cx } from '../../utils/cx'
 import Toggle from '../ui/Toggle'
-import { SaveState, type SaveStatus } from './autosave'
+import { SaveState } from './autosave'
+import type { SaveStatus } from './useAutosave'
 import Section, { type SectionMeta } from './Section'
+import { radioKeys, radioTabIndex } from '../../hooks/radioGroup'
 
 // Each preview is drawn in its own theme's colours, whatever theme is on screen now
 const PALETTE = {
@@ -44,6 +46,8 @@ const CHOICES: { pref: ThemePref; name: string; blurb: string; icon: ComponentTy
   { pref: 'system', name: 'Match my system', blurb: 'Follows your device', icon: Monitor },
 ]
 
+const PREFS = CHOICES.map((c) => c.pref)
+
 /** Theme and motion. Saved in this browser only (they're about this screen, not your account). */
 export default function AppearanceSection({ meta, n }: { meta: SectionMeta; n: number }) {
   const { pref, setPref } = useTheme()
@@ -66,7 +70,7 @@ export default function AppearanceSection({ meta, n }: { meta: SectionMeta; n: n
         </>
       }
     >
-      <div role="radiogroup" aria-label="Theme" className="grid gap-3 sm:grid-cols-3">
+      <div role="radiogroup" aria-label="Theme" onKeyDown={radioKeys(PREFS, pref, (p) => done(() => setPref(p)))} className="grid gap-3 sm:grid-cols-3">
         {CHOICES.map((ch) => {
           const on = pref === ch.pref
           return (
@@ -75,6 +79,7 @@ export default function AppearanceSection({ meta, n }: { meta: SectionMeta; n: n
               type="button"
               role="radio"
               aria-checked={on}
+              tabIndex={radioTabIndex(PREFS, pref, ch.pref)}
               onClick={() => done(() => setPref(ch.pref))}
               className={cx(
                 'group overflow-hidden rounded-2xl border-2 text-left transition-all duration-200 hover:-translate-y-0.5',

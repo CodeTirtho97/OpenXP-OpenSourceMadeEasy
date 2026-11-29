@@ -7,6 +7,7 @@ import { Claim } from '../models/Claim.js';
 import { PullRequest } from '../models/PullRequest.js';
 import { UsageCounter } from '../models/UsageCounter.js';
 import { controlData } from '../monitor/control.js';
+import { CLEAR_TARGETS, clearStorage, JobsRunningError, storageOverview } from '../monitor/storage.js';
 import { User } from '../models/User.js';
 import { effectivePlan } from '../plans/plans.js';
 import { utcDay } from '../plans/quota.js';
@@ -19,6 +20,8 @@ const grantSchema = z
   })
   .strict();
 
+const clearSchema = z.object({ target: z.enum(CLEAR_TARGETS) }).strict();
+
 /** What the control center needs from the running app. */
 export interface AdminDeps {
   version: string;
@@ -30,8 +33,10 @@ export interface AdminDeps {
 
 const OPEN_CLAIM_STATES = ['WATCHING', 'COMMENTED', 'ASSIGNED', 'PR_OPEN', 'CHANGES_REQUESTED'];
 
+/** Admin-only API: the control center, the player list and granting or removing Pro. */
 export function adminRouter(cfg: AppConfig, deps: AdminDeps): Router {
   const router = Router();
+  let clearing = false; // one clear at a time (a double click must not run two)
 
   /** The control center: system checks, today so far, the daily log, incidents and player totals. Read-only. ?fresh=1 rebuilds it. */
   router.get('/control', async (req, res) => {
@@ -77,6 +82,30 @@ export function adminRouter(cfg: AppConfig, deps: AdminDeps): Router {
         },
       })),
     });
+  });
+
+  /** How full the database is, and how much of each clearable kind of data it holds. */
+  router.get('/storage', async (_req, res) => {
+    res.json(await storageOverview());
+  });
+
+  /** Clears the search cache, stored repos and issues, or the incident log. Player data is never touched. */
+  router.post('/storage/clear', async (req, res) => {
+    const parsed = clearSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ code: 'INVALID_INPUT', error: `Expected { target: ${CLEAR_TARGETS.map((t) => `"${t}"`).join(' | ')} }` });
+    if (clearing) return res.status(409).json({ code: 'BUSY', error: 'Another clear is still running.' });
+    clearing = true;
+    try {
+      const j = deps.jobs();
+      const removed = await clearStorage(parsed.data.target, (j?.active ?? 0) + (j?.queued ?? 0));
+      console.info(`[admin] ${req.user!.login} cleared ${parsed.data.target}: ${JSON.stringify(removed)}`);
+      res.json({ target: parsed.data.target, removed, storage: await storageOverview() });
+    } catch (err) {
+      if (err instanceof JobsRunningError) return res.status(409).json({ code: 'JOBS_RUNNING', error: err.message });
+      throw err;
+    } finally {
+      clearing = false;
+    }
   });
 
   /** Manual Pro grants (until billing exists). Admin status itself can't be granted here. */

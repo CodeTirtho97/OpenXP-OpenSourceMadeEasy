@@ -5,6 +5,7 @@ import { setupServer } from 'msw/node';
 import { Claim } from '../../src/models/Claim.js';
 import { Issue } from '../../src/models/Issue.js';
 import { PullRequest } from '../../src/models/PullRequest.js';
+import { Repo } from '../../src/models/Repo.js';
 import { User } from '../../src/models/User.js';
 import { UsageCounter } from '../../src/models/UsageCounter.js';
 import { defaultResumeBullet, isDocsOnlyChange, referencedIssues, resumeChange, reviewStateOf } from '../../src/tracker/prSync.js';
@@ -67,7 +68,7 @@ afterAll(async () => {
   server.close();
   await stopDb();
 });
-beforeEach(() => Promise.all([User.deleteMany({}), PullRequest.deleteMany({}), Claim.deleteMany({}), Issue.deleteMany({}), UsageCounter.deleteMany({})]));
+beforeEach(() => Promise.all([User.deleteMany({}), PullRequest.deleteMany({}), Claim.deleteMany({}), Issue.deleteMany({}), UsageCounter.deleteMany({}), Repo.deleteMany({})]));
 
 const LOGIN = 'alice';
 const now = () => new Date().toISOString();
@@ -185,7 +186,9 @@ describe('PR sync', () => {
 
   it('uses the classification of a known issue the PR closes when there is no claim', async () => {
     const { agent } = await setup([{ repo: 'acme/app', number: 22, title: 'Fix', body: 'Closes #9', mergedAt: now(), updatedAt: now(), stars: 1000 }]);
-    const issue = await Issue.create(issueDoc({ level: 1, tier: 'HARD', basePoints: 40, repo: { fullName: 'acme/app' } }));
+    // Stored with different capitalisation: the lookup must ignore case
+    const repo = await Repo.create({ nodeId: 'R_acme', fullName: 'Acme/App', owner: 'Acme' });
+    const issue = await Issue.create(issueDoc({ level: 1, tier: 'HARD', basePoints: 40, repoId: repo._id, repo: { fullName: 'Acme/App' } }));
     await Issue.updateOne({ _id: issue._id }, { $set: { number: 9 } });
     const res = await sync(agent);
     expect(res.body.merged[0].points).toBe(40 + 25);

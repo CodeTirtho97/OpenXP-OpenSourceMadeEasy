@@ -63,6 +63,8 @@ export default function DashboardHero({ me, visit, stats, syncing }: { me: Me; v
   useEffect(() => {
     const fromAway = visit.kind === 'returning' && visit.baseline !== null && me.level > visit.baseline.level
     if (firstLevel.current && !fromAway) markCelebrated(me.id, me.level)
+    // Intentional: the "already celebrated?" record lives in localStorage (outside React), so it can only be read and claimed in an effect
+    // oxlint-disable-next-line react/set-state-in-effect
     else if (claimCelebration(me.id, me.level)) setCelebrate(Date.now())
     firstLevel.current = false
   }, [me.id, me.level, visit])

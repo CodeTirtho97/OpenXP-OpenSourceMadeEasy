@@ -15,12 +15,14 @@ export async function fetchPlans(): Promise<{ free: PlanLimits; pro: PlanLimits;
   return res.json()
 }
 
+/** The level ladder (names and XP needed), public. */
 export async function fetchLevels(): Promise<LevelsResponse> {
   const res = await fetch('/api/config/levels')
   if (!res.ok) throw new Error(`Could not load levels (${res.status})`)
   return res.json()
 }
 
+/** Asks the server what an example contribution would score (How it works page). */
 export async function previewPoints(body: PreviewRequest): Promise<PreviewResponse> {
   const res = await fetch('/api/points/preview', {
     method: 'POST',

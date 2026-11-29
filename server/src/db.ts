@@ -58,6 +58,7 @@ export async function connectDbWithRetry(
   }
 }
 
+/** Whether MongoDB is connected right now ('up') or not ('down'). */
 export function dbStatus(): 'up' | 'down' {
   return mongoose.connection.readyState === 1 ? 'up' : 'down';
 }

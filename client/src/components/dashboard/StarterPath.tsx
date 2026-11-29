@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ArrowRight, ArrowUpRight, Check, Clock, Compass, GitPullRequest, Lock, Search, Star, Trophy, Zap, type LucideProps } from 'lucide-react'
 import type { StarterStep, Suggestions } from '../../types/suggestions'
 import { cx } from '../../utils/cx'
-import SuggestionCard from '../SuggestionCard'
+import SuggestionCard from './SuggestionCard'
 import { buttonClass } from '../ui/buttonClass'
 import ProgressBar from '../ui/ProgressBar'
 

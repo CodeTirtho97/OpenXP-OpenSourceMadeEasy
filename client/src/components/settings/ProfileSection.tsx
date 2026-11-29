@@ -3,11 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, Check, Eye, Swords, Zap } from 'lucide-react'
 import { updateMe } from '../../api/account'
 import type { Me } from '../../types/user'
-import PlanBadge from '../PlanBadge'
+import PlanBadge from '../plans/PlanBadge'
 import { buttonClass } from '../ui/buttonClass'
 import LevelBadge from '../ui/LevelBadge'
 import ProgressBar from '../ui/ProgressBar'
 import Section, { type SectionMeta } from './Section'
+import { useNow } from '../../hooks/useNow'
 
 const DAY_MS = 86_400_000
 
@@ -16,7 +17,8 @@ export default function ProfileSection({ me, meta, n }: { me: Me; meta: SectionM
   const queryClient = useQueryClient()
   const p = me.progress
   const [imgFailed, setImgFailed] = useState(!me.avatarUrl)
-  const days = Math.max(1, Math.round((Date.now() - Date.parse(me.createdAt)) / DAY_MS))
+  const now = useNow()
+  const days = Math.max(1, Math.round((now - Date.parse(me.createdAt)) / DAY_MS))
   const tutorial = useMutation({ mutationFn: (show: boolean) => updateMe({ onboardingDismissed: !show }), onSuccess: (user) => queryClient.setQueryData(['me'], { user }) })
   const o = me.onboarding
 

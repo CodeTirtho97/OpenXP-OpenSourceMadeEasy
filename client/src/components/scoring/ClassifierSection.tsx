@@ -7,7 +7,7 @@ import { TIERS, TIER_LABEL, type ClassifyRequest, type LevelsResponse } from '..
 import { cx } from '../../utils/cx'
 import AutoplayStatus from '../ui/AutoplayStatus'
 import LevelBadge from '../ui/LevelBadge'
-import TierBadge from '../TierBadge'
+import TierBadge from './TierBadge'
 
 const INTERVAL = 7500
 const FILE_PATH = /[\w\-/]+\.(?:js|ts|tsx|jsx|py|java|go|rs|kt|rb|php|cs|cpp|c|h)\b/g

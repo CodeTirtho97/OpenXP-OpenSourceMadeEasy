@@ -18,6 +18,7 @@ function sameString(a: string, b: string): boolean {
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
+/** Sign in with GitHub (/login → GitHub → /callback) and sign out (/logout). */
 export function authRouter(cfg: AppConfig, hooks: { onSignIn?(userId: string): unknown } = {}): Router {
   const router = Router();
 

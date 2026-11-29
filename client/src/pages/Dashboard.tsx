@@ -8,8 +8,8 @@ import NextMove from '../components/dashboard/NextMove'
 import RecentMerges from '../components/dashboard/RecentMerges'
 import TopPicks from '../components/dashboard/TopPicks'
 import WeekGoal from '../components/dashboard/WeekGoal'
-import { GsocMeterCard, HeatmapCard } from '../components/ProgressWidgets'
-import Welcome from '../components/Welcome'
+import { GsocMeterCard, HeatmapCard } from '../components/dashboard/ProgressWidgets'
+import Welcome from '../components/dashboard/Welcome'
 import Reveal from '../components/ui/Reveal'
 import { useDashboardLive } from '../hooks/useDashboardLive'
 import { useMe } from '../hooks/useMe'
@@ -104,6 +104,7 @@ function DashboardView({ me }: { me: Me }) {
   )
 }
 
+/** The signed-in home: level, this week's goal, picks, progress and recent merges. */
 export default function Dashboard() {
   const { me } = useMe()
   if (!me) return null

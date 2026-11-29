@@ -1,6 +1,7 @@
 import type { SearchFilters, SearchStatus } from '../types/search'
 import { apiFetch } from './client'
 
+/** Starts a GitHub search for these filters, or reuses a fresh one; `force` fetches again. */
 export const startSearch = (filters: SearchFilters, force = false) =>
   apiFetch<SearchStatus>('/api/search', { method: 'POST', json: { ...filters, force } })
 

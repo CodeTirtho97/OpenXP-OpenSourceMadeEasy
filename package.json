@@ -8,12 +8,12 @@
     "start": "npm --prefix server start",
     "test": "npm --prefix server test && npm --prefix client test",
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
-    "ci:all": "npm ci && npm --prefix server ci && npm --prefix client ci"
+    "ci:all": "npm ci --include=dev && npm --prefix server ci --include=dev && npm --prefix client ci --include=dev"
   },
   "devDependencies": {
     "concurrently": "^9.2.5"
   },
   "engines": {
-    "node": ">=20.12"
+    "node": ">=20.19"
   }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight, Bookmark, ChartNoAxesColumn, Check, CircleX, Flag, GitMerge, GitPullRequest, Hand, History, ListChecks, MessageSquare, PenLine, Undo2, X, Zap, type LucideIcon } from 'lucide-react'
@@ -7,10 +7,10 @@ import { MANUAL_STATES, type Claim, type ClaimState } from '../../types/claims'
 import { TIER_LABEL, type Tier } from '../../types/scoring'
 import { cx } from '../../utils/cx'
 import { ago, duration } from '../../utils/format'
-import UpgradePrompt from '../UpgradePrompt'
+import UpgradePrompt from '../plans/UpgradePrompt'
 import { buttonClass } from '../ui/buttonClass'
 import LevelBadge from '../ui/LevelBadge'
-import { STEPS, STEP_INFO, current, daysSince, headline, raceLog, steps, type LogEntry, type LogKind, type StepDone } from './stages'
+import { STEPS, STEP_INFO, current, daysSince, headline, raceLog, steps, type LogEntry, type LogKind } from './stages'
 
 // ---- Stat plate: level | difficulty | XP, as one piece --------------------------------------------------
 
@@ -48,18 +48,6 @@ export function StatPlate({ claim, className, xp = true }: { claim: Claim; class
     </span>
   )
 }
-
-// ---- Step status words (shared with the lane) ---------------------------------------------------------
-
-const STATUS = {
-  proved: 'Proved on GitHub',
-  marked: 'Marked by you',
-  skipped: 'Not needed',
-  here: 'Up next',
-  todo: 'Not yet',
-}
-export const statusOf = (d: StepDone, here: boolean): keyof typeof STATUS => (d ? d.how : here ? 'here' : 'todo')
-export const STATUS_TEXT = (k: keyof typeof STATUS) => STATUS[k]
 
 // ---- The modal ----------------------------------------------------------------------------------------
 
@@ -184,8 +172,7 @@ export default function RaceDetails({ claim, onClose }: { claim: Claim; onClose:
   })
   const [tab, setTab] = useState<Tab>('next')
   const panel = useRef<HTMLDivElement>(null)
-  const close = useRef(onClose)
-  close.current = onClose
+  const onEscape = useEffectEvent(onClose) // always the latest onClose, without re-running the effect
 
   const done = steps(claim)
   const at = current(done)
@@ -207,7 +194,7 @@ export default function RaceDetails({ claim, onClose }: { claim: Claim; onClose:
     panel.current?.focus()
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onEscape()
     window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = overflow

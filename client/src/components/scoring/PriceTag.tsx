@@ -5,7 +5,7 @@ import { cx } from '../../utils/cx'
 import AutoplayStatus from '../ui/AutoplayStatus'
 import CountUp from '../ui/CountUp'
 import LevelBadge from '../ui/LevelBadge'
-import TierBadge from '../TierBadge'
+import TierBadge from './TierBadge'
 
 // Three example issues, from small to bigger; titles come from the config's example tasks
 const PICKS: { level: number; tier: Tier }[] = [

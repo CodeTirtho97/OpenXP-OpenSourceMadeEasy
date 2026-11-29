@@ -48,6 +48,7 @@ export function capText(code: string, scoring: LevelsResponse['scoring']): strin
 
 /** Star slider: a log scale so 10★ and 50,000★ are both easy to reach. */
 export const starsToSlider = (stars: number) => Math.round(Math.log10(Math.max(1, stars + 1)) * 20)
+/** Maps a 0–100 slider to a star count on a log scale, rounded to friendly numbers. */
 export const sliderToStars = (v: number) => {
   const raw = Math.round(10 ** (v / 20) - 1)
   // Round to friendly numbers

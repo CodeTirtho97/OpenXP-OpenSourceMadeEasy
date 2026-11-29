@@ -39,6 +39,7 @@ export function competitionScore(i: Pick<FitIssue, 'commentsCount' | 'claimComme
   return i.commentsCount + 2 * i.claimComments + 3 * i.linkedPrAttempts;
 }
 
+/** Reads a duration in hours as plain words ("under an hour", "5 hours", "3 days"). */
 export function humanizeHours(h: number): string {
   if (h < 1) return 'under an hour';
   if (h < 36) return `${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'}`;

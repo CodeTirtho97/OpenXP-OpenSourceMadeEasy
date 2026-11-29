@@ -3,7 +3,7 @@ import { ChevronDown, Hourglass, Mail, Send } from 'lucide-react'
 import type { PlanName } from '../../types/user'
 import { cx } from '../../utils/cx'
 import { fieldClass } from '../ui/fieldClass'
-import CopyButton from '../CopyButton'
+import CopyButton from '../ui/CopyButton'
 import { proRequestMail } from './proRequestMail'
 
 // What people might want Pro for (ticked items go into the email)

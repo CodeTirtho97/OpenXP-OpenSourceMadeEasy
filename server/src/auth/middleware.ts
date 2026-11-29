@@ -29,6 +29,7 @@ export function requireAuth(cfg: AppConfig): RequestHandler {
   };
 }
 
+/** 403 unless the signed-in player is an Admin (run after requireAuth, which sets req.plan). */
 export const requireAdmin: RequestHandler = (req, res, next) => {
   if (req.plan !== 'admin') return res.status(403).json({ code: 'FORBIDDEN', error: 'Admins only.' });
   next();

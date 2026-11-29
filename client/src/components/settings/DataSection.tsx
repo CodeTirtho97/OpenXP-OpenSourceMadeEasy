@@ -15,6 +15,9 @@ const STORED = [
   'Daily usage counts for plan limits',
 ]
 
+/** Roughly how many saved filters fit before the list starts to scroll */
+const SCROLL_HINT_AT = 6
+
 /** A download as a big tappable card: icon, name, what's inside. */
 function DownloadCard({ href, icon: Icon, title, note, locked }: { href: string; icon: typeof FileText; title: string; note: string; locked?: boolean }) {
   if (locked)
@@ -108,24 +111,32 @@ export default function DataSection({ meta, n }: { meta: SectionMeta; n: number 
             </Link>
           </p>
         ) : (
-          <ul className="divide-y divide-line rounded-2xl border border-line">
-            {list.map((p) => (
-              <li key={p.name} className="group flex items-center gap-3 px-4 py-2.5 text-sm">
-                <Link to={`/explore?${p.query}`} className="flex-1 truncate font-semibold hover:text-accent">
-                  {p.name}
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => remove.mutate(p.name)}
-                  disabled={remove.isPending}
-                  aria-label={`Delete saved filter ${p.name}`}
-                  className={buttonClass('ghost', 'sm', 'opacity-60 group-hover:opacity-100 hover:text-danger')}
-                >
-                  <Trash2 aria-hidden className="h-3.5 w-3.5" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          // Pro keeps up to 20 and Admin has no limit: the list scrolls in its own panel instead of stretching the page
+          <div className="overflow-hidden rounded-2xl border border-line">
+            <ul tabIndex={0} aria-label={`Saved filters: ${list.length}`} className="max-h-64 divide-y divide-line overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+              {list.map((p) => (
+                <li key={p.name} className="group flex items-center gap-3 px-4 py-2.5 text-sm">
+                  <Link to={`/explore?${p.query}`} className="flex-1 truncate font-semibold hover:text-accent">
+                    {p.name}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => remove.mutate(p.name)}
+                    disabled={remove.isPending}
+                    aria-label={`Delete saved filter ${p.name}`}
+                    className={buttonClass('ghost', 'sm', 'opacity-60 group-hover:opacity-100 hover:text-danger')}
+                  >
+                    <Trash2 aria-hidden className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {list.length > SCROLL_HINT_AT && (
+              <p className="border-t border-line px-4 py-2 font-mono text-[11px] text-muted">
+                {list.length} saved | scroll the list for more
+              </p>
+            )}
+          </div>
         )}
       </div>
     </Section>

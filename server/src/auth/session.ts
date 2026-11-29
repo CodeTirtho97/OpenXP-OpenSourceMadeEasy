@@ -31,6 +31,7 @@ export function createSessionStore(): Store {
   });
 }
 
+/** Session cookie handling (httpOnly, SameSite=Lax, Secure in production); skipped while the database is down. */
 export function sessionMiddleware(cfg: AppConfig, store: Store, { requireDbForStore }: { requireDbForStore: boolean }): RequestHandler {
   const handler = session({
     name: SESSION_COOKIE,

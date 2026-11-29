@@ -2,7 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { Bug, ChevronRight, DatabaseZap, Power, PowerOff, ShieldCheck, type LucideProps } from 'lucide-react'
 import type { Incident, IncidentKind } from '../../types/admin'
 import { cx } from '../../utils/cx'
-import { formatDuration, formatWhen } from './status'
+import { formatDuration, formatWhen } from './statusFormat'
 
 const KIND: Record<IncidentKind, { label: string; icon: ComponentType<LucideProps>; tone: string; soft: string }> = {
   error: { label: 'Error', icon: Bug, tone: 'text-danger', soft: 'bg-danger-soft' },
@@ -18,6 +18,9 @@ const FILTERS: { id: 'all' | 'problems' | IncidentKind; label: string; match: (k
   { id: 'start', label: 'Restarts', match: (k) => k === 'start' },
   { id: 'all', label: 'All', match: () => true },
 ]
+
+/** Roughly how many rows fit in the panel before it starts to scroll */
+const SCROLL_HINT_AT = 6
 
 function Row({ e }: { e: Incident }) {
   const k = KIND[e.kind]
@@ -110,11 +113,19 @@ export default function Incidents({ incidents }: { incidents: Incident[] }) {
           <p className="text-sm">{filter === 'start' ? 'No restarts recorded.' : 'Nothing to report. No errors or outages recorded.'}</p>
         </div>
       ) : (
-        <ul key={filter} className="mt-6 animate-fade-up divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-          {shown.map((e) => (
-            <Row key={e.id} e={e} />
-          ))}
-        </ul>
+        <div key={filter} className="mt-6 animate-fade-up overflow-hidden rounded-2xl border border-line bg-surface">
+          {/* Fixed-height panel: the list scrolls inside it instead of stretching the page */}
+          <ul tabIndex={0} aria-label={`${f.label}: ${shown.length} entries`} className="max-h-112 divide-y divide-line overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+            {shown.map((e) => (
+              <Row key={e.id} e={e} />
+            ))}
+          </ul>
+          {shown.length > SCROLL_HINT_AT && (
+            <p className="border-t border-line px-4 py-2 font-mono text-[11px] text-muted">
+              {shown.length} entries | scroll the list for older ones
+            </p>
+          )}
+        </div>
       )}
     </section>
   )

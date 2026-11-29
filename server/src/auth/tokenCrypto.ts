@@ -4,6 +4,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 // The version prefix lets us rotate keys later without breaking existing rows.
 const VERSION = 'v1';
 
+/** Encrypts a GitHub token with AES-256-GCM before it is stored (random IV, tamper-proof). */
 export function encryptToken(plain: string, key: Buffer): string {
   if (key.length !== 32) throw new Error('Token encryption key must be 32 bytes');
   const iv = randomBytes(12);
