@@ -42,7 +42,7 @@ function entry(kind: DocsLinkKind, key: string, docs: TechDocs[string]): DocsLin
 }
 
 /**
- * Where to read before contributing (plan §12.1), in order: the repo's CONTRIBUTING guide, its README and
+ * Where to read before contributing, in order: the repo's CONTRIBUTING guide, its README and
  * docs/ folder, official docs for its top 3 languages (by size), then docs for the tech it uses.
  */
 export function docsLinksFor(repo: DocsRepo, docs: TechDocs = defaultTechDocs): DocsLink[] {

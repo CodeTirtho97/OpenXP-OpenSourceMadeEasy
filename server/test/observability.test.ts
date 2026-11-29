@@ -86,7 +86,7 @@ describe('health', () => {
   });
 });
 
-describe('no secrets in responses (plan §13.7 hardening)', () => {
+describe('no secrets in responses', () => {
   it('never returns tokens from /api/me, /api/admin/users or PATCH /api/me', async () => {
     const { app } = testApp();
     const admin = await signIn(app, server, { id: ADMIN_GITHUB_ID, login: 'the-admin' });

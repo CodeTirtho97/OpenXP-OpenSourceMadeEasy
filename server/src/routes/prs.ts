@@ -40,7 +40,7 @@ const patchSchema = z
 export function prsRouter(deps: PrsDeps): Router {
   const router = Router();
 
-  /** The user's pull requests, merged first, with the points breakdown (plan §11.6 tracker). */
+  /** The user's pull requests, merged first, with the points breakdown. */
   router.get('/prs', async (req, res) => {
     const prs = await PullRequest.find({ userId: req.user!._id }).sort({ mergedAt: -1, updatedAt: -1 }).lean();
     res.json({
@@ -117,7 +117,7 @@ export function prsRouter(deps: PrsDeps): Router {
     }
   });
 
-  /** Resume export (plan §13.3). LaTeX is a Pro format. */
+  /** Resume export. LaTeX is a Pro format. */
   router.get('/export/resume.:format', async (req, res) => {
     const format = req.params.format;
     if (format !== 'md' && format !== 'tex') return res.status(404).json({ code: 'NOT_FOUND', error: 'Use resume.md or resume.tex' });
@@ -130,7 +130,7 @@ export function prsRouter(deps: PrsDeps): Router {
       .send(format === 'md' ? toMarkdown(entries) : toLatex(entries));
   });
 
-  /** GSoC beginner meter (plan §13.4): cached 24h; a refresh uses one of today's meter refreshes. */
+  /** GSoC beginner meter: cached 24h; a refresh uses one of today's meter refreshes. */
   router.get('/gsoc-meter', async (req, res) => {
     const user = req.user!;
     const cache = user.gsocCache?.fetchedAt ? { count: user.gsocCache.count ?? 0, fetchedAt: user.gsocCache.fetchedAt } : null;
@@ -150,7 +150,7 @@ export function prsRouter(deps: PrsDeps): Router {
     }
   });
 
-  /** Streak heatmap data (plan §13.5). */
+  /** Streak heatmap data. */
   router.get('/progress', async (req, res) => {
     res.json(await progressStats(req.user!._id));
   });

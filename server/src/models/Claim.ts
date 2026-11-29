@@ -13,7 +13,7 @@ const claimSchema = new Schema(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     issueId: { type: Schema.Types.ObjectId, ref: 'Issue', required: true },
     state: { type: String, enum: CLAIM_STATES, required: true },
-    // Copied at claim time; never changes, even if the issue is reclassified (plan §10.2)
+    // Copied at claim time; never changes, even if the issue is reclassified
     locked: {
       type: new Schema({ level: Number, tier: String, basePoints: Number, userLevel: Number }, { _id: false }),
       required: true,

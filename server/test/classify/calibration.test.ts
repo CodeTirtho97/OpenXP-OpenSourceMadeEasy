@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { classifyIssue } from '../../src/classify/index.js';
 import { levelsConfig } from '../../src/config/index.js';
 
-// Real issues saved by `npm run calibrate` (plan §9.5). These tests guard the *shape* of the
+// Real issues saved by `npm run calibrate`. These tests guard the *shape* of the
 // classification, so later tuning of classifier.json can't silently break the easy or hard ends.
 interface Sample {
   repo: { fullName: string; stars: number; contributorsCount: number | null };

@@ -91,7 +91,7 @@ function Chips({ title, facets, selected, onToggle, nameOf }: { title: string; f
 }
 
 /**
- * The deeper filters (plan §11.2–11.3), in two columns: the issue, and the repo. Difficulty, kind of work and the sort
+ * The deeper filters, in two columns: the issue, and the repo. Difficulty, kind of work and the sort
  * live in the results bar, and languages, size and topics in the search panel, so none of them repeat here.
  * Everything is stored in the URL and applies to the list at once.
  */

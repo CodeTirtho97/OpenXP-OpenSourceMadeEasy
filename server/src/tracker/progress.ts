@@ -13,7 +13,7 @@ export type MeterColour = 'green' | 'amber' | 'red';
 export const meterColour = (count: number): MeterColour => (count < 7 ? 'green' : count < GSOC_THRESHOLD ? 'amber' : 'red');
 
 /**
- * GSoC beginner meter (plan §13.4): PRs + issues the user opened in repos they don't own.
+ * GSoC beginner meter: PRs + issues the user opened in repos they don't own.
  * Two cheap searches (only the total counts are read).
  */
 export async function countOpenSourceContributions(gh: GitHubClient, login: string): Promise<number> {
@@ -39,7 +39,7 @@ export async function saveGsoc(userId: Types.ObjectId, count: number, now = new 
   return { count, fetchedAt: now };
 }
 
-/** Merged PRs per day for the last year, plus day and week streaks (plan §13.5). */
+/** Merged PRs per day for the last year, plus day and week streaks. */
 export async function progressStats(userId: Types.ObjectId, now = new Date()) {
   const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - 364 * DAY);
   const prs = await PullRequest.find({ userId, mergedAt: { $gte: from } }).select('mergedAt pointsAwarded').lean();

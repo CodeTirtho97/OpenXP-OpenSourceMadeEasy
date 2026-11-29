@@ -5,14 +5,14 @@ import { requireDb } from '../middleware/requireDb.js';
 import { Repo } from '../models/Repo.js';
 import { docsLinksFor } from '../resources/docsLinks.js';
 
-/** Public and read-only: the learning hub's content (plan §12.2). */
+/** Public and read-only: the learning hub's content. */
 export const resourcesRouter = Router();
 
 resourcesRouter.get('/resources', (_req, res) => {
   res.json({ learning: learningResources, programs, templates });
 });
 
-/** Where to read before contributing to a repo (plan §12.1). */
+/** Where to read before contributing to a repo. */
 export const repoDocsRouter = Router();
 
 repoDocsRouter.get('/:id/docs', requireDb, async (req, res) => {

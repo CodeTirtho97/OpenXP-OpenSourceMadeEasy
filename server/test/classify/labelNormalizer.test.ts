@@ -9,7 +9,7 @@ describe('normalizeLabels', () => {
     [['size/XS'], ['size-xs']],
     [['kind/feature'], ['enhancement']],
     [['random-label'], []],
-  ])('%j → %j (plan §9.1 table)', (raw, expected) => {
+  ])('%j → %j', (raw, expected) => {
     expect(normalizeLabels(raw)).toEqual(expected);
   });
 

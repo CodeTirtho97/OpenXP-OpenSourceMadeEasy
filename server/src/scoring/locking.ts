@@ -22,7 +22,7 @@ export interface ResolveInput {
 }
 
 /**
- * Which locked values score a merged PR (plan §10.4): the claim's, else the closed issue's, else a
+ * Which locked values score a merged PR: the claim's, else the closed issue's, else a
  * fallback of the user's own level at EASY marked `unclassified`.
  */
 export function resolveLocked(

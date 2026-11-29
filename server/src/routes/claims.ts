@@ -13,7 +13,7 @@ function sendClaimError(res: Response, err: unknown) {
   res.status(err.status).json({ code: err.code, error: err.message, ...err.extra });
 }
 
-/** The user's claims (plan §13.1). Every route only ever sees the caller's own claims. */
+/** The user's claims. Every route only ever sees the caller's own claims. */
 export const claimsRouter = Router();
 
 claimsRouter.get('/', async (req, res) => {

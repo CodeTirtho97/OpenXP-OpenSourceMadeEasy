@@ -15,7 +15,7 @@ describe('lockForClaim', () => {
   });
 });
 
-describe('resolveLocked (plan §10.4)', () => {
+describe('resolveLocked', () => {
   const claimLocked = { level: 3, tier: 'HARD' as const, basePoints: 120, userLevel: 3 };
 
   it("uses the claim's locked values when there is a claim, even if the issue changed", () => {

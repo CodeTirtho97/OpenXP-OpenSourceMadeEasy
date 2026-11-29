@@ -87,7 +87,7 @@ export function createApp(opts: AppOptions): express.Express {
   const github = createClientFactory(config.tokenKey, opts.github);
   const log = opts.log ?? ((m: string) => console.info(m));
 
-  // After sign-in: sync PRs in the background if the last sync is older than 6 hours (free; plan §13.2)
+  // After sign-in: sync PRs in the background if the last sync is older than 6 hours (free)
   const onSignIn = async (userId: string) => {
     if (opts.autoSyncOnSignIn === false) return;
     const user = await User.findById(userId);

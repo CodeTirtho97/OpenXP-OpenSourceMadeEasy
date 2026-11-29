@@ -9,7 +9,7 @@ import { minPointsFor } from '../scoring/levels.js';
 import { competitionScore, effectivePoints, fitScore } from '../suggest/fit.js';
 import { allowedLevels, buildBaseFilter, buildFeedFilter, hasViewFilters, type FeedParams, type SortKey } from './feedQuery.js';
 
-/** At most this many matches are scored and sorted in memory per request (plan §11.1). */
+/** At most this many matches are scored and sorted in memory per request. */
 export const FEED_CANDIDATE_CAP = 500;
 const FACET_SCAN_CAP = 2000;
 
@@ -88,7 +88,7 @@ export async function getFeed(
   const empty = { issues: [], total: 0, page: p.page, size: p.size, userLevel, truncated: false, widenSuggestions: [] as WidenSuggestion[], facets: { labels: [], licenses: [], tech: [], languages: [] } };
   if (repoIds.length === 0) return empty;
 
-  // Issues the user already tracks are hidden by default (plan §11.1), or shown with their claim state
+  // Issues the user already tracks are hidden by default, or shown with their claim state
   const claimed = await claimedIssueStates(user._id);
   const claimedIds = [...claimed.keys()].map((id) => new Types.ObjectId(id));
   const excludeIssueIds = [...(opts.excludeIssueIds ?? []), ...(p.showClaimed ? [] : claimedIds)];
@@ -184,7 +184,7 @@ export function decorateRow(r: Row, userLevel: number, prefs: Prefs, showEasier 
   };
 }
 
-/** The feed's card shape (plan §11.6). */
+/** The feed's card shape. */
 export function toFeedIssue(r: Row) {
   const repo = r.repo ?? {};
   return {

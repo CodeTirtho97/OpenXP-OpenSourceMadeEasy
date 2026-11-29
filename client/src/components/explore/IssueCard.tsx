@@ -84,7 +84,7 @@ const replyTone = (h: number): Tone => (h <= 48 ? 'success' : h <= 168 ? 'warn' 
 const healthTone = (h: number | null) => (h == null ? 'text-muted' : h >= 70 ? 'text-success' : h >= 40 ? 'text-warn' : 'text-danger')
 
 /**
- * One issue in the feed (plan §11.6), kept short like a search result: repo, title, level and XP, difficulty, language
+ * One issue in the feed, kept short like a search result: repo, title, level and XP, difficulty, language
  * and tech, why it fits, and one plain line of signals. A few clear facts more are behind "Details".
  * Opening it re-checks the issue live on GitHub. `claimsFull` disables Claim when every claim slot is in use.
  */

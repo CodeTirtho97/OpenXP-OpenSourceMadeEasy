@@ -17,7 +17,7 @@ const TEXT = { green: 'text-success', amber: 'text-warn', red: 'text-danger' }
 const SHADES = ['bg-heat-0', 'bg-heat-1', 'bg-heat-2', 'bg-heat-3']
 const shade = (count: number) => SHADES[Math.min(count, 3)]
 
-/** GSoC beginner meter (plan §13.4). */
+/** GSoC beginner meter. */
 export function GsocMeterCard() {
   const queryClient = useQueryClient()
   const meter = useQuery({ queryKey: ['gsoc'], queryFn: () => fetchGsocMeter(false), retry: false, staleTime: 60 * 60_000 })
@@ -116,7 +116,7 @@ function DayTip({ hover, today }: { hover: HoverDay; today: string }) {
   )
 }
 
-/** Contribution heatmap and streaks from merged PRs (plan §13.5). */
+/** Contribution heatmap and streaks from merged PRs. */
 export function HeatmapCard({ refetchInterval }: { refetchInterval?: number }) {
   const { data, isError } = useQuery({ queryKey: ['progress'], queryFn: fetchProgress, staleTime: 60_000, refetchInterval })
   const now = useNow()

@@ -47,7 +47,7 @@ export function humanizeHours(h: number): string {
   return `${d} day${d === 1 ? '' : 's'}`;
 }
 
-/** How well an issue suits this user, 0–1 (plan §11.4), with up to 3 short reasons. */
+/** How well an issue suits this user, 0–1, with up to 3 short reasons. */
 export function fitScore(issue: FitIssue, ctx: { userLevel: number; prefs: string[]; tech?: string[]; work?: string[] }): FitResult {
   const prefs = ctx.prefs.map((p) => p.toLowerCase());
   const primary = issue.repo?.primaryLanguage ?? '';

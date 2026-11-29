@@ -1,5 +1,5 @@
 /**
- * Dev-only calibration for the classifier (plan §9.5). Not part of CI.
+ * Dev-only calibration for the classifier. Not part of CI.
  *
  *   npm run calibrate             fetch ~250 real issues from GitHub (needs GITHUB_TOKEN), save them
  *                                 to test/fixtures/calibration/issues.json, then print the report

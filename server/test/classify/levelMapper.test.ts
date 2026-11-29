@@ -5,7 +5,7 @@ import { mapLevel } from '../../src/classify/levelMapper.js';
 const real = { isPractice: false };
 const practice = { isPractice: true };
 
-describe('mapLevel: required cases (plan §9.3)', () => {
+describe('mapLevel: required cases', () => {
   it.each([
     ['C=0, docs label', 0, ['docs'], real, 1, 'EASY', 'AUTO', 10],
     ['C=0, bug label (the very easiest slot may be L1 for any issue)', 0, ['bug'], real, 1, 'EASY', 'AUTO', 10],

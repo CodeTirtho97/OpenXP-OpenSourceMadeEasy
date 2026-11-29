@@ -8,7 +8,7 @@ export interface ResumeEntry {
   verified: boolean;
 }
 
-/** Merged PRs (newest first) as resume entries; only the caller's own (plan §13.3). */
+/** Merged PRs (newest first) as resume entries; only the caller's own. */
 export async function resumeEntries(userId: Types.ObjectId): Promise<ResumeEntry[]> {
   const prs = await PullRequest.find({ userId, state: 'MERGED' }).sort({ mergedAt: -1 }).lean();
   return prs.map((p) => ({

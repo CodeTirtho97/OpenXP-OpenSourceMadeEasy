@@ -9,7 +9,7 @@ import { User } from '../../src/models/User.js';
 import { docsLinksFor } from '../../src/resources/docsLinks.js';
 import { onUnhandled, signIn, startDb, testApp } from '../helpers.js';
 
-describe('docsLinksFor (plan §12.1)', () => {
+describe('docsLinksFor', () => {
   const expressRepo = {
     fullName: 'acme/api',
     defaultBranch: 'main',

@@ -1,6 +1,6 @@
 import { Schema, model } from 'mongoose';
 
-/** One document per user per UTC day; counts the metered actions (plan quotas, §7A A.12). */
+/** One document per user per UTC day; counts the metered actions (plan quotas). */
 const usageSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
   day: { type: String, required: true }, // YYYY-MM-DD (UTC)

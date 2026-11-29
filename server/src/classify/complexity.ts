@@ -13,7 +13,7 @@ export interface ComplexityRepo {
 }
 
 // JS ("at fn (file.js:1:5)"), Java ("at a.b.C.m(C.java:42)") and Python tracebacks.
-// (The plan's first draft required "(" right after the name, which missed JS traces.)
+// (Requiring "(" right after the name would miss JS traces.)
 const STACK_TRACE = /\bat\s+[^\n(]+\([^)\n]*:\d+(?::\d+)?\)|Traceback \(most recent/;
 const FILE_PATH = /[\w\-/]+\.(?:js|ts|tsx|jsx|py|java|go|rs|kt|rb|php|cs|cpp|c|h)\b/g;
 

@@ -14,7 +14,7 @@ import { KeyedMutex } from '../util/keyedMutex.js';
 const DAY = 24 * 3600 * 1000;
 const SEARCH_PAGES = 3; // up to 300 PRs per sync (first sync = all time)
 const PARALLEL = 4;
-/** A PR is docs-only when every changed file is documentation (plan §10.3). */
+/** A PR is docs-only when every changed file is documentation. */
 const DOCS_FILE = /(\.md|\.mdx|\.rst|\.txt|\.adoc)$|^docs\//i;
 // "Fixes #12", "closes owner/repo#12", "resolved #12"
 const CLOSING_REF = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+(?:([\w.-]+\/[\w.-]+))?#(\d+)/gi;
@@ -87,7 +87,7 @@ export interface SyncUser {
 const perUser = new KeyedMutex();
 
 /**
- * Finds the user's PRs on GitHub, updates their claims, and awards XP for new merges (plan §13.2).
+ * Finds the user's PRs on GitHub, updates their claims, and awards XP for new merges.
  * Sources: PRs updated since the last sync (all time on the first), plus every PR we know is still open.
  * One sync per user at a time; awarding is idempotent anyway.
  */
@@ -191,7 +191,7 @@ async function doSync(user: SyncUser, gh: GitHubClient, opts: { now?: Date; star
   return { checked: keys.size, merged, claimsUpdated, totalPoints: after?.totalPoints ?? 0, level: after?.level ?? 1 };
 }
 
-/** Scores one merged PR: by its claim, else by the issue it closes (if we know it), else unclassified (plan §10.4). */
+/** Scores one merged PR: by its claim, else by the issue it closes (if we know it), else unclassified. */
 export async function awardMerged(pr: InstanceType<typeof PullRequest>, user: { _id: Types.ObjectId; level: number }, practiceRepos: string[], chosenTier?: Tier) {
   const claim = pr.claimId ? await Claim.findOne({ _id: pr.claimId, userId: user._id }).lean() : null;
   let issue = null;

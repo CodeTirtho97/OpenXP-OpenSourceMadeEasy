@@ -13,7 +13,7 @@ export interface PointsHistory {
   mergedInRepo(repoFullName: string): number;
 }
 
-/** Copied at claim time and never changed afterwards (plan §10.2). */
+/** Copied at claim time and never changed afterwards. */
 export interface LockedPoints {
   level: number;
   tier: Tier;

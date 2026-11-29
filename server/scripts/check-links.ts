@@ -1,5 +1,5 @@
 /**
- * Checks every external URL in the config files (plan §12.4). Not part of `npm test` or CI:
+ * Checks every external URL in the config files. Not part of `npm test` or CI:
  * the internet is flaky, and a dead link should be fixed by a human.
  *
  *   npm run check-links

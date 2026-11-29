@@ -10,6 +10,8 @@ coverage/
 
 # Logs & runtime data
 *.log
+logs/
+*.local
 backups/
 
 # Local planning notes

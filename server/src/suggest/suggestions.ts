@@ -64,7 +64,7 @@ function pickDistinct(rows: Row[], n: number, taken = new Set<string>()): Row[] 
   return out;
 }
 
-/** Top 3 for this user across every cached search (plan §11.5). Prefers their languages. */
+/** Top 3 for this user across every cached search. Prefers their languages. */
 async function top3(user: SuggestionUser, claimed: Types.ObjectId[]) {
   const base = claimableFilter(user.level, claimed);
   const prefs = user.preferredLangs;
@@ -152,7 +152,7 @@ async function weekly(user: SuggestionUser, now: Date) {
   return { goal: user.weeklyGoal, mergedThisWeek, weekStartsAt: start };
 }
 
-/** Everything the dashboard suggests (plan §11.5). Computed on request; no background job. */
+/** Everything the dashboard suggests. Computed on request; no background job. */
 export async function getSuggestions(user: SuggestionUser, now: Date = new Date()) {
   // Never suggest something the user already claimed or saved
   const claimed = (await Claim.find({ userId: user._id }).select('issueId').lean()).map((c) => c.issueId);

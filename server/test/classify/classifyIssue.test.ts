@@ -34,7 +34,7 @@ describe('classifyIssue (pipeline)', () => {
     expect([r.level, r.tier]).toEqual([1, 'EASY']);
   });
 
-  it('classifies 1,000 issues in under a second (plan §9 acceptance)', () => {
+  it('classifies 1,000 issues in under a second', () => {
     const labelsPool = [['bug'], ['docs'], ['enhancement', 'help wanted'], [], ['good first issue'], ['performance']];
     const issues = Array.from({ length: 1000 }, (_, i) => ({
       rawLabels: labelsPool[i % labelsPool.length],

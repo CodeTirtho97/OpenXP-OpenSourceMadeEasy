@@ -12,7 +12,7 @@ const STEPS = [
 ] as const
 
 /**
- * First-run checklist (plan §13.7), styled as the tutorial quest: three nodes on a track that fills as steps are done.
+ * First-run checklist, styled as the tutorial quest: three nodes on a track that fills as steps are done.
  * Steps tick off live as they're completed on other pages. Shown until done or dismissed.
  */
 export default function Welcome({ me }: { me: Me }) {

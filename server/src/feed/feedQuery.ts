@@ -16,7 +16,7 @@ const bool = z
   .transform((v) => (v === undefined ? undefined : v === true || v === 'true' || v === '1'));
 const num = (min: number, max: number) => z.coerce.number().min(min).max(max).optional();
 
-/** Every view filter (plan §11.2). Changing these never calls GitHub. */
+/** Every view filter. Changing these never calls GitHub. */
 export const feedParamsSchema = z.object({
   searchKey: z.string().min(1),
   sort: z.enum(SORTS).default('recommended'),
@@ -53,7 +53,7 @@ export type FeedParams = z.infer<typeof feedParamsSchema>;
 
 const DAY = 24 * 3600 * 1000;
 
-/** Which levels a user may see (plan §11.1). */
+/** Which levels a user may see. */
 export function allowedLevels(userLevel: number, showEasier: boolean, maxLevel = levelsConfig.levels.length) {
   const own = [userLevel];
   const easier = showEasier ? Array.from({ length: userLevel - 1 }, (_, i) => i + 1) : [];

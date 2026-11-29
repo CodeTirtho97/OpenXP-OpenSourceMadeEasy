@@ -141,7 +141,7 @@ describe('PATCH /api/claims/:id', () => {
   });
 });
 
-describe('isolation (plan §13.1)', () => {
+describe('isolation', () => {
   it("another user's claim is 404 on GET, PATCH and DELETE, and never listed", async () => {
     const id = (await claim(a, await seed({ level: 3 }))).body.id;
     expect((await b.get(`/api/claims/${id}`)).status).toBe(404);

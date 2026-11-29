@@ -37,7 +37,7 @@ export async function recomputeTotals(userId: Types.ObjectId): Promise<{ totalPo
 }
 
 /**
- * Scores a merged PR exactly once (plan §10.5): a conditional write (`awardedAt` still empty) makes it
+ * Scores a merged PR exactly once: a conditional write (`awardedAt` still empty) makes it
  * idempotent even if two syncs race, and a PR that legitimately scores 0 is still marked as awarded.
  */
 export async function awardPullRequest(input: AwardInput): Promise<AwardResult> {
@@ -86,7 +86,7 @@ export async function awardPullRequest(input: AwardInput): Promise<AwardResult> 
 }
 
 /**
- * The user picks the tier of an unclassified PR (plan §10.4): allowed once, then locked. Re-scores the PR
+ * The user picks the tier of an unclassified PR: allowed once, then locked. Re-scores the PR
  * against the PRs merged before it and recomputes the user's totals.
  */
 export async function rescoreWithTier(

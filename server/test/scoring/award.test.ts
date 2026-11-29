@@ -73,7 +73,7 @@ describe('awardPullRequest', () => {
     expect((await totals()).totalPoints).toBe(45);
   });
 
-  it('credits the user once when the same PR is awarded in parallel (plan §10.5)', async () => {
+  it('credits the user once when the same PR is awarded in parallel', async () => {
     const pr = await addPr();
     const results = await Promise.all(
       Array.from({ length: 8 }, () => awardPullRequest({ prId: pr._id, locked: lock(1, 'MEDIUM', 20), repo: repo() })),

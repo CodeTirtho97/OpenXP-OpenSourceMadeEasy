@@ -17,7 +17,7 @@ describe('feedParamsSchema', () => {
   });
 });
 
-describe('allowedLevels (plan §11.1)', () => {
+describe('allowedLevels', () => {
   it('own level + next level EASY (locked)', () => {
     expect(allowedLevels(3, false)).toEqual({ own: [3], easier: [], nextEasy: 4, nextEasyLocked: true });
   });

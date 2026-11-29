@@ -22,7 +22,7 @@ export async function databaseSize(): Promise<DatabaseSize | null> {
   return { usedMb, pct: Math.round((usedMb / FREE_TIER_MB) * 100), counts: Object.fromEntries(entries) as DatabaseSize['counts'] };
 }
 
-/** Logs how much of the Atlas free tier (512 MB) is used, and the biggest collections (plan §13.7). */
+/** Logs how much of the Atlas free tier (512 MB) is used, and the biggest collections. */
 export async function logDatabaseSize(log: (msg: string) => void = console.info): Promise<void> {
   const size = await databaseSize();
   if (!size) return;

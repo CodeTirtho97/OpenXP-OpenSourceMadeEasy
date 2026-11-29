@@ -118,7 +118,7 @@ function Item({ icon: I, children }: { icon: Icon; children: ReactNode }) {
 
 /* ---------- Privacy ---------- */
 
-/** Plain-language privacy page (plan §13.7). */
+/** Plain-language privacy page. */
 export function Privacy() {
   const sections: Section[] = [
     {
@@ -201,7 +201,7 @@ export function Privacy() {
 
 /* ---------- Terms ---------- */
 
-/** Plain-language terms (plan §13.7). */
+/** Plain-language terms. */
 export function Terms() {
   const rules: { title: string; text: ReactNode }[] = [
     { title: 'Free and as is', text: 'OpenXP is a free tool, provided as is. It may have bugs or be unavailable at times.' },

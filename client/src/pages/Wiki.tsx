@@ -114,7 +114,7 @@ function Toolkit({ items }: { items: LearningResource[] }) {
   )
 }
 
-/** The Wiki (plan §12): four short chapters from zero to a first merged PR, plus programs. Public; signing in adds the personal parts. */
+/** The Wiki: four short chapters from zero to a first merged PR, plus programs. Public; signing in adds the personal parts. */
 export default function Wiki() {
   const { me } = useMe()
   const { data, isPending, error } = useQuery({ queryKey: ['resources'], queryFn: fetchResources, staleTime: Infinity })

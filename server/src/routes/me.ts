@@ -47,7 +47,7 @@ export function publicUser(req: Request) {
   };
 }
 
-/** First-run welcome checklist (plan §13.7): pick languages → run a first search → claim a starter issue. */
+/** First-run welcome checklist: pick languages → run a first search → claim a starter issue. */
 async function onboarding(req: Request) {
   const u = req.user!;
   const claimed = Boolean(await Claim.exists({ userId: u._id }));
@@ -120,7 +120,7 @@ export function meRouter(cfg: AppConfig, store: Store): Router {
         /* best effort: the user can also revoke it in GitHub settings */
       }
     }
-    // Every per-user collection (plan §7A A.14)
+    // Every per-user collection
     await Promise.all([
       PullRequest.deleteMany({ userId: user._id }),
       UsageCounter.deleteMany({ userId: user._id }),

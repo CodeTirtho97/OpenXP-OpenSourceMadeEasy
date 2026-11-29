@@ -35,7 +35,7 @@ function input(s: Scenario): PointsInput {
 }
 const points = (s: Scenario) => calculatePoints(input(s)).points;
 
-describe('calculatePoints: required scenarios (plan §10.3)', () => {
+describe('calculatePoints: required scenarios', () => {
   it.each<[string, Scenario, number]>([
     ['1  PR not merged', { merged: false, userLevel: 3, issueLevel: 3, tier: 'MEDIUM', basePoints: 80, stars: 8000 }, 0],
     ['2  L1, first practice-repo PR', { practice: true, userLevel: 1, issueLevel: 1, tier: 'EASY', basePoints: 10, stars: 5, practiceScored: 0 }, 10],

@@ -11,7 +11,7 @@ const issue = (over: Partial<FitIssue> = {}, repo: FitIssue['repo'] = {}): FitIs
   ...over,
 });
 
-describe('fitScore (plan §11.4)', () => {
+describe('fitScore', () => {
   it('is 1.0 for a perfect match', () => {
     expect(fitScore(issue(), { userLevel: 3, prefs: ['java'] }).fit).toBe(1);
   });

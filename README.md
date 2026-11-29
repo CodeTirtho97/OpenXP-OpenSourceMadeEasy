@@ -4,418 +4,277 @@
 
 **Open Source. Made Fun.**
 
-A guided path from your first pull request to regular open-source contributions.
+Find open-source issues that fit your level, get your pull requests merged,<br />
+earn XP and unlock the next level.
 
+<a href="https://openxp-opensourcemadeeasy.onrender.com"><strong>Launch OpenXP →</strong></a>
+
+<br />
+
+[![Live](https://img.shields.io/badge/Live-openxp-46E3B7?logo=render&logoColor=white)](https://openxp-opensourcemadeeasy.onrender.com)
 [![CI](https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy/actions/workflows/ci.yml/badge.svg)](https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A520.19-339933?logo=nodedotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+
+<br />
 
 <img src="docs/screenshots/hero.gif" alt="OpenXP in action" width="900" />
+
+<br />
+<br />
+
+**[Why OpenXP](#why-openxp)** | **[How It Works](#how-it-works)** | **[What You Can Do](#what-you-can-do)** | **[Levels & XP](#levels--xp)** | **[Plans](#plans)** | **[Under the Hood](#under-the-hood)** | **[Privacy](#privacy--safety)** | **[FAQ](#faq)**
 
 </div>
 
 ---
 
-## Table of Contents
+## Why OpenXP
 
-- [Overview](#overview)
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Configuration](#configuration)
-- [Available Scripts](#available-scripts)
-- [Testing](#testing)
-- [Scoring Model](#scoring-model)
-- [Plans](#plans)
-- [Deployment](#deployment)
-- [Operations](#operations)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
+Making a first open-source contribution is harder than it should be. Most "good first issues" are already
+taken, many repositories are inactive, and it is hard to tell which tasks match your skills.
+
+OpenXP solves this. It searches GitHub for **open, unassigned issues**, rates each one by level and
+difficulty, and shows whether the project is healthy and how many people are already competing for it.
+You pick a task, follow it through to a merged pull request, and every merge earns XP that moves you up
+seven levels, from **Rookie** to **Expert**.
+
+It is built for students and developers making their first real contributions, and for anyone preparing
+for programs such as **Google Summer of Code**, **GSSoC** and **C4GT**.
 
 ---
 
-## Overview
+## How It Works
 
-OpenXP helps newcomers find open, unassigned GitHub issues that match their skill level, judge whether a
-repository is healthy and actively maintained, and track their work through to a merged pull request. Every
-merged contribution earns experience points (XP), moving the contributor through seven levels, from
-**Rookie** to **Expert**.
-
-Users sign in with GitHub. OpenXP is **strictly read-only toward GitHub**: it never comments, opens pull
-requests, stars repositories or assigns issues on a user's behalf.
-
----
-
-## Features
-
-| Area | What it does |
-|---|---|
-| **Explore** | Searches GitHub by language, stars and topic. Every issue is rated with a level (L1–L7), a difficulty (Easy / Medium / Hard) and an XP value, alongside repository health (activity, maintainer response time, merge rate, community files) and competition (contributors asking for the issue, open PRs). Includes filters, eight sort orders and saved presets. |
-| **Dashboard** | Current level and progress, weekly goal, a starter path for beginners, a "Next up" suggestion after each merge, top picks, a contribution heatmap and a GSoC readiness meter. |
-| **Tracker** | Claim or save issues and follow them from first comment to merged PR. PR sync detects merges and awards XP automatically, exactly once. |
-| **Wiki** | Four chapters covering open-source fundamentals; a Git, GitHub and command-line toolkit; practice and issue discovery; and communication. Includes copyable message templates, contribution programs (GSoC, GSSoC, C4GT) and a per-repository documentation panel. |
-| **Resume export** | Turns merged PRs into ready-made resume lines in Markdown or LaTeX, free on every plan. |
-| **Admin control center** | System health checks, daily metrics, a year-long daily log, incident history, storage management and plan management. |
-| **Accessibility & theming** | Dark, light and system themes, plus a "calmer animations" mode. |
+| | Step | What happens |
+|:---:|---|---|
+| **1** | **Sign in with GitHub** | One click. OpenXP only reads your GitHub profile and never acts on GitHub for you. |
+| **2** | **Set up your profile** | Pick your languages, and optionally the frameworks and kinds of work you enjoy, so matches fit your stack. |
+| **3** | **Find an issue** | Run a search and get live issues sorted for your level, each with its XP value and project health. |
+| **4** | **Claim it** | Claiming locks in the issue's level and XP, so they never change while you work on it. |
+| **5** | **Contribute** | Ask the maintainers, get the go-ahead, open a pull request and respond to review. OpenXP checks each step on GitHub for you. |
+| **6** | **Merge and level up** | When your pull request is merged, XP is awarded automatically and your progress updates. |
 
 ---
 
-## Screenshots
+## What You Can Do
 
-
-### Explore: find issues that match your level
+### Explore: find your next merge
 
 <img src="docs/screenshots/explore.png" alt="Explore page with rated issues and repository health" width="900" />
 
-### Dashboard: track your progress
+- Search live GitHub issues by **language**, **repository size** and **topic**.
+- See every issue's **level (L1–L7)**, **difficulty (Easy, Medium, Hard)** and the **XP** it pays.
+- Judge each project at a glance: recent activity, how quickly maintainers reply, how often pull requests
+  get merged, and whether it has contributing guidelines.
+- Spot **competition** early: how many people have asked for the issue and how many pull requests are open.
+- Filter and sort results eight ways, and save filters you use often.
+- Open the project's documentation panel to read the right guides before you start.
+
+### Dashboard: your progress at a glance
 
 <img src="docs/screenshots/dashboard.png" alt="Dashboard with level progress and suggestions" width="900" />
 
-### Tracker: from claim to merged PR
+- Your **player card**: level, XP, merged pull requests, repositories and streak.
+- A **weekly goal** you choose, from *Casual* to *Grinder*, tracked day by day.
+- A **starter path** for beginners, a **"Next up"** suggestion after every merge, and your **top 3 matches**.
+- A **contribution heatmap** with streaks, and a **GSoC beginner meter**.
+
+### Tracker: from claim to merged pull request
 
 <img src="docs/screenshots/tracker.png" alt="Tracker with claimed issues and merged pull requests" width="900" />
 
----
+- Follow every claimed issue along a clear path: **Saved → Asked → Go-ahead → PR open → Review → Merged**.
+- Each step is **checked on GitHub automatically**. For anything GitHub can't see, like a "yes" on
+  Discord, you can mark the step yourself.
+- **Sync** collects your merges and awards XP, exactly once per pull request.
+- See what's still in progress, what's finished and what you've retired, with a trophy shelf of your merges.
+- **Export your merged pull requests as resume lines** in Markdown or LaTeX.
 
-## Tech Stack
+### Wiki: learn as you go
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 19, React Router 7, TanStack Query 5, Tailwind CSS 4, Vite 8, Lucide icons |
-| **Backend** | Node.js, Express 5, Mongoose 9, Octokit (GitHub REST + GraphQL), Zod |
-| **Database** | MongoDB (Atlas in production) with `connect-mongo` session storage |
-| **Security** | GitHub OAuth, Helmet, CSRF origin checks, `express-rate-limit`, encrypted OAuth tokens at rest |
-| **Testing** | Vitest, Supertest, React Testing Library, MSW, `mongodb-memory-server` |
-| **Tooling** | TypeScript, oxlint, GitHub Actions, Render Blueprint |
+- Four short chapters: understanding open source; a Git, GitHub and command-line toolkit; practising and
+  finding issues; and communicating with maintainers.
+- Ready-to-copy templates for the three messages that matter most.
+- Guides to contribution programs: Google Summer of Code, GSSoC and C4GT.
 
----
+### Scoring: see exactly how points work
 
-## Architecture
+- A visual guide to how issues are rated and how XP is calculated, with an interactive calculator.
 
-```mermaid
-flowchart LR
-  B[Browser<br/>React + Vite] -- /api, cookies --> S[Express server<br/>Node.js]
-  S -- Mongoose --> M[(MongoDB Atlas)]
-  S -- per-user OAuth token --> G[GitHub REST + GraphQL]
-  S -. serves client/dist in production .-> B
-```
+### Settings: make it yours
 
-- **Single service.** One Node process serves both the API and the built React app, so there is one origin and no CORS.
-- **Shared cache.** Repositories and issues fetched for one user are reused by everyone for six hours; changing filters never calls GitHub.
-- **Per-user isolation.** Claims, PRs, XP, settings and daily usage are always scoped to the signed-in user.
-- **In-process fetch jobs.** Up to three run concurrently, surface early results after about 20 seconds and complete in roughly a minute. Jobs interrupted by a restart are marked as failed.
-- **Configuration over code.** Every tunable value lives in `server/src/config/*.json` and is validated at startup.
+- Choose your languages, frameworks and the kinds of work you like.
+- Set your weekly goal, and switch between dark, light or system theme, with an option for calmer animations.
+- Download all your data, sign out of other devices, or delete your account at any time.
 
 ---
 
-## Project Structure
+## Levels & XP
 
-```text
-.
-├── client/                      # React single-page application (Vite)
-│   ├── public/                  # Static assets: favicon, resource logos, tech logos
-│   └── src/
-│       ├── api/                 # Typed API client and endpoint wrappers
-│       ├── components/          # UI grouped by feature
-│       │   ├── admin/           #   Control center, daily log, players, save vault
-│       │   ├── auth/            #   Route guards
-│       │   ├── dashboard/       #   Welcome, suggestions, progress widgets
-│       │   ├── errors/          #   Error boundary
-│       │   ├── explore/         #   Filters, issue cards, saved filters
-│       │   ├── home/            #   Landing page sections
-│       │   ├── layout/          #   Header, navigation, account menu, footer
-│       │   ├── plans/           #   Plan badge, usage meter, upgrade prompts
-│       │   ├── scoring/         #   "How points work" sections
-│       │   ├── settings/        #   One component per settings section
-│       │   ├── tracker/         #   Trophy shelf and tracker widgets
-│       │   ├── ui/              #   Shared primitives (buttons, cards, badges, modals)
-│       │   └── wiki/            #   Wiki chapters and resource cards
-│       ├── hooks/               # useMe, useTheme, useCalm, useViewParams, ...
-│       ├── pages/               # One file per route
-│       ├── types/               # Shared TypeScript types
-│       ├── utils/               # Helpers
-│       ├── App.tsx              # Route table
-│       └── index.css            # Design tokens, themes and animations
-│
-├── server/                      # Express API (TypeScript, ES modules)
-│   ├── scripts/                 # Manual tools: classifier calibration, link checker
-│   ├── src/
-│   │   ├── auth/                # OAuth, sessions, CSRF, rate limits, token encryption
-│   │   ├── classify/            # Issue level, difficulty and repository health
-│   │   ├── config/              # Tunable JSON configuration (validated at startup)
-│   │   ├── feed/                # Feed querying, filtering and sorting
-│   │   ├── fetch/               # Fetch job pipeline, search cache, job queue
-│   │   ├── github/              # GitHub clients, queries and data mappers
-│   │   ├── middleware/          # Request logging and request IDs
-│   │   ├── models/              # Mongoose models
-│   │   ├── monitor/             # Health checks, heartbeat, incidents, daily reports
-│   │   ├── plans/               # Plan limits and daily quotas
-│   │   ├── resources/           # Wiki resources and documentation links
-│   │   ├── routes/              # HTTP route handlers
-│   │   ├── scoring/             # XP calculation, levels, awarding
-│   │   ├── suggest/             # Suggestions and contributor–issue fit
-│   │   ├── tracker/             # Claims, PR sync, progress, resume export
-│   │   ├── app.ts               # Express app and middleware order
-│   │   ├── env.ts               # Environment validation
-│   │   └── index.ts             # Server entry point
-│   └── test/                    # Vitest suites and fixtures (fake GitHub, seed data)
-│
-├── scripts/                     # Repository scripts: database backup, dev port wait
-├── .github/workflows/ci.yml     # Lint, test and build on every push and pull request
-├── render.yaml                  # Render Blueprint for one-click deployment
-├── .env.example                 # Environment variable template
-└── package.json                 # Root scripts orchestrating client and server
-```
+Only **merged** pull requests earn XP. The harder the task and the bigger the project, the more it pays.
 
-<details>
-<summary><strong>Where to make common changes</strong></summary>
+| Level | Title | XP needed |
+|:---:|---|---:|
+| 1 | Rookie | 0 |
+| 2 | Explorer | 100 |
+| 3 | Fixer | 300 |
+| 4 | Builder | 700 |
+| 5 | Specialist | 1,500 |
+| 6 | Architect | 3,000 |
+| 7 | Expert | 6,000 |
 
-<br />
+**Ways to earn more**
+- Larger, popular projects pay more; very small ones pay less.
+- Your first pull request in a new organisation earns a **+25 XP** bonus.
+- A second merged pull request in the same project earns a bonus too.
 
-Backend paths are relative to `server/src`; frontend paths are relative to `client/src`.
+**Fair play**
+- Tasks below your level pay half.
+- Documentation-only pull requests stop scoring after Level 2.
+- Easy tasks are limited per project, and pull requests you merged yourself don't score.
 
-| To change… | Backend | Frontend |
-|---|---|---|
-| Server startup and environment | `index.ts`, `env.ts`, `appConfig.ts` | — |
-| Database connection and size report | `db.ts`, `dbStats.ts` | — |
-| Routes, middleware order, error handling | `app.ts`, `routes/*` | — |
-| Page frame, navigation, error page | — | `components/layout/*`, `components/errors/ErrorBoundary.tsx`, `App.tsx` |
-| Design tokens, themes, animations | — | `index.css`, `hooks/useTheme.ts`, `hooks/useCalm.ts` |
-| Sign-in and sessions | `auth/oauth.ts`, `auth/session.ts`, `auth/middleware.ts` | `pages/Login.tsx`, `hooks/useMe.ts`, `components/auth/RequireAuth.tsx` |
-| Profile, settings, data export, account deletion | `routes/me.ts`, `models/User.ts` | `pages/Settings.tsx`, `components/settings/*` |
-| Plan limits and quotas | `config/plans.json`, `plans/*`, `routes/plan.ts` | `components/plans/*`, `pages/Plans.tsx` |
-| Admin control center and storage | `monitor/*`, `routes/admin.ts` | `pages/Admin.tsx`, `components/admin/*` |
-| GitHub API access and mapping | `github/*` | — |
-| Fetch pipeline and caching | `fetch/*`, `config/cache.json`, `config/github.json` | — |
-| Issue classification | `classify/*`, `config/classifier.json`, `config/label-dictionary.json` | — |
-| XP and levels | `scoring/*`, `config/scoring.json`, `config/levels.json` | `pages/HowItWorks.tsx`, `components/scoring/*` |
-| Explore feed and saved filters | `routes/search.ts`, `routes/issues.ts`, `routes/presets.ts`, `feed/*` | `pages/Explore.tsx`, `components/explore/*` |
-| Suggestions and starter path | `suggest/*`, `config/starter-repos.json` | `pages/Dashboard.tsx`, `components/dashboard/*` |
-| Claims, PR sync, resume export | `tracker/*`, `routes/claims.ts`, `routes/prs.ts` | `pages/Tracker.tsx`, `components/tracker/*` |
-| Wiki content | `routes/resources.ts`, `resources/*`, `config/{learning-resources,programs,templates,tech-docs}.json` | `pages/Wiki.tsx`, `components/wiki/*` |
-| Privacy policy and terms | — | `pages/Legal.tsx` |
-
-</details>
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** 20.19 or newer (22 recommended)
-- **MongoDB**: a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster or a local `mongod`
-- A **GitHub OAuth App**
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy.git
-cd OpenXP-OpenSourceMadeEasy
-```
-
-### 2. Create a GitHub OAuth App
-
-Create one at [github.com/settings/developers](https://github.com/settings/developers) with:
-
-| Field | Value |
-|---|---|
-| Homepage URL | `http://localhost:5173` |
-| Authorization callback URL | `http://localhost:5173/api/auth/callback` |
-
-### 3. Configure the environment
-
-```bash
-cp .env.example .env
-```
-
-Fill in every value (see [Configuration](#configuration)). Generate each secret with:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
-```
-
-### 4. Install and run
-
-```bash
-npm run install:all
-npm run dev
-```
-
-The app runs at **http://localhost:5173**; the API runs on port 4000 and is proxied by Vite.
-
----
-
-## Configuration
-
-All variables are documented in [`.env.example`](.env.example).
-
-| Variable | Required | Description |
-|---|:---:|---|
-| `NODE_ENV` | ✓ | `development` locally; `production` enables Secure cookies, `trust proxy`, security headers and request logs |
-| `PORT` | | API port (default `4000`) |
-| `MONGODB_URI` | ✓ | MongoDB connection string |
-| `SESSION_SECRET` | ✓ | 32+ random characters used to sign session cookies |
-| `TOKEN_ENCRYPTION_KEY` | ✓ | 32 random bytes (base64) used to encrypt stored GitHub tokens; changing it signs everyone out |
-| `GITHUB_CLIENT_ID` | ✓ | OAuth App client ID |
-| `GITHUB_CLIENT_SECRET` | ✓ | OAuth App client secret |
-| `GITHUB_CALLBACK_URL` | ✓ | OAuth callback URL; must match the OAuth App exactly |
-| `APP_ORIGIN` | ✓ | Public origin of the app, used for CSRF checks (no trailing slash) |
-| `ADMIN_GITHUB_IDS` | ✓ | Comma-separated numeric GitHub user IDs granted Admin access |
-| `PRO_REQUEST_EMAIL` | | Address shown on the Plans page for Pro requests |
-| `GITHUB_TOKEN` | | Read-only personal access token, needed only for `npm run calibrate` |
-
-Application behaviour, including cache lifetimes, classifier rules, XP tables, levels and plan limits, is
-tuned through the JSON files in [`server/src/config`](server/src/config).
-
----
-
-## Available Scripts
-
-Run from the repository root:
-
-| Command | Description |
-|---|---|
-| `npm run install:all` | Install root, server and client dependencies |
-| `npm run dev` | Start the API and the Vite dev server together |
-| `npm run build` | Build the server and the client for production |
-| `npm start` | Start the production server (serves the built client) |
-| `npm test` | Run the server and client test suites |
-| `npm run ci:all` | Clean install of all dependencies (used in CI and deployment) |
-| `npm --prefix client run lint` | Lint the client with oxlint |
-| `npm --prefix server run check-links` | Verify every external link in the configuration |
-| `npm --prefix server run calibrate` | Evaluate the classifier against ~200 real issues (requires `GITHUB_TOKEN`) |
-
----
-
-## Testing
-
-```bash
-npm test
-```
-
-- **Server:** Vitest and Supertest against an in-memory MongoDB, with GitHub mocked through MSW.
-- **Client:** Vitest and React Testing Library.
-- **CI:** GitHub Actions lints, tests and builds both packages on every push and pull request.
-
----
-
-## Scoring Model
-
-Only **merged** pull requests earn XP.
-
-```text
-XP = base points (level × difficulty) × repository-size multiplier × below-level adjustment + bonuses
-```
-
-| Rule | Detail |
-|---|---|
-| Base points | Set per level and difficulty in [`levels.json`](server/src/config/levels.json) |
-| Repository size | ×0.5 under 100 stars, ×1.5 from 5,000 stars |
-| Below your level | Points are halved for tasks below your current level |
-| Bonuses | First PR in a new organisation; second merged PR in the same repository |
-| Anti-farming caps | Docs-only PRs stop scoring above Level 2; easy tasks are capped per repository; the practice repository scores once; self-merged PRs score zero |
-| Locking | A task's level and points are locked when you claim it |
-
-**Levels:** Rookie → Explorer → Fixer → Builder → Specialist → Architect → Expert
-
-An interactive calculator is available on the in-app **How Points Work** page (`/how-it-works`).
+The **Scoring** page in the app explains every rule and lets you try the numbers yourself.
 
 ---
 
 ## Plans
 
-| Limit | Free | Pro | Admin |
-|---|:---:|:---:|:---:|
-| Fresh searches per day | 10 | 100 | Unlimited |
-| Languages per search | 2 | 10 | Unlimited |
-| Active claims | 5 | Unlimited | Unlimited |
-| Saved filter presets | — | 20 | Unlimited |
-| PR syncs per day | 3 | 50 | Unlimited |
-| Resume export (Markdown, LaTeX) | ✓ | ✓ | ✓ |
+Every account starts on **Free**, which covers everything you need to make regular contributions.
 
-Limits are defined in [`plans.json`](server/src/config/plans.json). Pro is granted by an Admin from the
-control center; there is no billing yet.
+| | Free | Pro |
+|---|:---:|:---:|
+| Fresh searches per day | 10 | 100 |
+| Languages per search | 2 | 10 |
+| Active claims | 5 | Unlimited |
+| Saved filters | — | 20 |
+| Pull request syncs per day | 3 | 50 |
+| Resume export (Markdown, LaTeX) | ✓ | ✓ |
 
----
-
-## Deployment
-
-OpenXP deploys as a single Node.js service backed by MongoDB Atlas. Any Node host works;
-[Render](https://render.com) is the simplest, because [`render.yaml`](render.yaml) describes the service.
-
-1. **Database.** Create an Atlas cluster and a dedicated database user. Under *Network Access*, allow the
-   host's outbound IPs, or `0.0.0.0/0` if the host has no fixed IPs (the database password is then the only
-   protection, so make it strong).
-2. **OAuth App.** Create a separate production OAuth App with homepage `https://<your-domain>` and callback
-   `https://<your-domain>/api/auth/callback`.
-3. **Service.** On Render, choose *New → Blueprint* and select this repository. On other hosts use:
-
-   | Setting | Value |
-   |---|---|
-   | Build command | `npm run ci:all && npm run build` |
-   | Start command | `npm start` |
-   | Health check | `/api/health` |
-   | Node.js | 20.19 or newer |
-
-4. **Environment.** Set every variable from [Configuration](#configuration) with production values:
-   `NODE_ENV=production`, new secrets and the production OAuth credentials.
-5. **Verify.** `GET https://<your-domain>/api/health` should return `"db":"up"`. Sign in with your Admin
-   account, then with a second GitHub account to confirm the Free plan.
-
-> [!IMPORTANT]
-> Fetch jobs, per-user locks and the job queue run in-process. Run **a single instance** on a plan that does
-> not sleep.
-
-### Production checklist
-
-- [ ] Production OAuth App configured and all environment variables set, with `NODE_ENV=production`
-- [ ] `/api/health` returns `"db":"up"` and an uptime monitor checks it every 5 minutes
-- [ ] Daily backups scheduled (the Atlas free tier has none)
-- [ ] Sign-in verified as Admin and as a Free user; account deletion verified on the Free account
-- [ ] `/privacy` and `/terms` reviewed and contact details added
+Searches that anyone ran in the last few hours are shared and don't count toward your limit. Pro can be
+requested from the **Plans** page in the app; there is no payment.
 
 ---
 
-## Operations
+## Under the Hood
 
-| Concern | Details |
+A full-stack TypeScript application, built and tested to production standards.
+
+<table>
+<tr>
+<td><strong>Frontend</strong></td>
+<td>React 19 | React Router 7 | TanStack Query | Tailwind CSS 4 | Vite</td>
+</tr>
+<tr>
+<td><strong>Backend</strong></td>
+<td>Node.js | Express 5 | Mongoose | Octokit (GitHub REST + GraphQL) | Zod</td>
+</tr>
+<tr>
+<td><strong>Data & hosting</strong></td>
+<td>MongoDB Atlas | Render | GitHub Actions CI</td>
+</tr>
+<tr>
+<td><strong>Quality</strong></td>
+<td>Strict TypeScript end to end | 786 automated tests (Vitest, Supertest, React Testing Library, MSW)</td>
+</tr>
+</table>
+
+```mermaid
+flowchart LR
+  U[Browser<br/>React SPA] -- same-origin /api, session cookie --> S[Express API<br/>Node.js]
+  S -- Mongoose --> D[(MongoDB Atlas)]
+  S -- each user's OAuth token --> G[GitHub REST + GraphQL]
+  S -. serves the built app .-> U
+```
+
+### Engineering highlights
+
+| Area | What was built |
 |---|---|
-| **Logging** | In production, each API request is logged as one JSON line (`method`, `path`, `status`, `ms`, `user`, `id`). Query strings and tokens are never logged. Every response carries an `X-Request-Id`, which error responses include so users can quote it. |
-| **Health** | `GET /api/health` returns `{ ok, db, version, uptimeSeconds }`. |
-| **Database size** | Reported at startup against the 512 MB free tier, with a warning above 80%. Unclaimed issues older than 45 days are removed (`staleIssueDays` in `cache.json`); usage counters expire automatically. |
-| **Backups** | `MONGODB_URI=... scripts/backup.sh` writes a compressed `mongodump` archive (requires the [MongoDB Database Tools](https://www.mongodb.com/try/download/database-tools)). Schedule it daily. Restore with `mongorestore --uri "$MONGODB_URI" --gzip --archive=<file>`. |
-| **Control center** | The Admin page (`/admin`) shows system health, today's metrics, a daily log (one summary per UTC day, kept for a year) and errors, downtime and restarts (kept for 90 days). It is read-only and only checks when opened or refreshed. A 5-minute heartbeat detects downtime, and at most 30 errors are stored per hour. |
+| **Issue classification** | A rules-based classifier rates every issue on 7 levels × 3 difficulties from its labels, text (length, keywords, stack traces, file paths), discussion and repository size, calibrated against ~200 real GitHub issues. |
+| **Background fetch pipeline** | An in-process job queue (max 3 concurrent jobs) runs repos → issues → health → competition → classification, shows early results after ~20 s, and cleanly fails any job interrupted by a restart so users can retry. |
+| **Shared caching** | Results fetched for one user are reused by everyone for 6 hours, so changing filters never calls GitHub and API quota is spent only on genuinely new searches. |
+| **Exactly-once scoring** | XP for a merged pull request is awarded once even under concurrent syncs, guaranteed by per-user locks and a unique database index, and covered by a parallel-award test. |
+| **Anti-gaming rules** | Self-merged PRs, docs-only PRs above Level 2 and repeated easy tasks are detected and capped; a task's XP is locked at claim time. |
+| **Security** | GitHub OAuth with least-privilege `read:user` scope, AES-256-GCM encryption of stored tokens, CSRF origin checks, per-plan rate limits and a strict Content Security Policy. |
+| **Plans & quotas** | Free / Pro / Admin tiers with daily usage metering, all limits defined in validated JSON config rather than code. |
+| **Observability** | Structured JSON request logs with request IDs, a health endpoint, and an admin control center with heartbeat-based downtime detection, incident history and daily reports. |
+| **Privacy by design** | Strictly read-only toward GitHub, full personal-data export, and one-click account deletion across every collection. |
+| **Performance** | Route-level code splitting on the client and server-side filtering and sorting over cached data. |
+
+The **[Developer Guide](docs/DEVELOPMENT.md)** covers the architecture, project structure, local setup,
+configuration, testing and deployment in detail.
 
 ---
 
-## Troubleshooting
+## Privacy & Safety
 
-| Symptom | Resolution |
-|---|---|
-| *"Database unavailable: Atlas refused the connection"* | Your IP isn't on the Atlas allow-list. Go to Atlas → *Network Access* → *Add current IP address*. The server reconnects automatically. |
-| *"Port 4000/5173 is in use"* | A previous `npm run dev` is still running. Stop it or end the `node` process. |
-| Sign-in redirects back to the login page in production | Make sure `NODE_ENV=production`, and that `APP_ORIGIN` and `GITHUB_CALLBACK_URL` match your domain exactly. |
-| Every request returns 403 *"Cross-site request blocked"* | `APP_ORIGIN` doesn't match the address in the browser. |
+- **Read-only on GitHub.** OpenXP never comments, opens pull requests, stars repositories or assigns
+  issues for you. It only asks GitHub for read access to your profile.
+- **Your access is protected.** Your GitHub sign-in token is stored encrypted.
+- **Your data stays yours.** Download everything OpenXP holds about you, or delete your account and all
+  its data from Settings at any time.
 
----
-
-## Contributing
-
-Contributions are welcome.
-
-1. Fork the repository and create a feature branch.
-2. Make your changes, adding tests where appropriate.
-3. Make sure `npm test` and `npm --prefix client run lint` pass.
-4. Open a pull request that describes the change and why it is needed.
+See the [Privacy Policy](https://openxp-opensourcemadeeasy.onrender.com/privacy) and
+[Terms](https://openxp-opensourcemadeeasy.onrender.com/terms) for details.
 
 ---
 
-## License
+## FAQ
+
+<details>
+<summary><strong>Do I need open-source experience to start?</strong></summary>
+<br />
+No. Level 1 starts with a practice repository and small tasks in real projects, and the Wiki walks you
+through Git, GitHub and how to talk to maintainers.
+</details>
+
+<details>
+<summary><strong>Does OpenXP post anything on GitHub for me?</strong></summary>
+<br />
+Never. You do all the work on GitHub yourself; OpenXP only reads public information to track your progress.
+</details>
+
+<details>
+<summary><strong>Why didn't I get XP for a pull request?</strong></summary>
+<br />
+XP is only awarded once the pull request is merged and synced. Documentation-only pull requests above
+Level 2, pull requests you merged yourself, and easy tasks beyond the per-project limit don't score.
+</details>
+
+<details>
+<summary><strong>Why does my first search take a minute?</strong></summary>
+<br />
+OpenXP collects fresh issues, checks project health and rates every issue. Early results appear after
+about 20 seconds, and the full search finishes in about a minute. Searches are then shared for a few
+hours, so repeating them is instant.
+</details>
+
+<details>
+<summary><strong>Is OpenXP free?</strong></summary>
+<br />
+Yes. The Free plan covers the whole journey, from your first search to resume export. Pro raises the
+daily limits and adds saved filters.
+</details>
+
+---
+
+## For Developers
+
+Want to run OpenXP locally, deploy your own copy or contribute? Start with the
+**[Developer Guide](docs/DEVELOPMENT.md)**:
+
+```bash
+git clone https://github.com/CodeTirtho97/OpenXP-OpenSourceMadeEasy.git
+cd OpenXP-OpenSourceMadeEasy
+cp .env.example .env        # add MongoDB and GitHub OAuth credentials
+npm run install:all
+npm run dev                 # http://localhost:5173
+```
+
+---
+
+<div align="center">
 
 Released under the [MIT License](LICENSE).
+
+</div>
