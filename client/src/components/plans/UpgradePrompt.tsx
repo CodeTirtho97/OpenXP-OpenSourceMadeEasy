@@ -9,7 +9,7 @@ const FEATURE_TEXT: Record<string, string> = {
   maxLanguagesPerSearch: 'languages per search',
   maxActiveClaims: 'issues to work on at once (finish or remove one in your Tracker)',
   maxSavedPresets: 'saved presets',
-  maxWatchedRepos: 'watched repos',
+  maxWatchedPrs: 'watched pull requests',
   resumeFormats: 'this export format',
 }
 

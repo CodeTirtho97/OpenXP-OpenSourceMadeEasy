@@ -1,6 +1,3 @@
-/** The search key of one user's watched repos (their own list, so not shared like a language search). */
-export const watchKey = (userId: unknown) => `watch|${String(userId)}`;
-
 export interface FetchFilters {
   languages: string[];
   minStars: number;

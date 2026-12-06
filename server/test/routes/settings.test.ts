@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { setupServer } from 'msw/node';
 import { PullRequest } from '../../src/models/PullRequest.js';
+import { WatchedPr } from '../../src/models/WatchedPr.js';
 import { User } from '../../src/models/User.js';
 import { ORIGIN, onUnhandled, signIn, startDb, testApp } from '../helpers.js';
 
@@ -16,7 +17,7 @@ afterAll(async () => {
   await stopDb();
 });
 beforeEach(async () => {
-  await Promise.all([User.deleteMany({}), PullRequest.deleteMany({})]);
+  await Promise.all([User.deleteMany({}), PullRequest.deleteMany({}), WatchedPr.deleteMany({})]);
 });
 
 const alice = { id: 101, login: 'alice' };
@@ -60,6 +61,8 @@ describe('settings extras', () => {
     const user = (await User.findOne({ login: 'alice' }))!;
     await PullRequest.create({ userId: user._id, repoFullName: 'x/y', number: 7, url: 'u', title: 'Fix it', state: 'MERGED', pointsAwarded: 40 });
 
+    await WatchedPr.create({ userId: user._id, repoFullName: 'x/y', repoLower: 'x/y', number: 9, url: 'u', title: 'Watched one', state: 'OPEN', checkedAt: new Date() });
+
     const res = await a.get('/api/me/export');
     expect(res.status).toBe(200);
     expect(res.headers['content-disposition']).toMatch(/attachment; filename="openxp-alice-\d{4}-\d{2}-\d{2}\.json"/);
@@ -67,6 +70,7 @@ describe('settings extras', () => {
     expect(body.profile.login).toBe('alice');
     expect(body.settings).toMatchObject({ preferredLangs: ['Go'], weeklyGoal: 3, tutorialHidden: false });
     expect(body.pullRequests).toEqual([expect.objectContaining({ title: 'Fix it', pointsAwarded: 40 })]);
+    expect(body.watchedPullRequests).toEqual([expect.objectContaining({ title: 'Watched one', state: 'OPEN' })]);
     expect(res.text).not.toMatch(/tokenEnc|gho_/);
   });
 

@@ -202,11 +202,9 @@ export function fakeGitHub(opts: FakeGitHubOptions) {
       if (!issue) return HttpResponse.json({ message: 'Not Found' }, { status: 404 });
       return HttpResponse.json({ ...issueItem(issue), state: issue.state ?? 'open' });
     }),
-    http.get(`${API}/repos/:owner/:repo`, ({ request, params }) => {
+    http.get(`${API}/repos/:owner/:repo`, ({ request }) => {
       record(request);
       hits.rest++;
-      const known = state.repos.find((r) => fullName(r).toLowerCase() === `${params.owner}/${params.repo}`.toLowerCase());
-      if (known) return HttpResponse.json(repoItem(known)); // a watched repo
       return HttpResponse.json({ message: 'Not Found' }, { status: 404 }); // starter repos: not in this fake
     }),
   ];

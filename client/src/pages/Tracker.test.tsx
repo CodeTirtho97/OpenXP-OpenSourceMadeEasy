@@ -236,7 +236,7 @@ test('removes a claim only after confirming in place', async () => {
 
 test('flags hazards: a rival PR, a closed issue and a vanished issue', async () => {
   mockApi({
-    claims: [claim('a', { live: liveWith({ linkedPrAttempts: 1 }) }), claim('b', { live: liveWith({ state: 'closed' }), state: 'ASSIGNED' }), claim('c', { live: null, state: 'WATCHING' })],
+    claims: [claim('a', { live: liveWith({ linkedPrAttempts: 1 }) }), claim('b', { live: liveWith({ state: 'closed' }), state: 'ASSIGNED' }), claim('c', { live: null, state: 'COMMENTED' })],
   })
   renderWithProviders(<Tracker />)
   expect(await screen.findByText('Someone else opened a PR.')).toBeInTheDocument()
@@ -245,7 +245,7 @@ test('flags hazards: a rival PR, a closed issue and a vanished issue', async () 
 })
 
 test('explains the slot limit when marking a step needs a free slot', async () => {
-  mockApi({ claims: [claim('a', { state: 'WATCHING' })], routes: { 'PATCH /api/claims/a': { status: 403, body: { code: 'PLAN_LIMIT', feature: 'maxActiveClaims', limit: 5 } } } })
+  mockApi({ claims: [claim('a', { state: 'COMMENTED' })], routes: { 'PATCH /api/claims/a': { status: 403, body: { code: 'PLAN_LIMIT', feature: 'maxActiveClaims', limit: 5 } } } })
   renderWithProviders(<Tracker />)
   await screen.findByTestId('lane')
   const dialog = await openDetails()
@@ -390,16 +390,20 @@ test('sync status sits under the buttons as two quiet chips', async () => {
   await waitFor(() => expect(status).toHaveTextContent(/synced|not synced yet|checking GitHub/))
 })
 
-test('the Watchlist tab shows the repos you follow, with how many', async () => {
+test('the Watchlist tab counts watched pull requests and saved issues together', async () => {
+  const watched = { id: 'w1', repoFullName: 'acme/app', number: 5, url: 'https://github.com/acme/app/pull/5', title: 'Add the exporter', state: 'OPEN', author: 'carol', comments: 0, changedFiles: 2, mergedAt: null, prUpdatedAt: null, checkedAt: new Date().toISOString(), unavailable: false, addedAt: new Date().toISOString() }
   mockApi({
-    routes: {
-      '/api/watch': { body: { repos: ['acme/app'], limit: 3, searchKey: 'watch|u1' } },
-      '/api/search/*': { body: { searchKey: 'watch|u1', status: 'DONE', fetchedAt: new Date().toISOString(), error: null, hasResults: true, free: true } },
-      '/api/issues*': { body: { issues: [], total: 0, page: 1, size: 20, userLevel: 2, truncated: false, minHealth: 0, lowHealthHidden: 0, widenSuggestions: [], facets: { labels: [], licenses: [], tech: [], languages: [] } } },
-    },
+    claims: [claim('s1', { state: 'WATCHING' })],
+    routes: { '/api/watch': { body: { prs: [watched], limit: 5 } }, 'POST /api/watch/refresh': { body: { prs: [watched], limit: 5, checked: 0 } } },
   })
   renderWithProviders(<Tracker />, { route: '/tracker?tab=watchlist' })
-  expect(await screen.findByText('acme/app')).toBeInTheDocument()
+  expect(await screen.findByText('Add the exporter')).toBeInTheDocument()
   expect(screen.getByRole('tab', { name: /Watchlist/ })).toHaveAttribute('aria-selected', 'true')
-  expect(screen.getByRole('tab', { name: /Watchlist/ })).toHaveTextContent('1')
+  await waitFor(() => expect(screen.getByRole('tab', { name: /Watchlist/ })).toHaveTextContent('2')) // 1 pull request + 1 saved issue
+})
+
+test('Racing shows only claimed issues; saved ones live in the Watchlist tab', async () => {
+  mockApi({ claims: [claim('r1', { state: 'COMMENTED' }), claim('s1', { state: 'WATCHING' })] })
+  renderWithProviders(<Tracker />)
+  expect(await screen.findAllByTestId('lane')).toHaveLength(1)
 })

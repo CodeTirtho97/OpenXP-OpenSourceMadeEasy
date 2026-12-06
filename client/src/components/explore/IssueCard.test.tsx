@@ -37,7 +37,7 @@ describe('Claim and Save', () => {
     const api = mockApi({ 'POST /api/claims': { status: 201, body: { id: 'c1', state: 'WATCHING' } } })
     renderCard()
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('link', { name: /Saved \| view in Tracker/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Saved \| view in Watchlist/ })).toHaveAttribute('href', '/tracker?tab=watchlist')
     expect(bodyOf(api).state).toBe('WATCHING')
   })
 

@@ -1,98 +1,86 @@
 {
-  "ranAt": "2026-12-06T07:02:54.577Z",
+  "ranAt": "2026-12-06T11:01:14.996Z",
   "node": "v26.13.1",
   "feed": {
     "storedIssues": 100000,
-    "seedMs": 24922,
-    "watchlist20:newest": {
+    "seedMs": 25199,
+    "search20:newest": {
       "runs": 100,
-      "p50Ms": 139.7,
-      "p95Ms": 175.6,
-      "maxMs": 186.4
+      "p50Ms": 165.1,
+      "p95Ms": 222.9,
+      "maxMs": 254.4
     },
-    "watchlist20:recommended": {
+    "search20:recommended": {
       "runs": 100,
-      "p50Ms": 142,
-      "p95Ms": 184.2,
-      "maxMs": 206.1
+      "p50Ms": 131.5,
+      "p95Ms": 172.1,
+      "maxMs": 210.2
     },
     "search50:newest": {
       "runs": 100,
-      "p50Ms": 146.9,
-      "p95Ms": 186.7,
-      "maxMs": 201.5
+      "p50Ms": 140,
+      "p95Ms": 164.1,
+      "maxMs": 171.4
     },
     "search50:recommended": {
       "runs": 100,
-      "p50Ms": 137.7,
-      "p95Ms": 167.5,
-      "maxMs": 199.7
+      "p50Ms": 145.6,
+      "p95Ms": 169,
+      "maxMs": 180.9
     },
-    "watchlist20:50-at-once": {
+    "search20:50-at-once": {
       "runs": 50,
-      "p50Ms": 997.5,
-      "p95Ms": 1116.1,
-      "maxMs": 1128.2,
-      "wallMs": 1131
+      "p50Ms": 941.6,
+      "p95Ms": 1022.1,
+      "maxMs": 1052.8,
+      "wallMs": 1055.8
     }
   },
   "refreshBySize": [
     {
-      "watched": 1,
-      "ms": 300,
-      "issues": 30,
-      "repoSearch": 0,
-      "issueSearch": 1,
-      "graphql": 2,
-      "other": 2,
-      "totalCalls": 5
-    },
-    {
       "watched": 5,
-      "ms": 381,
-      "issues": 150,
-      "repoSearch": 0,
-      "issueSearch": 3,
-      "graphql": 4,
-      "other": 10,
-      "totalCalls": 17
+      "addEachMs": 33,
+      "addCalls": 5,
+      "refreshMs": 36,
+      "refreshCalls": 5,
+      "checked": 5,
+      "repeatMs": 17.5,
+      "repeatChecked": 0
     },
     {
-      "watched": 10,
-      "ms": 672,
-      "issues": 300,
-      "repoSearch": 0,
-      "issueSearch": 3,
-      "graphql": 8,
-      "other": 20,
-      "totalCalls": 31
+      "watched": 15,
+      "addEachMs": 22.9,
+      "addCalls": 15,
+      "refreshMs": 56,
+      "refreshCalls": 15,
+      "checked": 15,
+      "repeatMs": 13.4,
+      "repeatChecked": 0
     },
     {
-      "watched": 20,
-      "ms": 1401,
-      "issues": 600,
-      "repoSearch": 0,
-      "issueSearch": 3,
-      "graphql": 14,
-      "other": 40,
-      "totalCalls": 57
+      "watched": 30,
+      "addEachMs": 22.1,
+      "addCalls": 30,
+      "refreshMs": 63,
+      "refreshCalls": 30,
+      "checked": 30,
+      "repeatMs": 10.8,
+      "repeatChecked": 0
     }
   ],
   "manyPlayers": {
-    "players": 30,
-    "reposEach": 10,
-    "distinctRepos": 25,
-    "accepted": 30,
-    "done": 30,
-    "wallMs": 7651,
-    "peakConcurrentJobs": 3,
-    "githubCalls": 504,
-    "callsPerPlayer": 16.8
+    "players": 27,
+    "watchedEach": 30,
+    "setupMs": 12370,
+    "refreshWallMs": 2426,
+    "ok": 27,
+    "githubCalls": 810
   },
   "doubleClick": {
     "requests": 40,
     "ok": 40,
-    "freshSearchesUsed": 1,
-    "wallMs": 468
+    "watched": 10,
+    "githubCalls": 10,
+    "wallMs": 262
   }
 }

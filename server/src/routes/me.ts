@@ -6,6 +6,7 @@ import { revokeGitHubToken } from '../auth/oauth.js';
 import { countOtherSessions, destroyOtherSessions, destroyUserSessions, SESSION_COOKIE } from '../auth/session.js';
 import { decryptToken } from '../auth/tokenCrypto.js';
 import { PullRequest } from '../models/PullRequest.js';
+import { WatchedPr } from '../models/WatchedPr.js';
 import { Claim } from '../models/Claim.js';
 import { UsageCounter } from '../models/UsageCounter.js';
 import { User } from '../models/User.js';
@@ -87,9 +88,10 @@ export function meRouter(cfg: AppConfig, store: Store): Router {
   /** Everything stored about the user, as one JSON file (never tokens). */
   router.get('/export', async (req, res) => {
     const u = req.user!;
-    const [claims, prs, usage] = await Promise.all([
+    const [claims, prs, watchedPrs, usage] = await Promise.all([
       Claim.find({ userId: u._id }).select('-_id -__v -userId').lean(),
       PullRequest.find({ userId: u._id }).select('-_id -__v -userId').lean(),
+      WatchedPr.find({ userId: u._id }).select('-_id -__v -userId -repoLower').lean(),
       UsageCounter.find({ userId: u._id }).select('-_id -__v -userId -expireAt').lean(),
     ]);
     const data = {
@@ -99,6 +101,7 @@ export function meRouter(cfg: AppConfig, store: Store): Router {
       settings: { preferredLangs: u.preferredLangs, preferredTech: u.preferredTech, preferredWork: u.preferredWork, weeklyGoal: u.weeklyGoal, savedFilters: u.presets, tutorialHidden: Boolean(u.onboardingDismissedAt) },
       claims,
       pullRequests: prs,
+      watchedPullRequests: watchedPrs,
       dailyUsage: usage,
     };
     res.setHeader('Content-Disposition', `attachment; filename="openxp-${u.login}-${data.exportedAt.slice(0, 10)}.json"`);
@@ -123,6 +126,7 @@ export function meRouter(cfg: AppConfig, store: Store): Router {
     // Every per-user collection
     await Promise.all([
       PullRequest.deleteMany({ userId: user._id }),
+      WatchedPr.deleteMany({ userId: user._id }),
       UsageCounter.deleteMany({ userId: user._id }),
       Claim.deleteMany({ userId: user._id }),
     ]);

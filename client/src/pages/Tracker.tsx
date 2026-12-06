@@ -5,7 +5,7 @@ import { ArrowDownUp, ArrowRight, CircleDot, Compass, Eye, Flag, Flame, MousePoi
 import { checkClaims, fetchClaims } from '../api/claims'
 import { fetchPrs } from '../api/prs'
 import { fetchWatchList } from '../api/watch'
-import Watchlist from '../components/explore/Watchlist'
+import Watchlist from '../components/tracker/Watchlist'
 import Skeleton from '../components/dashboard/Skeleton'
 import Lane, { IssueTitle, RemoveButton } from '../components/tracker/Lane'
 import TrackerHero from '../components/tracker/TrackerHero'
@@ -158,7 +158,7 @@ export default function Tracker() {
 
   const all = claims.data?.claims ?? []
   const racing = sortRacing(
-    all.filter((c) => c.state !== 'MERGED' && c.state !== 'CLOSED'),
+    all.filter((c) => c.state !== 'WATCHING' && c.state !== 'MERGED' && c.state !== 'CLOSED'),
     tab === 'racing' ? sort : 'progress',
   )
   const retired = all
@@ -167,7 +167,7 @@ export default function Tracker() {
   const merged = (prs.data?.prs ?? []).filter((p) => p.state === 'MERGED').sort(MERGED_BY[tab === 'finished' ? sort : 'newest'] ?? MERGED_BY.newest)
   // Open PRs that aren't part of a race (opened without claiming the issue here)
   const strayPrs = (prs.data?.prs ?? []).filter((p) => p.state === 'OPEN' && !p.claimId)
-  const counts: Record<Tab, number> = { racing: racing.length, finished: merged.length, retired: retired.length, watchlist: watch.data?.repos.length ?? 0 }
+  const counts: Record<Tab, number> = { racing: racing.length, finished: merged.length, retired: retired.length, watchlist: (watch.data?.prs.length ?? 0) + all.filter((c) => c.state === 'WATCHING').length }
 
   return (
     <div className="flex flex-col gap-[clamp(2.5rem,5vw,4rem)]">

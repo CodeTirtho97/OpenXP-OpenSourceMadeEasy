@@ -5,6 +5,7 @@ import { setupServer } from 'msw/node';
 import { GITHUB_TOKEN_URL, GITHUB_USER_URL } from '../../src/auth/oauth.js';
 import { decryptToken } from '../../src/auth/tokenCrypto.js';
 import { PullRequest } from '../../src/models/PullRequest.js';
+import { WatchedPr } from '../../src/models/WatchedPr.js';
 import { UsageCounter } from '../../src/models/UsageCounter.js';
 import { User } from '../../src/models/User.js';
 import { consume } from '../../src/plans/quota.js';
@@ -313,6 +314,7 @@ describe('account deletion', () => {
     const b = await signIn(app, server, bob);
     const aliceId = (await User.findOne({ githubId: 101 }))!._id;
     await PullRequest.create({ userId: aliceId, repoFullName: 'x/y', number: 1, url: 'u', title: 't', state: 'MERGED' });
+    await WatchedPr.create({ userId: aliceId, repoFullName: 'x/y', repoLower: 'x/y', number: 2, url: 'u', title: 't', state: 'OPEN', checkedAt: new Date() });
     await consume(aliceId, 'freshFetches', 10);
 
     const res = await a.delete('/api/me').set('Origin', ORIGIN).send({ confirm: 'alice' });
@@ -320,6 +322,7 @@ describe('account deletion', () => {
     expect(revokedWith).toBe('gho_alice_token');
     expect(await User.countDocuments({ githubId: 101 })).toBe(0);
     expect(await PullRequest.countDocuments({ userId: aliceId })).toBe(0);
+    expect(await WatchedPr.countDocuments({ userId: aliceId })).toBe(0); // the watchlist goes too
     expect(await UsageCounter.countDocuments({ userId: aliceId })).toBe(0);
     expect((await a.get('/api/me')).status).toBe(401);
     expect((await a2.get('/api/me')).status).toBe(401); // signed out everywhere

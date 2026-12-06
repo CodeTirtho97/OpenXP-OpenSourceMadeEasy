@@ -284,11 +284,11 @@ export default function IssueCard({ issue, index = 0, claimsFull = null }: { iss
             {claimState ? (
               <>
                 <Link
-                  to="/tracker"
+                  to={claimState === 'WATCHING' ? '/tracker?tab=watchlist' : '/tracker'}
                   className={buttonClass('secondary', 'sm', cx('border-success/50 bg-success-soft text-success hover:border-success hover:text-success', justClaimed && 'animate-pop'))}
                 >
                   <Check aria-hidden className="h-3.5 w-3.5" />
-                  {claimState === 'WATCHING' ? 'Saved' : 'Claimed'} | view in Tracker
+                  {claimState === 'WATCHING' ? 'Saved | view in Watchlist' : 'Claimed | view in Tracker'}
                 </Link>
                 {claimId && (
                   <button

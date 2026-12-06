@@ -26,8 +26,6 @@ export interface FetchJobDeps {
   gh: GitHubClient;
   cfg: CacheConfig;
   starterRepos?: { fullName: string; practice: boolean }[];
-  /** Watch mode: fetch exactly these repos (owner/name) instead of searching GitHub for repos */
-  watchRepos?: string[];
   now?: () => Date;
   log?: (msg: string) => void;
 }
@@ -123,29 +121,23 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
   const found = new Map<string, RestRepoItem>();
   // GitHub's own match count per language and topic (the larger of the two qualifiers): a floor for "repos on GitHub"
   const matched = new Map<string, number>();
-  if (deps.watchRepos) {
-    await pool(deps.watchRepos, 4, async (name) => {
-      const [owner, repo] = name.split('/');
-      const item = (await gh.getRepo(owner, repo).catch(() => null)) as RestRepoItem | null;
-      if (item && !item.archived) found.set(item.full_name.toLowerCase(), item);
-    });
-  } else {
-    for (const language of filters.languages)
-      for (const qualifier of QUALIFIERS)
-        for (const topic of filters.topics.length ? filters.topics : [undefined]) {
-          const res = await gh.searchRepos(repoSearchQuery({ language, minStars: filters.minStars, pushedAfter, qualifier, topic }));
-          searchCalls++;
-          for (const item of res.items as RestRepoItem[]) if (!item.archived) found.set(item.full_name.toLowerCase(), item);
-          const key = `${language}|${topic ?? ''}`;
-          matched.set(key, Math.max(matched.get(key) ?? 0, (res as { total_count?: number }).total_count ?? 0));
-        }
-  }
+  for (const language of filters.languages)
+    for (const qualifier of QUALIFIERS)
+      for (const topic of filters.topics.length ? filters.topics : [undefined]) {
+        const res = await gh.searchRepos(repoSearchQuery({ language, minStars: filters.minStars, pushedAfter, qualifier, topic }));
+        searchCalls++;
+        for (const item of res.items as RestRepoItem[]) if (!item.archived) found.set(item.full_name.toLowerCase(), item);
+        const key = `${language}|${topic ?? ''}`;
+        matched.set(key, Math.max(matched.get(key) ?? 0, (res as { total_count?: number }).total_count ?? 0));
+      }
 
-  const byStars = [...found.values()].sort((a, b) => b.stargazers_count - a.stargazers_count);
-  const picked = deps.watchRepos ? byStars : spreadPick(byStars, cfg.maxReposPerSearch);
+  const picked = spreadPick(
+    [...found.values()].sort((a, b) => b.stargazers_count - a.stargazers_count),
+    cfg.maxReposPerSearch,
+  );
   const practiceNames = new Set<string>();
   let starterAdded = 0; // starter repos that weren't in the search results
-  for (const starter of deps.watchRepos ? [] : (deps.starterRepos ?? defaultStarterRepos)) {
+  for (const starter of deps.starterRepos ?? defaultStarterRepos) {
     const lower = starter.fullName.toLowerCase();
     if (found.has(lower) && picked.some((p) => p.full_name.toLowerCase() === lower)) {
       if (starter.practice) practiceNames.add(lower);
@@ -197,7 +189,7 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
     let fetched = 0;
     let total = 0;
     let incomplete = false;
-    for (let page = 1; page <= (deps.watchRepos ? cfg.watchIssuePages : cfg.issuePagesPerQuery); page++) {
+    for (let page = 1; page <= cfg.issuePagesPerQuery; page++) {
       const res = await gh.searchIssues(issueSearchQuery(batch), page, 'created');
       searchCalls++;
       total = res.total_count;
@@ -271,8 +263,8 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
       },
       now(),
     );
-    // A direct update, not save(): another fetch may be updating this same repo right now (overlapping searches or
-    // watchlists), and save() would fail with a version conflict
+    // A direct update, not save(): another fetch may be updating this same repo right now (overlapping searches),
+    // and save() would fail with a version conflict
     const stats: Record<string, unknown> = { ...mapped, contributorsCount, statsRefreshedAt: repo.statsRefreshedAt, health: repo.health };
     for (const k of Object.keys(stats)) if (stats[k] === undefined) delete stats[k];
     await Repo.updateOne({ _id: repo._id }, { $set: stats });

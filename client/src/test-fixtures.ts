@@ -40,7 +40,7 @@ export const levelsFixture: LevelsResponse = {
 
 /** A plans response (GET /api/config/plans). */
 export const plansFixture = {
-  free: { freshFetchesPerDay: 10, maxLanguagesPerSearch: 2, maxActiveClaims: 5, maxSavedPresets: 0, maxWatchedRepos: 3, prSyncsPerDay: 3, gsocRefreshesPerDay: 1, resumeFormats: ['md', 'tex'], apiRequestsPerMinute: 60 },
-  pro: { freshFetchesPerDay: 100, maxLanguagesPerSearch: 10, maxActiveClaims: null, maxSavedPresets: 20, maxWatchedRepos: 20, prSyncsPerDay: 50, gsocRefreshesPerDay: 20, resumeFormats: ['md', 'tex'], apiRequestsPerMinute: 180 },
+  free: { freshFetchesPerDay: 10, maxLanguagesPerSearch: 2, maxActiveClaims: 5, maxSavedPresets: 0, maxWatchedPrs: 5, prSyncsPerDay: 3, gsocRefreshesPerDay: 1, resumeFormats: ['md', 'tex'], apiRequestsPerMinute: 60 },
+  pro: { freshFetchesPerDay: 100, maxLanguagesPerSearch: 10, maxActiveClaims: null, maxSavedPresets: 20, maxWatchedPrs: 30, prSyncsPerDay: 50, gsocRefreshesPerDay: 20, resumeFormats: ['md', 'tex'], apiRequestsPerMinute: 180 },
   requestEmail: 'pro-requests@example.com' as string | null,
 }

@@ -9,7 +9,6 @@
   "maxReposPerIssueQuery": 25,
   "searchQueryMaxChars": 2000,
   "issuePagesPerQuery": 1,
-  "watchIssuePages": 3,
   "graphqlRepoBatchSize": 5,
   "competitionBatchSize": 50,
   "maxConcurrentFetchJobs": 3,

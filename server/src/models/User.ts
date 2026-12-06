@@ -16,8 +16,6 @@ const userSchema = new Schema(
     // Settings → Your stack: optional frameworks/tools and kinds of work (suggest/interests.ts)
     preferredTech: { type: [String], default: [] },
     preferredWork: { type: [String], default: [] },
-    // Repos the user follows (owner/name as GitHub spells it), shown together in Watching
-    watchedRepos: { type: [String], default: [] },
     presets: { type: [new Schema({ name: String, query: String }, { _id: false })], default: [] },
     totalPoints: { type: Number, default: 0 },
     level: { type: Number, default: 1 },
