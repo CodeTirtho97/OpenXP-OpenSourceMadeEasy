@@ -37,6 +37,12 @@ describe('issueSearchQuery', () => {
   });
 });
 
+describe('issueSearchQuery labels', () => {
+  it('ORs labels in one qualifier and quotes multi-word ones', () => {
+    expect(issueSearchQuery(['a/b'], ['good first issue', 'bug'])).toBe('repo:a/b is:issue is:open no:assignee -linked:pr label:"good first issue",bug');
+  });
+});
+
 describe('batchReposByQueryLength', () => {
   const repos = Array.from({ length: 20 }, (_, i) => `some-organisation/repository-number-${i}`);
 

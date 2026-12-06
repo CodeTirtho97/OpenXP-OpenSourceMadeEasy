@@ -98,6 +98,8 @@ export interface FakeGitHubOptions {
   detailsGate?: Promise<void>;
   /** Make issue search fail with a long primary rate limit. */
   rateLimitIssues?: boolean;
+  /** Repos that repo search never returns, but that getRepo and a language-wide issue search can reach. */
+  hiddenRepos?: FakeRepo[];
 }
 
 export function fakeGitHub(opts: FakeGitHubOptions) {
@@ -155,8 +157,16 @@ export function fakeGitHub(opts: FakeGitHubOptions) {
           { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 3600) } },
         );
       const q = new URL(request.url).searchParams.get('q') ?? '';
-      const repos = [...q.matchAll(/repo:(\S+)/g)].map((m) => m[1].toLowerCase());
-      const items = state.issues.filter((i) => repos.includes(i.repo.toLowerCase()) && (i.state ?? 'open') === 'open' && !i.assigned).map(issueItem);
+      let repos = [...q.matchAll(/repo:(\S+)/g)].map((m) => m[1].toLowerCase());
+      if (repos.length === 0) {
+        const lang = /language:"?([^"\s]+)"?/.exec(q)?.[1]?.toLowerCase(); // a language-wide search
+        repos = [...state.repos, ...(state.hiddenRepos ?? [])].filter((r) => r.language.toLowerCase() === lang).map((r) => fullName(r).toLowerCase());
+      }
+      const wanted = /label:(.+)$/.exec(q)?.[1]?.replace(/"/g, '').toLowerCase().split(',');
+      const items = state.issues
+        .filter((i) => repos.includes(i.repo.toLowerCase()) && (i.state ?? 'open') === 'open' && !i.assigned)
+        .filter((i) => !wanted || (i.labels ?? []).some((l) => wanted.includes(String(l).toLowerCase())))
+        .map(issueItem);
       // A pull request in the results must be ignored by the job
       items.push({ ...issueItem({ repo: state.issues[0]?.repo ?? 'x/y', number: 999, title: 'A PR', labels: [] }), pull_request: {} } as never);
       return HttpResponse.json({ total_count: items.length, incomplete_results: false, items });
@@ -202,9 +212,11 @@ export function fakeGitHub(opts: FakeGitHubOptions) {
       if (!issue) return HttpResponse.json({ message: 'Not Found' }, { status: 404 });
       return HttpResponse.json({ ...issueItem(issue), state: issue.state ?? 'open' });
     }),
-    http.get(`${API}/repos/:owner/:repo`, ({ request }) => {
+    http.get(`${API}/repos/:owner/:repo`, ({ request, params }) => {
       record(request);
       hits.rest++;
+      const hit = (state.hiddenRepos ?? []).find((r) => fullName(r).toLowerCase() === `${params.owner}/${params.repo}`.toLowerCase());
+      if (hit) return HttpResponse.json(repoItem(hit));
       return HttpResponse.json({ message: 'Not Found' }, { status: 404 }); // starter repos: not in this fake
     }),
   ];

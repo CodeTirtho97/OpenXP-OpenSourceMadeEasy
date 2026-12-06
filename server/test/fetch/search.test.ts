@@ -105,7 +105,22 @@ describe('POST /api/search', () => {
     expect(issues.find((i) => i.number === 1)?.labels).toEqual(expect.arrayContaining(['good-first-issue']));
     expect(issues.filter((i) => i.claimComments === 1)).toHaveLength(6); // issue #2 of every repo
     expect(gh.hits.searchRepos).toBe(2); // good-first-issues + help-wanted-issues
-    expect(gh.hits.searchIssues).toBe(1); // 6 repos fit in one issue query
+    expect(gh.hits.searchIssues).toBe(1); // 6 repos fit in one query; plenty of issues, so no labelled widening
+  });
+
+  it('widens with a labelled language search when the main pass finds fewer than 5 issues', async () => {
+    const visible = makeRepos('Java', 1);
+    const hidden = makeRepos('Java', 3, 900).map((r) => ({ ...r, owner: 'hidden-org' }));
+    const issues = hidden.map((r, i) => ({ repo: `${r.owner}/${r.name}`, number: i + 1, title: 'Slow query', labels: ['performance'] }));
+    const { agent, gh } = await setup({ data: { repos: visible, hiddenRepos: hidden, issues } });
+    const res = await search(agent, { languages: ['Java'], minStars: 100 });
+    const done = await waitFor(agent, res.body.searchKey);
+    expect(done.status).toBe('DONE');
+    expect(gh.hits.searchIssues).toBe(2); // main pass (nothing) + labelled widening
+    expect((await Repo.find().lean()).map((r) => r.fullName).sort()).toEqual(expect.arrayContaining(hidden.map((r) => `${r.owner}/${r.name}`)));
+    const stored = await Issue.find().lean();
+    expect(stored).toHaveLength(3);
+    expect(stored.every((i) => i.labels.includes('performance'))).toBe(true);
   });
 
   it('shows early results while repo details are still loading', async () => {

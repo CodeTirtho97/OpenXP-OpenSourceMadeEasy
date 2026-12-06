@@ -9,6 +9,11 @@ describe('normalizeLabels', () => {
     [['size/XS'], ['size-xs']],
     [['kind/feature'], ['enhancement']],
     [['random-label'], []],
+    [['type: improvement', 'kind/regression'], ['enhancement', 'bug']],
+    [['area/perf', 'security-issue', 'needs-tests'], ['performance', 'security', 'tests']],
+    [['Status: Help Wanted', 'good for beginners'], ['help-wanted', 'beginner']],
+    [['size: small', 'difficulty: intermediate', 'effort/large'], ['size-s', 'difficulty-medium', 'difficulty-hard']],
+    [['code-quality', 'technical debt'], ['refactor']],
   ])('%j → %j', (raw, expected) => {
     expect(normalizeLabels(raw)).toEqual(expected);
   });

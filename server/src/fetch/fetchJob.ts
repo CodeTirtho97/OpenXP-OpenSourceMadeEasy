@@ -15,7 +15,7 @@ import {
   type RestIssueItem,
   type RestRepoItem,
 } from '../github/mappers.js';
-import { ISSUE_COMPETITION_QUERY, batchReposByQueryLength, issueSearchQuery, repoDetailsQuery, repoSearchQuery } from '../github/queries.js';
+import { DISCOVERY_LABELS, ISSUE_COMPETITION_QUERY, batchReposByQueryLength, issueSearchQuery, labelledIssueSearchQuery, repoDetailsQuery, repoSearchQuery } from '../github/queries.js';
 import { FetchCache, type FetchStep } from '../models/FetchCache.js';
 import { Issue } from '../models/Issue.js';
 import { Repo } from '../models/Repo.js';
@@ -180,6 +180,15 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
   await FetchCache.updateOne({ searchKey }, { $set: { repoIds, progress } });
   await step('issues');
   const seen = new Set<string>();
+  const store = async (items: RestIssueItem[]) => {
+    const ops = items.filter((i) => !i.pull_request).flatMap((item) => {
+      const repo = repoByName.get(repoFullNameOfIssue(item).toLowerCase());
+      if (!repo) return [];
+      seen.add(item.node_id);
+      return [{ updateOne: { filter: { nodeId: item.node_id }, update: { $set: { ...mapIssueSearchItem(item), repoId: repo._id, lastCheckedAt: now() } }, upsert: true } }];
+    });
+    if (ops.length) await Issue.bulkWrite(ops);
+  };
   const completeRepoIds: Types.ObjectId[] = [];
   for (const batch of batchReposByQueryLength(
     repos.map((r) => r.fullName),
@@ -194,19 +203,37 @@ export async function runFetchJob(deps: FetchJobDeps, searchKey: string, filters
       searchCalls++;
       total = res.total_count;
       incomplete ||= res.incomplete_results;
-      const items = (res.items as RestIssueItem[]).filter((i) => !i.pull_request);
-      const ops = items.flatMap((item) => {
-        const repo = repoByName.get(repoFullNameOfIssue(item).toLowerCase());
-        if (!repo) return [];
-        seen.add(item.node_id);
-        return [{ updateOne: { filter: { nodeId: item.node_id }, update: { $set: { ...mapIssueSearchItem(item), repoId: repo._id, lastCheckedAt: now() } }, upsert: true } }];
-      });
-      if (ops.length) await Issue.bulkWrite(ops);
+      await store(res.items as RestIssueItem[]);
       fetched += res.items.length;
       if (res.items.length < 100) break;
     }
     // Only when we saw *every* match can we tell that missing issues were closed, assigned or got a PR.
     if (!incomplete && fetched >= total) completeRepoIds.push(...batch.map((n) => repoByName.get(n.toLowerCase())!._id));
+  }
+  // Too few issues: widen with a labelled, language-wide issue search (performance, bug, …) so the user isn't left with nothing
+  if (seen.size < cfg.minIssuesBeforeLabelSearch) {
+    for (const language of filters.languages) {
+      const res = await gh.searchIssues(labelledIssueSearchQuery(language, DISCOVERY_LABELS, pushedAfter), 1, 'updated');
+      searchCalls++;
+      const items = (res.items as RestIssueItem[]).filter((i) => !i.pull_request);
+      const wanted = [...new Set(items.map((i) => repoFullNameOfIssue(i).toLowerCase()))].filter((n) => !repoByName.has(n)).slice(0, cfg.labelSearchMaxNewRepos);
+      const added: RestRepoItem[] = [];
+      for (const name of wanted) {
+        const [owner, repoName] = name.split('/');
+        const item = (await gh.getRepo(owner, repoName).catch(() => null)) as RestRepoItem | null;
+        if (item && !item.archived && item.stargazers_count >= filters.minStars && (item.language ?? '').toLowerCase() === language) added.push(item);
+      }
+      if (added.length) {
+        await Repo.bulkWrite(added.map((item) => {
+          const mapped = mapRepoSearchItem(item);
+          return { updateOne: { filter: { nodeId: mapped.nodeId }, update: { $set: { ...mapped, isPractice: false } }, upsert: true } };
+        }));
+        const fresh = await Repo.find({ fullNameLower: { $in: added.map((a) => a.full_name.toLowerCase()) } });
+        for (const r of fresh) if (!repoByName.has(r.fullNameLower)) { repoByName.set(r.fullNameLower, r); repos.push(r); repoIds.push(r._id); }
+      }
+      await store(items);
+    }
+    log(`[fetch ${searchKey}] only ${seen.size} issues: widened with labelled search`);
   }
   // Claimed issues are never deleted: the user's tracker keeps pointing at them
   const claimedIssueIds = await Claim.distinct('issueId');

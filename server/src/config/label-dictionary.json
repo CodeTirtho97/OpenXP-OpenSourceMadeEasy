@@ -89,6 +89,82 @@
     {
       "regex": "(^|-)docs?($|-)|documentation",
       "canonical": "docs"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(bugs?|defect|regression|crash|error)$|^(bugs|defect|regression|crash|confirmed-bug|bug-confirmed|needs-fix)$",
+      "canonical": "bug"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(enhancement|feature|feature-request|improvement|new-feature)$|^(improvement|new-feature|feat|proposal|new-feature-request)$",
+      "canonical": "enhancement"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(tests?|testing)$|^(unit-tests?|test-coverage|needs-tests?|add-tests?)$",
+      "canonical": "tests"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(refactor|refactoring|cleanup|tech-debt)$|^(cleanup|code-cleanup|technical-debt|code-quality)$",
+      "canonical": "refactor"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label|area|a)-(perf|performance|optimi[sz]ation)$|^(optimi[sz]ation|performance-issue|perf-improvement|slow)$",
+      "canonical": "performance"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(security|vulnerability)$|^(vulnerability|cve|security-issue)$",
+      "canonical": "security"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(breaking|breaking-change)$|^(semver-major|breaking-api)$",
+      "canonical": "breaking"
+    },
+    {
+      "regex": "help.?wanted",
+      "canonical": "help-wanted"
+    },
+    {
+      "regex": "^(good-for-beginners?|newcomers?|beginners|first-contribution|low-hanging-fruit|newbie|good-for-newcomers|easy-pick|starter-task)$",
+      "canonical": "beginner"
+    },
+    {
+      "regex": "^(difficulty|complexity|effort|level|d)-(trivial|small|simple|low|1)$|^(trivial|simple-fix|easy-fix|easy-task)$",
+      "canonical": "difficulty-easy"
+    },
+    {
+      "regex": "^(difficulty|complexity|effort|level|d)-(intermediate|2)$",
+      "canonical": "difficulty-medium"
+    },
+    {
+      "regex": "^(difficulty|complexity|effort|level|d)-(large|complex|advanced|difficult|high|3)$",
+      "canonical": "difficulty-hard"
+    },
+    {
+      "regex": "^size-(tiny)$",
+      "canonical": "size-xs"
+    },
+    {
+      "regex": "^size-small$",
+      "canonical": "size-s"
+    },
+    {
+      "regex": "^size-medium$",
+      "canonical": "size-m"
+    },
+    {
+      "regex": "^size-large$",
+      "canonical": "size-l"
+    },
+    {
+      "regex": "^size-(huge|xxl)$",
+      "canonical": "size-xl"
+    },
+    {
+      "regex": "^(needs|design)-(design|discussion|rfc|proposal|decision)$|^(rfc|discussion|design-discussion)$",
+      "canonical": "needs-design"
+    },
+    {
+      "regex": "^(type|kind|c|t|category|issue-type|label)-(docs?|documentation)$|^(documentation-fix|typo-fix|improve-docs)$",
+      "canonical": "docs"
     }
   ]
 }

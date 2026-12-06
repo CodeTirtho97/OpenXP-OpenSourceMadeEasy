@@ -128,6 +128,8 @@ const cacheSchema = z.object({
   competitionBatchSize: z.number().int().min(1).max(100),
   maxConcurrentFetchJobs: positiveInt,
   staleIssueDays: positiveInt,
+  minIssuesBeforeLabelSearch: z.number().int().min(0),
+  labelSearchMaxNewRepos: positiveInt,
 });
 const starterReposSchema = z.array(z.object({ fullName: z.string().regex(/^[\w.-]+\/[\w.-]+$/), practice: z.boolean(), note: z.string().optional() }));
 const techDetectionSchema = z.record(z.string(), z.record(z.string(), z.string()));

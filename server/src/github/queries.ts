@@ -33,9 +33,34 @@ export function repoSearchQuery(p: RepoSearchParams): string {
 
 const ISSUE_SUFFIX = 'is:issue is:open no:assignee -linked:pr';
 
+/**
+ * Labels worth a dedicated issue pass: GitHub's default labels plus the ones the classifier scores
+ * (see classifier.json). Within one `label:` qualifier a comma means OR. Repo search only supports the
+ * good-first-issues / help-wanted-issues qualifiers, so these apply to issue search only.
+ */
+export const DISCOVERY_LABELS = [
+  'good first issue',
+  'help wanted',
+  'bug',
+  'enhancement',
+  'documentation',
+  'performance',
+  'refactor',
+  'security',
+  'tests',
+  'beginner',
+] as const;
+
 /** The GitHub issue search query for a batch of repos: open, unassigned issues with no linked PR. */
-export function issueSearchQuery(repoFullNames: string[]): string {
-  return `${repoFullNames.map((r) => `repo:${r}`).join(' ')} ${ISSUE_SUFFIX}`;
+export function issueSearchQuery(repoFullNames: string[], labels: readonly string[] = []): string {
+  return `${repoFullNames.map((r) => `repo:${r}`).join(' ')} ${ISSUE_SUFFIX}${labels.length ? ` ${labelClause(labels)}` : ''}`;
+}
+
+const labelClause = (labels: readonly string[]) => `label:${labels.map((l) => (/\s/.test(l) ? `"${l}"` : l)).join(',')}`;
+
+/** Fallback widening: labelled open issues in any repo of this language that was updated recently. */
+export function labelledIssueSearchQuery(language: string, labels: readonly string[], updatedAfter: string): string {
+  return `language:${quoteIfNeeded(language)} ${ISSUE_SUFFIX} updated:>${updatedAfter} ${labelClause(labels)}`;
 }
 
 /** Splits repos into batches of at most maxRepos whose issue-search query stays within maxChars. Pure; order-preserving. */

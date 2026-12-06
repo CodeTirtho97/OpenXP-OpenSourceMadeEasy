@@ -12,5 +12,7 @@
   "graphqlRepoBatchSize": 5,
   "competitionBatchSize": 50,
   "maxConcurrentFetchJobs": 3,
-  "staleIssueDays": 45
+  "staleIssueDays": 45,
+  "minIssuesBeforeLabelSearch": 5,
+  "labelSearchMaxNewRepos": 20
 }
