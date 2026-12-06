@@ -389,3 +389,17 @@ test('sync status sits under the buttons as two quiet chips', async () => {
   const status = await screen.findByTestId('sync-status')
   await waitFor(() => expect(status).toHaveTextContent(/synced|not synced yet|checking GitHub/))
 })
+
+test('the Watchlist tab shows the repos you follow, with how many', async () => {
+  mockApi({
+    routes: {
+      '/api/watch': { body: { repos: ['acme/app'], limit: 3, searchKey: 'watch|u1' } },
+      '/api/search/*': { body: { searchKey: 'watch|u1', status: 'DONE', fetchedAt: new Date().toISOString(), error: null, hasResults: true, free: true } },
+      '/api/issues*': { body: { issues: [], total: 0, page: 1, size: 20, userLevel: 2, truncated: false, minHealth: 0, lowHealthHidden: 0, widenSuggestions: [], facets: { labels: [], licenses: [], tech: [], languages: [] } } },
+    },
+  })
+  renderWithProviders(<Tracker />, { route: '/tracker?tab=watchlist' })
+  expect(await screen.findByText('acme/app')).toBeInTheDocument()
+  expect(screen.getByRole('tab', { name: /Watchlist/ })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.getByRole('tab', { name: /Watchlist/ })).toHaveTextContent('1')
+})

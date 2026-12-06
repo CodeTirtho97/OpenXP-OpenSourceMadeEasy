@@ -1,9 +1,11 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
-import { ArrowDownUp, ArrowRight, CircleDot, Compass, Flag, Flame, MousePointerClick, ShieldAlert, Trophy, type LucideProps } from 'lucide-react'
+import { ArrowDownUp, ArrowRight, CircleDot, Compass, Eye, Flag, Flame, MousePointerClick, ShieldAlert, Trophy, type LucideProps } from 'lucide-react'
 import { checkClaims, fetchClaims } from '../api/claims'
 import { fetchPrs } from '../api/prs'
+import { fetchWatchList } from '../api/watch'
+import Watchlist from '../components/explore/Watchlist'
 import Skeleton from '../components/dashboard/Skeleton'
 import Lane, { IssueTitle, RemoveButton } from '../components/tracker/Lane'
 import TrackerHero from '../components/tracker/TrackerHero'
@@ -20,11 +22,12 @@ import type { PullRequestSummary } from '../types/prs'
 import { cx } from '../utils/cx'
 import { ago } from '../utils/format'
 
-type Tab = 'racing' | 'finished' | 'retired'
+type Tab = 'racing' | 'finished' | 'retired' | 'watchlist'
 const TABS: { id: Tab; label: string; icon: ComponentType<LucideProps> }[] = [
   { id: 'racing', label: 'Racing', icon: Flame },
   { id: 'finished', label: 'Finished', icon: Trophy },
   { id: 'retired', label: 'Retired', icon: Flag },
+  { id: 'watchlist', label: 'Watchlist', icon: Eye },
 ]
 const isTab = (t: string | null): t is Tab => TABS.some((x) => x.id === t)
 
@@ -45,6 +48,7 @@ const SORTS: Record<Tab, { id: string; label: string }[]> = {
     { id: 'newest', label: 'Newest first' },
     { id: 'oldest', label: 'Oldest first' },
   ],
+  watchlist: [], // newest first, in its own list
 }
 
 const time = (d: string | null | undefined) => (d ? Date.parse(d) : 0)
@@ -135,16 +139,17 @@ export default function Tracker() {
   useEffect(() => runCheck(false), [runCheck])
   const [guide, setGuide] = useState(false)
   const prs = useQuery({ queryKey: ['prs'], queryFn: fetchPrs })
+  const watch = useQuery({ queryKey: ['watch'], queryFn: fetchWatchList })
   const [params, setParams] = useSearchParams()
   const tab: Tab = isTab(params.get('tab')) ? (params.get('tab') as Tab) : 'racing'
   const pick = (t: Tab) => setParams(t === 'racing' ? {} : { tab: t }, { replace: true })
   // The order lives in the URL too (?sort=xp); each tab has its own choices and default
-  const sort = SORTS[tab].some((o) => o.id === params.get('sort')) ? params.get('sort')! : SORTS[tab][0].id
+  const sort = SORTS[tab].some((o) => o.id === params.get('sort')) ? params.get('sort')! : (SORTS[tab][0]?.id ?? '')
   const setSort = (id: string) =>
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        if (id === SORTS[tab][0].id) next.delete('sort')
+        if (id === SORTS[tab][0]?.id) next.delete('sort')
         else next.set('sort', id)
         return next
       },
@@ -162,7 +167,7 @@ export default function Tracker() {
   const merged = (prs.data?.prs ?? []).filter((p) => p.state === 'MERGED').sort(MERGED_BY[tab === 'finished' ? sort : 'newest'] ?? MERGED_BY.newest)
   // Open PRs that aren't part of a race (opened without claiming the issue here)
   const strayPrs = (prs.data?.prs ?? []).filter((p) => p.state === 'OPEN' && !p.claimId)
-  const counts: Record<Tab, number> = { racing: racing.length, finished: merged.length, retired: retired.length }
+  const counts: Record<Tab, number> = { racing: racing.length, finished: merged.length, retired: retired.length, watchlist: watch.data?.repos.length ?? 0 }
 
   return (
     <div className="flex flex-col gap-[clamp(2.5rem,5vw,4rem)]">
@@ -209,7 +214,7 @@ export default function Tracker() {
             })}
           </div>
           {/* The order of this tab's list (only worth offering with two or more) */}
-          {counts[tab] > 1 && (
+          {tab !== 'watchlist' && counts[tab] > 1 && (
             <label className="inline-flex items-center gap-2 text-xs text-muted">
               <ArrowDownUp aria-hidden className="h-3.5 w-3.5" />
               Sort
@@ -225,7 +230,7 @@ export default function Tracker() {
           </div>
 
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="pt-4">
-            {(claims.isError || prs.isError) && (
+            {tab !== 'watchlist' && (claims.isError || prs.isError) && (
               <p role="alert" className="flex items-center gap-2 py-6 text-sm text-danger">
                 <ShieldAlert aria-hidden className="h-4 w-4" /> Couldn't load your races.
                 <button
@@ -241,7 +246,7 @@ export default function Tracker() {
               </p>
             )}
 
-            {claims.isPending && (
+            {tab !== 'watchlist' && claims.isPending && (
               <ul aria-label="Loading your races…" className="space-y-4 py-4">
                 {[0, 1, 2].map((i) => (
                   <Skeleton key={i} as="li" className="h-28" />
@@ -291,6 +296,7 @@ export default function Tracker() {
 
             {tab === 'finished' && prs.data && <TrophyShelf merged={merged} />}
             {tab === 'retired' && claims.data && <Retired claims={retired} />}
+            {tab === 'watchlist' && <Watchlist />}
           </div>
         </div>
       </Reveal>

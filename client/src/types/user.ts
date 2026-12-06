@@ -37,6 +37,7 @@ export interface PlanLimits {
   maxLanguagesPerSearch: number | null
   maxActiveClaims: number | null
   maxSavedPresets: number | null
+  maxWatchedRepos: number | null
   prSyncsPerDay: number | null
   gsocRefreshesPerDay: number | null
   resumeFormats: ('md' | 'tex')[]

@@ -31,6 +31,7 @@ export const planFixture: PlanInfo = {
     maxLanguagesPerSearch: 2,
     maxActiveClaims: 5,
     maxSavedPresets: 0,
+    maxWatchedRepos: 3,
     prSyncsPerDay: 3,
     gsocRefreshesPerDay: 1,
     resumeFormats: ['md', 'tex'],

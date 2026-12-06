@@ -5,6 +5,7 @@
       "maxLanguagesPerSearch": 2,
       "maxActiveClaims": 5,
       "maxSavedPresets": 0,
+      "maxWatchedRepos": 3,
       "prSyncsPerDay": 3,
       "gsocRefreshesPerDay": 1,
       "resumeFormats": [
@@ -18,6 +19,7 @@
       "maxLanguagesPerSearch": 10,
       "maxActiveClaims": null,
       "maxSavedPresets": 20,
+      "maxWatchedRepos": 20,
       "prSyncsPerDay": 50,
       "gsocRefreshesPerDay": 20,
       "resumeFormats": [
@@ -31,6 +33,7 @@
       "maxLanguagesPerSearch": null,
       "maxActiveClaims": null,
       "maxSavedPresets": null,
+      "maxWatchedRepos": null,
       "prSyncsPerDay": null,
       "gsocRefreshesPerDay": null,
       "resumeFormats": [

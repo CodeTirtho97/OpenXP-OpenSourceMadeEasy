@@ -1,0 +1,98 @@
+{
+  "ranAt": "2026-12-06T07:02:54.577Z",
+  "node": "v26.13.1",
+  "feed": {
+    "storedIssues": 100000,
+    "seedMs": 24922,
+    "watchlist20:newest": {
+      "runs": 100,
+      "p50Ms": 139.7,
+      "p95Ms": 175.6,
+      "maxMs": 186.4
+    },
+    "watchlist20:recommended": {
+      "runs": 100,
+      "p50Ms": 142,
+      "p95Ms": 184.2,
+      "maxMs": 206.1
+    },
+    "search50:newest": {
+      "runs": 100,
+      "p50Ms": 146.9,
+      "p95Ms": 186.7,
+      "maxMs": 201.5
+    },
+    "search50:recommended": {
+      "runs": 100,
+      "p50Ms": 137.7,
+      "p95Ms": 167.5,
+      "maxMs": 199.7
+    },
+    "watchlist20:50-at-once": {
+      "runs": 50,
+      "p50Ms": 997.5,
+      "p95Ms": 1116.1,
+      "maxMs": 1128.2,
+      "wallMs": 1131
+    }
+  },
+  "refreshBySize": [
+    {
+      "watched": 1,
+      "ms": 300,
+      "issues": 30,
+      "repoSearch": 0,
+      "issueSearch": 1,
+      "graphql": 2,
+      "other": 2,
+      "totalCalls": 5
+    },
+    {
+      "watched": 5,
+      "ms": 381,
+      "issues": 150,
+      "repoSearch": 0,
+      "issueSearch": 3,
+      "graphql": 4,
+      "other": 10,
+      "totalCalls": 17
+    },
+    {
+      "watched": 10,
+      "ms": 672,
+      "issues": 300,
+      "repoSearch": 0,
+      "issueSearch": 3,
+      "graphql": 8,
+      "other": 20,
+      "totalCalls": 31
+    },
+    {
+      "watched": 20,
+      "ms": 1401,
+      "issues": 600,
+      "repoSearch": 0,
+      "issueSearch": 3,
+      "graphql": 14,
+      "other": 40,
+      "totalCalls": 57
+    }
+  ],
+  "manyPlayers": {
+    "players": 30,
+    "reposEach": 10,
+    "distinctRepos": 25,
+    "accepted": 30,
+    "done": 30,
+    "wallMs": 7651,
+    "peakConcurrentJobs": 3,
+    "githubCalls": 504,
+    "callsPerPlayer": 16.8
+  },
+  "doubleClick": {
+    "requests": 40,
+    "ok": 40,
+    "freshSearchesUsed": 1,
+    "wallMs": 468
+  }
+}

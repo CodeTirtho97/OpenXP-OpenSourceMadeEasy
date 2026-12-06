@@ -212,6 +212,7 @@ Run from the repository root:
 | `npm run build` | Build the server and the client for production |
 | `npm start` | Start the production server (serves the built client) |
 | `npm test` | Run the server and client test suites |
+| `npm --prefix server run perf` | Performance and stress tests (slow; results in `server/test/perf/results.json`) |
 | `npm run ci:all` | Clean install of all dependencies (used in CI and deployment) |
 | `npm --prefix client run lint` | Lint the client with oxlint |
 | `npm --prefix server run check-links` | Verify every external link in the configuration |

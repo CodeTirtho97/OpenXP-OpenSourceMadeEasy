@@ -8,7 +8,7 @@ import { limitsFor } from '../plans/plans.js';
 import { consume, utcDay, type QuotaResult } from '../plans/quota.js';
 import { runFetchJob } from './fetchJob.js';
 import { JobRunner } from './jobRunner.js';
-import { buildSearchKey, normalizeFilters, type FetchFilters } from './searchKey.js';
+import { buildSearchKey, normalizeFilters, watchKey, type FetchFilters } from './searchKey.js';
 
 export class PlanLimitError extends Error {
   constructor(
@@ -103,11 +103,11 @@ export function createSearchService(deps: SearchServiceDeps) {
     await UsageCounter.updateOne({ userId, day: utcDay(now()), 'counters.freshFetches': { $gt: 0 } }, { $inc: { 'counters.freshFetches': -1 } });
   }
 
-  async function execute(userId: Types.ObjectId, searchKey: string, filters: FetchFilters) {
+  async function execute(userId: Types.ObjectId, searchKey: string, filters: FetchFilters, watchRepos?: string[]) {
     try {
       await FetchCache.updateOne({ searchKey }, { $set: { status: 'RUNNING', step: 'repos' } });
       const gh = await deps.clientFor(userId);
-      await runFetchJob({ gh, cfg, now, log }, searchKey, filters);
+      await runFetchJob({ gh, cfg, now, log, watchRepos }, searchKey, filters);
     } catch (err) {
       if (err instanceof TokenRevokedError || isGitHubAuthError(err)) await deps.markTokenRevoked(userId).catch(() => undefined);
       log(`[fetch ${searchKey}] FAILED: ${(err as Error).message}`);
@@ -119,13 +119,14 @@ export function createSearchService(deps: SearchServiceDeps) {
    * Starts (or reuses) a fetch for these filters. A fresh shared cache and joining a running job are
    * free; starting a job or forcing a refresh uses one of the user's daily fresh searches.
    */
-  async function search(user: { _id: Types.ObjectId }, plan: PlanName, rawFilters: FetchFilters, force = false): Promise<SearchResult> {
-    const filters = normalizeFilters(rawFilters);
+  async function search(user: { _id: Types.ObjectId }, plan: PlanName, rawFilters: FetchFilters, force = false, watchRepos?: string[]): Promise<SearchResult> {
+    // Watch mode fetches exactly the user's own repos, under a key of their own
+    const filters = watchRepos ? { languages: [], minStars: 0, topics: [] } : normalizeFilters(rawFilters);
     const limits = limitsFor(plan);
-    if (limits.maxLanguagesPerSearch !== null && filters.languages.length > limits.maxLanguagesPerSearch)
+    if (!watchRepos && limits.maxLanguagesPerSearch !== null && filters.languages.length > limits.maxLanguagesPerSearch)
       throw new PlanLimitError('maxLanguagesPerSearch', limits.maxLanguagesPerSearch);
 
-    const searchKey = buildSearchKey(filters);
+    const searchKey = watchRepos ? watchKey(user._id) : buildSearchKey(filters);
     const cache = await FetchCache.findOne({ searchKey });
     const current = toStatus(searchKey, cache);
     const fresh = current.status === 'DONE' && cache?.fetchedAt && now().getTime() - cache.fetchedAt.getTime() < cfg.issueTtlHours * 3_600_000;
@@ -155,7 +156,7 @@ export function createSearchService(deps: SearchServiceDeps) {
       return { ...(await status(searchKey)), quota: quotaInfo };
     }
 
-    void runner.run(() => execute(user._id, searchKey, filters));
+    void runner.run(() => execute(user._id, searchKey, filters, watchRepos));
     return { ...toStatus(searchKey, claimed), hasResults: current.hasResults, quota: quotaInfo };
   }
 

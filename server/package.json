@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "test": "vitest run",
+    "perf": "vitest run --config vitest.perf.config.ts",
     "calibrate": "tsx scripts/calibrate.ts",
     "check-links": "tsx scripts/check-links.ts"
   },

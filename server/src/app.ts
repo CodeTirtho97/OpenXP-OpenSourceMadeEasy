@@ -15,6 +15,7 @@ import { meRouter } from './routes/me.js';
 import { planRouter } from './routes/plan.js';
 import { issuesRouter } from './routes/issues.js';
 import { searchRouter } from './routes/search.js';
+import { watchRouter } from './routes/watch.js';
 import { presetsRouter } from './routes/presets.js';
 import { suggestionsRouter } from './routes/suggestions.js';
 import { claimCheckRouter, claimsRouter } from './routes/claims.js';
@@ -122,6 +123,7 @@ export function createApp(opts: AppOptions): express.Express {
     adminRouter(config, { version, startedAt, jobs: () => ({ active: searchService.runner.active, queued: searchService.runner.queued }), clientFor: github.clientFor }),
   );
   app.use('/api/search', ...signedIn, searchRouter(searchService));
+  app.use('/api/watch', ...signedIn, watchRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked, service: searchService }));
   app.use('/api/presets', ...signedIn, presetsRouter);
   app.use('/api/suggestions', ...signedIn, suggestionsRouter);
   app.use('/api/claims', ...signedIn, claimCheckRouter({ clientFor: github.clientFor, markTokenRevoked: github.markTokenRevoked }), claimsRouter);

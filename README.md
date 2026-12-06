@@ -88,6 +88,8 @@ for programs such as **Google Summer of Code**, **GSSoC** and **C4GT**.
   Discord, you can mark the step yourself.
 - **Sync** collects your merges and awards XP, exactly once per pull request.
 - See what's still in progress, what's finished and what you've retired, with a trophy shelf of your merges.
+- **Watchlist:** follow the projects you want to contribute to (for example `open-telemetry/opentelemetry-python`) and see
+  all their open issues in one list, newest first. Repos with a low health score are shown, not hidden, because you chose them.
 - **Export your merged pull requests as resume lines** in Markdown or LaTeX.
 
 ### Wiki: learn as you go
@@ -147,6 +149,7 @@ Every account starts on **Free**, which covers everything you need to make regul
 | Languages per search | 2 | 10 |
 | Active claims | 5 | Unlimited |
 | Saved filters | — | 20 |
+| Watched repos | 3 | 20 |
 | Pull request syncs per day | 3 | 50 |
 | Resume export (Markdown, LaTeX) | ✓ | ✓ |
 
@@ -203,6 +206,49 @@ flowchart LR
 
 The **[Developer Guide](docs/DEVELOPMENT.md)** covers the architecture, project structure, local setup,
 configuration, testing and deployment in detail.
+
+---
+
+## Performance
+
+Measured with `npm run perf` (in `server/`): a real MongoDB engine and the real fetch pipeline, with GitHub faked so
+the numbers are not hidden behind network speed. Machine: Intel Core Ultra 5 125H, 16 GB RAM, Node 26.
+
+| Test | Result |
+|---|---|
+| Feed with **100,000 stored issues** (2,000 repos): a 20-repo watchlist or a 50-repo search | **~140 ms** median, **under 190 ms** at the 95th percentile |
+| The same feed requested by **50 players at the same moment** | all served in **about 1.1 s** |
+| GitHub calls to refresh a watchlist of 1 / 5 / 10 / 20 repos | **5 / 17 / 31 / 57 calls**, never a repo search, never more than 3 issue-search pages |
+| **30 Pro players** refreshing 10 repos each at once (25 shared repos) | all 30 finished in **7.7 s**, never more than **3 jobs at a time**, 17 GitHub calls per player |
+| 40 refresh clicks in a row from one player | **1 fresh search** used, all 40 answered |
+
+What this found, and what it means:
+
+- The stress test caught a real bug: two fetches updating the same repo at once could fail one of them. Fixed, with a
+  regression test that fails without the fix.
+- Each player's refresh calls GitHub on its own, so GitHub calls grow with the number of players, not the number of
+  distinct repos. A shared per-repo cache would cut this when many players follow the same projects.
+- Feeds are computed in the Node process, so many simultaneous requests queue up rather than run in parallel.
+
+Raw numbers are written to `server/test/perf/results.json` on every run.
+
+### Plans for when usage grows
+
+Each step is only worth doing once the numbers above start to hurt, in this order:
+
+- **Share watchlist fetches per repo.** Fetch each watched repo once and serve it to everyone who follows it, instead of
+  once per player. This cuts GitHub calls from "grows with players" to "grows with distinct repos", and it is the first
+  limit a growing user base would reach.
+- **Refresh watchlists in the background.** Update followed repos on a schedule, so a visit never waits on GitHub. This
+  also makes "new issues since your last visit" possible.
+- **Trim the feed's work.** Score fewer candidates per request and cache each player's first page for a few minutes, so
+  many simultaneous requests stop queuing behind each other.
+- **Move jobs out of the web process.** Run fetches in a separate worker (with a shared queue) so they can't slow
+  page loads, and so more than one server can share the load.
+- **Raise the GitHub budget.** Use a GitHub App or a pool of tokens for shared fetches, rather than relying on one
+  player's token at a time.
+- **Keep measuring.** Re-run `npm run perf` on the real hosting setup and set alerts on fetch time, GitHub calls per
+  player and feed response time.
 
 ---
 
